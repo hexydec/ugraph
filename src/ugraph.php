@@ -27,13 +27,13 @@ class ugraph {
 		return null;
 	}
 
-	public function draw(array $data, int $width, int $height) {
+	public function draw(int $width, int $height, array $data = null) {
 
 		// render axes
 		$type = __NAMESPACE__.'\\'.$this->config['type'];
 		$obj = new $type($this->config);
 		$content = [
-			'chart' => $obj->draw(empty($item['field']) ? $data : $data[$item['field']], $width, $height),
+			'chart' => $obj->draw($width, $height, $data),
 			'width' => $width,
 			'height' => $height
 		];
