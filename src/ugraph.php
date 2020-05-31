@@ -32,14 +32,18 @@ class ugraph {
 			}
 			return $config['color'];
 		} elseif (is_array($config)) {
-			static $id = 0;
-			$colour = 'c'.($id++);
-			$content = [
-				'id' => $colour,
-				'colours' => $config
-			];
+			static $id = [];
+			static $i = 0;
+			$key = json_encode($config);
+			if (!isset($id[$key])) {
+				$id[$key] = 'c'.($i++);
+				$content = [
+					'id' => $id[$key],
+					'colours' => $config
+				];
 				$defs[] = $this->compile($content, __DIR__.'/templates/linear-gradient.php');
-			return 'url(#'.$colour.')';
+			}
+			return 'url(#'.$id[$key].')';
 		}
 		return null;
 	}

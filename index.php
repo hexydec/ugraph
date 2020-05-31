@@ -29,7 +29,9 @@ $config = [
 		]
 	],
 	'yaxis' => [
-		[]
+		[
+			// 'min' => 0
+		]
 	]
 ];
 // $data = [10, 42, 83, 93, 43, 16, 8, 60, 78, 99, 72, 40];
@@ -44,6 +46,18 @@ for ($i = 0; $i < 100; $i++) {
 $obj = new \hexydec\ugraph\ugraph($config);
 $svg = $obj->draw(800, 100, $data);
 
-header('Content-Type: image/svg+xml');
-header('Content-Disposition: inline');
-exit($svg);
+// header('Content-Type: image/svg+xml');
+// header('Content-Disposition: inline');
+// exit($svg);
+
+?>
+<!DOCTYPE html>
+<html>
+	<head>
+		<title>Hexydec uGraph</title>
+	</head>
+	<body>
+		<h1>Hexydec uGraph</h1>
+		<?= $svg; ?>
+	</body>
+</html>
