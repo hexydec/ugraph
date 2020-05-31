@@ -4,6 +4,7 @@ namespace hexydec\ugraph;
 class line extends ugraph {
 
 	protected $config = [
+		'responsive' => true,
 		'datasets' => [],
 		'xaxis' => [],
 		'yaxis' => [],
@@ -23,10 +24,18 @@ class line extends ugraph {
 				'max' => null,
 				'field' => null,
 				'color' => $colour,
-				'width' => 4,
+				'width' => 2,
 				'background' => [
-					'color' => $item['color'] ?? $colour,
-					'opacity' => 0.1
+					[
+						'color' => isset($item['color']) && is_string($item['color']) ? $item['color'] : $colour,
+						'opacity' => 0.2,
+						'offset' => '0%'
+					],
+					[
+						'color' => isset($item['color']) && is_string($item['color']) ? $item['color'] : $colour,
+						'opacity' => 0,
+						'offset' => '100%'
+					]
 				],
 				'data' => []
 			], $item);
@@ -93,17 +102,10 @@ class line extends ugraph {
 		return implode('', $points);
 	}
 
-	public function draw(int $width, int $height, array $data = null) {
+	public function draw(int $width, int $height, array $data = null, array &$defs = []) {
 		$svg = '';
 		$clip = false;
-		$sets = $this->config['datasets'];
-		foreach ($sets AS $i => &$item) {
-			if ($data) {
-				$item['data'] = isset($item['field']) ? array_column($data, $item['field']) : $data;
-			}
-		}
-		unset($item);
-
+		$sets = $this->getDatasets($this->config['datasets'], $data);
 		$axis = $this->getAxis($this->config['yaxis'], $sets);
 
 		// process datasets
@@ -120,17 +122,18 @@ class line extends ugraph {
 				'stroke-width' => $item['width'] ?? null,
 				'fill' => $this->getFill($item['background'], $opacity, $defs),
 				'fill-opacity' => $opacity,
-				'clip-path' => $clip ? 'url(#box)' : null
+				'clip-path' => $clip ? 'url(#box)' : null,
+				'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null
 			];
 		 	$svg .= $this->tag('path', $attr);
 		}
 
 		// draw clip path
 		if ($clip) {
-			$svg = $this->compile([
+			$defs[] = $this->compile([
 				'width' => $width,
 				'height' => $height
-			], dirname(__DIR__).'/templates/clip-path.php').$svg;
+			], dirname(__DIR__).'/templates/clip-path.php');
 		}
 		return $svg;
 	}

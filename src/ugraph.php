@@ -13,7 +13,17 @@ class ugraph {
 		$this->config = array_merge($this->config, $config);
 	}
 
-	protected function getFill($config, &$opacity = null, &$defs = null) {
+	protected function getDatasets(array $sets, array $data = null) {
+		foreach ($sets AS $i => &$item) {
+			if ($data) {
+				$item['data'] = isset($item['field']) ? array_column($data, $item['field']) : $data;
+			}
+		}
+		unset($item);
+		return $sets;
+	}
+
+	protected function getFill($config, &$opacity = null, &$defs = []) {
 		if (!is_array($config)) {
 		 	return $config;
 		} elseif (isset($config['color'])) {
@@ -21,21 +31,30 @@ class ugraph {
 				$opacity = $config['opacity'];
 			}
 			return $config['color'];
-		} elseif (is_array($config['color'])) {
-
+		} elseif (is_array($config)) {
+			static $id = 0;
+			$colour = 'c'.($id++);
+			$content = [
+				'id' => $colour,
+				'colours' => $config
+			];
+				$defs[] = $this->compile($content, __DIR__.'/templates/linear-gradient.php');
+			return 'url(#'.$colour.')';
 		}
 		return null;
 	}
 
 	public function draw(int $width, int $height, array $data = null) {
+		$defs = [];
 
 		// render axes
 		$type = __NAMESPACE__.'\\'.$this->config['type'];
 		$obj = new $type($this->config);
 		$content = [
-			'chart' => $obj->draw($width, $height, $data),
+			'chart' => $obj->draw($width, $height, $data, $defs),
 			'width' => $width,
-			'height' => $height
+			'height' => $height,
+			'defs' => $defs
 		];
 		return $this->compile($content, __DIR__.'/templates/svg.php');
 	}

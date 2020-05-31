@@ -8,6 +8,18 @@ $config = [
 		[
 			'field' => 'views',
 			'color' => 'blue',
+			'background' => [
+				[
+					'color' => 'blue',
+					'opacity' => 0.2,
+					'offset' => '0%'
+				],
+				[
+					'color' => 'blue',
+					'opacity' => 0,
+					'offset' => '100%'
+				]
+			],
 			'yaxis' => 0
 		],
 		[
