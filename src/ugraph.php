@@ -6,7 +6,10 @@ class ugraph {
 	protected $config = [
 		'type' => 'line',
 		'precision' => 8,
-		'datasets' => []
+		'responsive' => true,
+		'datasets' => [],
+		'attr' => [],
+		'colors' => ['red', 'orange', 'yellow', 'green', 'blue', 'purple']
 	];
 
 	public function __construct(array $config) {
@@ -23,14 +26,104 @@ class ugraph {
 		return $sets;
 	}
 
+	protected function getAxis(array $axis, array $sets) {
+
+		// calculate min and max
+		$min = [];
+		$max = [];
+		foreach ($sets AS $item) {
+			if (isset($item['axis'], $axis[$item['axis']])) {
+				if (!isset($axis[$item['axis']]['min'])) {
+					$setmin = min($item['data']);
+					if (!isset($min[$item['axis']]) || $min[$item['axis']] > $setmin) {
+						$min[$item['axis']] = $setmin;
+					}
+				}
+				if (!isset($axis[$item['axis']]['max'])) {
+					$setmax = max($item['data']);
+					if (!isset($max[$item['axis']]) || $max[$item['axis']] < $setmax) {
+						$max[$item['axis']] = $setmax;
+					}
+				}
+			}
+		}
+		unset($item);
+
+		// prepare axis
+		foreach ($axis AS $key => &$item) {
+			$item = array_replace_recursive([
+				'title' => [
+					'font' => null,
+					'size' => null,
+					'text' => null,
+					'padding' => 10
+				],
+				'labels' => [
+					'font' => null,
+					'size' => null,
+					'decorator' => null // callable
+				],
+				'min' => $min[$key] ?? null,
+				// 'max' => isset($max[$key]) ? ceil($max[$key] / $step) * $step : null,
+				'max' => $max[$key] ?? null,
+				'position' => 'left',
+				'grid' => [
+					'width' => 1,
+					'lines' => 10,
+					'steps' => null,
+					'color' => '#DDD'
+				],
+				'ticks' => [
+					'width' => 1,
+					'lines' => 10,
+					'padding' => 5,
+					'steps' => null,
+					'font' => null,
+					'size' => null,
+					'decorator' => null,
+					'color' => '#DDD'
+				],
+				'show' => true
+			], $item);
+
+			// calculate steps for grid
+			if (!$item['grid']['steps']) {
+				$item['grid']['steps'] = $this->getSteps($item['min'], $item['max'], $item['grid']['lines']);
+			}
+
+			// calculate steps for grid
+			if (!$item['ticks']['steps']) {
+				$item['ticks']['steps'] = $this->getSteps($item['min'], $item['max'], $item['ticks']['lines']);
+			}
+
+			// reset min and max to nearest step
+			$item['min'] = floor($item['min'] / $item['ticks']['steps']) * $item['ticks']['steps'];
+			$item['max'] = ceil($item['max'] / $item['ticks']['steps']) * $item['ticks']['steps'];
+		}
+		unset($item);
+		return $axis;
+	}
+
+	protected function getSteps(int $min, int $max, int $divide = 10) {
+		$range = $max - $min;
+		$steps = round($range / $divide / $divide);
+		return $steps * $divide;
+	}
+
 	protected function getFill($config, &$opacity = null, &$defs = []) {
-		if (!is_array($config)) {
+
+		// string colour name
+		if (is_string($config)) {
 		 	return $config;
+
+		// single level, colour and opacity
 		} elseif (isset($config['color'])) {
 			if (!empty($config['opacity'])) {
 				$opacity = $config['opacity'];
 			}
 			return $config['color'];
+
+		// array of gradient colours
 		} elseif (is_array($config)) {
 			static $id = [];
 			static $i = 0;
@@ -48,17 +141,21 @@ class ugraph {
 		return null;
 	}
 
-	public function draw(int $width, int $height, array $data = null) {
+	public function draw(array $data = null) {
 		$defs = [];
 
 		// render axes
 		$type = __NAMESPACE__.'\\'.$this->config['type'];
 		$obj = new $type($this->config);
+		$attr = array_merge($this->config['attr'], [
+			// 'viewBox' => '0 0 '.$width.' '.$height,
+			// 'preserveAspectRatio' => 'none',
+			'xmlns' => 'http://www.w3.org/2000/svg'
+		]);
 		$content = [
-			'chart' => $obj->draw($width, $height, $data, $defs),
-			'width' => $width,
-			'height' => $height,
-			'defs' => $defs
+			'chart' => $obj->draw($data, $defs),
+			'defs' => $defs,
+			'attr' => $attr
 		];
 		return $this->compile($content, __DIR__.'/templates/svg.php');
 	}
@@ -75,14 +172,22 @@ class ugraph {
 	   return $html;
    }
 
-   protected function tag($tag, $attr, $content = null) {
-	   $xml = '<'.$tag;
-	   foreach ($attr AS $key => $item) {
-		   if ($item !== null) {
-			   $xml .= ' '.$key.'="'.htmlspecialchars($item).'"';
-		   }
-	   }
-	   $xml .= $content !== null ? '>'.$content.'</'.$tag.'>' : '/>';
-	   return $xml;
-   }
+	protected function tag($tag, $attr, $content = null) {
+		$xml = '<'.$tag;
+		foreach ($attr AS $key => $item) {
+			if ($item !== null) {
+				$xml .= ' '.$key.'="';
+				if (is_array($item)) {
+					foreach ($item AS $key => $value) {
+						$xml .= htmlspecialchars($key.':'.$value.';');
+					}
+				} else {
+					$xml.= htmlspecialchars($item);
+				}
+				$xml .= '"';
+			}
+		}
+		$xml .= $content !== null ? '>'.$content.'</'.$tag.'>' : '/>';
+		return $xml;
+	}
 }

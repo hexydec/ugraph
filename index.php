@@ -4,6 +4,10 @@ require(__DIR__.'/src/autoload.php');
 $config = [
 	'type' => 'line',
 	'precision' => 1,
+	'attr' => [
+		'width' => '100%',
+		'height' => '200'
+	],
 	'datasets' => [
 		[
 			'field' => 'views',
@@ -30,7 +34,19 @@ $config = [
 	],
 	'yaxis' => [
 		[
+			'decorator' => null,
+			'title' => [
+				'text' => 'Test',
+				'size' => 24
+			],
 			// 'min' => 0
+			'grid' => [
+				'width' => 1,
+			],
+			'labels' => true,
+			'ticks' => [
+
+			]
 		]
 	]
 ];
@@ -44,7 +60,7 @@ for ($i = 0; $i < 100; $i++) {
 }
 
 $obj = new \hexydec\ugraph\ugraph($config);
-$svg = $obj->draw(800, 100, $data);
+$svg = $obj->draw($data);
 
 // header('Content-Type: image/svg+xml');
 // header('Content-Disposition: inline');
@@ -59,5 +75,24 @@ $svg = $obj->draw(800, 100, $data);
 	<body>
 		<h1>Hexydec uGraph</h1>
 		<?= $svg; ?>
+		<br />
+		<br />
+		<br />
+		<svg width="100%" height="400" style="background:red">
+			<foreignObject width="100%" height="100%">
+				<div xmlns="http://www.w3.org/1999/xhtml" style="padding: 80px;">
+					<svg x="0" y="0" width="100%" height="100%" style="background-color:green; overflow:visible;">
+						<rect x="0" y="0" width="100%" height="100%" fill="green"/>
+						<g text-anchor="end" dominant-baseline="middle">
+							<text x="-5" y="0">0%</text>
+							<text x="-5" y="25%">25%</text>
+							<text x="-5" y="50%">50%</text>
+							<text x="-5" y="75%">75%</text>
+							<text x="-5" y="100%">100%</text>
+						</g>
+					</svg>
+				</div>
+			</foreignObject>
+		</svg>
 	</body>
 </html>
