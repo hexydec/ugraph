@@ -34,27 +34,30 @@ $config = [
 	],
 	'yaxis' => [
 		[
-			'decorator' => null,
 			'title' => [
 				'text' => 'Test',
 				'size' => 24
+			],
+			'labels' => [
 			],
 			// 'min' => 0
 			'grid' => [
 				'width' => 1,
 			],
-			'labels' => true,
 			'ticks' => [
-
-			]
+				// 'decorator' => function ($value) {
+				// 	return $value.' percent';
+				// }
+			],
+			// 'display' => false
 		]
 	]
 ];
 // $data = [10, 42, 83, 93, 43, 16, 8, 60, 78, 99, 72, 40];
 $data = [];
-for ($i = 0; $i < 100; $i++) {
+for ($i = 0; $i < 50; $i++) {
 	$data[] = [
-		'views' => mt_rand(20, 100),
+		'views' => mt_rand(24, 94),
 		'bounce' => mt_rand(20, 50)
 	];
 }

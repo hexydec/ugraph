@@ -56,34 +56,38 @@ class ugraph {
 					'font' => null,
 					'size' => null,
 					'text' => null,
-					'padding' => 10
+					'padding' => 10,
+					'display' => true
 				],
 				'labels' => [
 					'font' => null,
 					'size' => null,
-					'decorator' => null // callable
+					'decorator' => null, // callable
+					'display' => true
 				],
 				'min' => $min[$key] ?? null,
-				// 'max' => isset($max[$key]) ? ceil($max[$key] / $step) * $step : null,
 				'max' => $max[$key] ?? null,
 				'position' => 'left',
 				'grid' => [
-					'width' => 1,
+					'stroke' => 1,
 					'lines' => 10,
 					'steps' => null,
-					'color' => '#DDD'
+					'color' => '#DDD',
+					'display' => true
 				],
 				'ticks' => [
-					'width' => 1,
+					'width' => 5,
+					'stroke' => 1,
 					'lines' => 10,
 					'padding' => 5,
 					'steps' => null,
 					'font' => null,
 					'size' => null,
 					'decorator' => null,
-					'color' => '#DDD'
+					'color' => '#333',
+					'display' => true
 				],
-				'show' => true
+				'display' => true
 			], $item);
 
 			// calculate steps for grid
