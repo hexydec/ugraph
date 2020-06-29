@@ -7,20 +7,32 @@ class graph {
 		'type' => 'line',
 		'precision' => 8,
 		'responsive' => true,
+		'config' => [
+			'font' => null,
+			'size' => 16,
+			'font-width' => 0.5
+		],
+		'colors' => ['#1f396f', '#d62330', '#00713d', '#fb5d36', '#6b4598', '#f9bc5b', '#00b9ea'],
+		'attr' => [
+			'overflow' => 'visible'
+		],
+		'legend' => [
+			'display' => true,
+			'font' => null,
+			'size' => null,
+			'font-width' => null,
+			'decorator' => null,
+		],
 		'labels' => [],
 		'axes' => [
 			[]
 		],
 		'datasets' => [],
-		'attr' => [
-			'overflow' => 'visible'
-		],
-		'colors' => ['#1f396f', '#d62330', '#00713d', '#fb5d36', '#6b4598', '#f9bc5b', '#00b9ea'],
-		'popup' => [
+		'tooltips' => [
 			'display' => true,
 			'font' => null,
 			'size' => null,
-			'font-width' => 0.5,
+			'font-width' => null,
 			'decorator' => null,
 			'background' => '#FFF',
 			'width' => 2,
@@ -269,10 +281,12 @@ class graph {
 		return null;
 	}
 
-	protected function drawKey(array $sets, int &$height = null) : string {
+	protected function drawLegend(array $sets, int &$height = null) : string {
+		$config = $this->config['legend'];
 		$svg = '';
 		$x = 0;
-		$size = 16;
+		$size = $config['size'] ?? $this->config['config']['size'];
+		$width = $config['font-width'] ?? $this->config['config']['font-width'];
 		foreach ($sets AS $i => $item) {
 			$x += $item['width'];
 			$svg .= $this->tag('rect', [
@@ -291,7 +305,8 @@ class graph {
 				'y' => 0,
 				'dominant-baseline' => 'hanging'
 			], $item['title']);
-			$x += mb_strlen($item['title']) * $size;
+			$x += mb_strlen($item['title']) * $size * $width;
+			$x += 10;
 		}
 		$h = ($item['width'] * 2) + $size;
 		$height += $h + 10;
@@ -303,8 +318,8 @@ class graph {
 		], $svg);
 	}
 
-	protected function drawPopup(array $sets, array $labels, int $i, string $x, string $y) {
-		$config = $this->config['popup'];
+	protected function drawTooltip(array $sets, array $labels, int $i, string $x, string $y) {
+		$config = $this->config['tooltips'];
 		$height = $config['padding'];
 		$left = $config['padding'];
 		$max = mb_strlen($labels['data'][$i]);
@@ -315,20 +330,18 @@ class graph {
 				'x' => $left,
 				'y' => $height,
 				'font-family' => $config['font'],
-				'font-weight' => 'bold',
-				// 'color' => '#000'
+				'font-weight' => 'bold'
 			], $labels['data'][$i])
 		];
-		$height += $config['size'] ?? 16;
+		$height += $config['size'] ?? $this->config['config']['size'];
 
-		// add each value to popup
+		// add each value to tooltip
 		foreach ($sets AS $key => $item) {
 			$text = $item['title'].': '.$this->decorate($item['data'][$i], $config['decorator']);
 			$svg[] = $this->tag('text', [
 				'x' => $left,
 				'y' => $height,
-				'font-family' => $config['font'],
-				// 'color' => '#000'
+				'font-family' => $config['font']
 			], $text);
 
 			// update tracking numbers
@@ -336,15 +349,13 @@ class graph {
 			if ($len > $max) {
 				$max = $len;
 			}
-			$height += $config['size'] ?? 16;
+			$height += $config['size'] ?? $this->config['config']['size'];
 		}
 
 		// add background
-		$width = ($max * ($config['size'] ?? 16) * $config['font-width']) + ($config['padding'] * 2);
+		$width = ($max * ($config['size'] ?? $this->config['config']['size']) * $config['font-width']) + ($config['padding'] * 2);
 		$height += $config['padding'];
 		array_unshift($svg, $this->tag('rect', [
-			// 'x' => 0,
-			// 'y' => 0,
 			'fill' => $this->getFill($config['background']),
 			'stroke' => $config['color'],
 			'stroke-width' => $config['width'],
@@ -391,8 +402,8 @@ class graph {
 		$axis = $this->getAxes($this->config['axes'], $sets);
 		$labels = $this->getLabels($this->config['labels'], $data);
 
-		// render key
-		$svg = $this->drawKey($sets, $padding['top']);
+		// render legend
+		$svg = $this->config['legend']['display'] ? $this->drawLegend($sets, $padding['top']) : '';
 
 		// render chart
 		$chart = $this->drawChart($axis, $sets, $labels, $padding);
@@ -403,12 +414,15 @@ class graph {
 				'height' => '100%',
 				'box-sizing' => 'border-box',
 				'padding' => ($padding['top'] ?? 0).'px '.($padding['right'] ?? 0).'px '.($padding['bottom'] ?? 0).'px '.($padding['left'] ?? 0).'px'
-			]
+			],
+			'xmlns' => 'http://www.w3.org/1999/xhtml'
 		], $chart);
 		$svg .= $this->tag('foreignObject', [
 			'width' => '100%',
 			'height' => '100%',
-			'xmlns' => 'http://www.w3.org/1999/xhtml'
+			'overflow' => 'visible',
+			'x' => 0,
+			'y' => 0
 		], $chart);
 
 		// compile final SVG
@@ -418,7 +432,10 @@ class graph {
 		if ($this->css) {
 			$svg = $this->tag('style', [], implode('', $this->css)).$svg;
 		}
-		return $this->tag('svg', $this->config['attr'], $svg);
+		return $this->tag('svg', array_merge([
+			'font-family' => $this->config['config']['font'],
+			'font-size' => $this->config['config']['size']
+		], $this->config['attr']), $svg);
 	}
 
 	protected function compile(array $content, string $template) : string { // Compiles an Array with a PHP file

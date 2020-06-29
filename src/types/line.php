@@ -30,20 +30,29 @@ class line extends graph {
 		return implode('', $points);
 	}
 
-	protected function drawAxisTitle($title, int &$width = 0) : ?string {
+	protected function drawAxisTitle($title, string $pos, int &$width = 0) : ?string {
 		if ((is_string($title) ? $title : $title['text']) !== null) {
 			$width += $item['title']['padding'] ?? 10;
+			$lr = in_array($pos, ['left', 'right']);
+			$rb = in_array($pos, ['right', 'bottom']);
 			$svg = $this->tag('text', [
-				'x' => $width * -1,
-				'y' => '50%',
-				'style' => [
-					'writing-mode' => 'vertical-lr',
-					'text-anchor' => 'middle'
-				],
+				$lr ? 'x' : 'y' => $rb ? $width : $width * -1,
+				$lr ? 'y' : 'x' => '50%',
+				'writing-mode' => $lr ? 'vertical-lr' : null,
+				'text-anchor' => 'middle',
 				'font-family' => $title['font'] ?? null,
 				'font-size' => $title['size'] ?? null
 			], is_string($title) ? $title : $title['text']);
-			$width += $title['size'] ?? 16;
+			$width += ($title['size'] ?? $this->config['config']['size']) * ($lr ? 1 : ($title['font-width'] ?? $this->config['config']['font-width']));
+
+			// position SVG at 100% if right or bottom
+			if ($rb) {
+				$right = $pos == 'right';
+				$svg = $this->tag('svg', [
+					$right ? 'x' : 'y' => '100%',
+					$right ? 'y' : 'x' => '0'
+				], $svg);
+			}
 			return $svg;
 		}
 		return null;
@@ -74,14 +83,14 @@ class line extends graph {
 		}
 
 		// set padding
-		$padding[$axis['position']] += $max * ($axis['ticks']['size'] ?? 16);
+		$padding[$axis['position']] += $max * ($axis['ticks']['size'] ?? $this->config['config']['size']) * (in_array($axis['position'], ['left', 'right']) ? $axis['ticks']['font-width'] ?? $this->config['config']['font-width'] : 1);
 
 		// add extra padding for the overflow of the top and bottom labels
 		if (!isset($padding[$x ? 'left' : 'top'])) {
-			$padding[$x ? 'left' : 'top'] = ($axis['ticks']['size'] ?? 16) / 2;
+			$padding[$x ? 'left' : 'top'] = ($axis['ticks']['size'] ?? $this->config['config']['size']) / 2;
 		}
 		if (!isset($padding[$x ? 'right' : 'bottom'])) {
-			$padding[$x ? 'right' : 'bottom'] = ($axis['ticks']['size'] ?? 16) / 2;
+			$padding[$x ? 'right' : 'bottom'] = ($axis['ticks']['size'] ?? $this->config['config']['size']) / 2;
 		}
 
 		// render text
@@ -198,7 +207,7 @@ class line extends graph {
 		$count = count($sets[0]['data']);
 		for ($i = 0; $i < $count; $i++) {
 			$points = [];
-			$min = 100; // highest point to place to the popup
+			$min = 100; // highest point to place to the tooltips
 			foreach ($sets AS $key => $item) {
 
 				// render circle
@@ -218,9 +227,9 @@ class line extends graph {
 				], $svg);
 			}
 
-			// render popup
-			if ($this->config['popup']['display']) {
-				$points[] = $this->drawPopup(
+			// render tooltips
+			if ($this->config['tooltips']['display']) {
+				$points[] = $this->drawTooltip(
 					$sets,
 					$labels,
 					$i,
@@ -290,9 +299,9 @@ class line extends graph {
 			}
 
 			// // render title
-			// if (is_string($labels['title']) || ($labels['title']['display'] ?? false)) {
-			// 	$svg .= $this->drawAxisTitle($labels['title'], $padding[$labels['position']]);
-			// }
+			if (is_string($labels['title']) || ($labels['title']['display'] ?? false)) {
+				$svg .= $this->drawAxisTitle($labels['title'], 'bottom', $padding[$labels['position']]);
+			}
 		}
 
 		// render y axis
@@ -316,7 +325,7 @@ class line extends graph {
 
 				// render title
 				if (is_string($item['title']) || ($item['title']['display'] ?? false)) {
-					$svg .= $this->drawAxisTitle($item['title'], $padding[$item['position']]);
+					$svg .= $this->drawAxisTitle($item['title'], $item['position'], $padding[$item['position']]);
 				}
 			}
 		}

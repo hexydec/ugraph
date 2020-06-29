@@ -21,28 +21,29 @@ $config = [
 		]
 	],
 	'labels' => [
-		'field' => 'date'
+		'field' => 'date',
+		'title' => 'Time'
 	],
-	// 'axes' => [
-	// 	[
-	// 		'title' => [
-	// 			'text' => 'Test',
-	// 			'size' => 24
-	// 		],
-	// 		'labels' => [
-	// 		],
-	// 		// 'min' => 0
-	// 		'grid' => [
-	// 			'width' => 1,
-	// 		],
-	// 		'ticks' => [
-	// 			// 'decorator' => function ($value) {
-	// 			// 	return $value.' percent';
-	// 			// }
-	// 		],
-	// 		// 'display' => false
-	// 	]
-	// ]
+	'axes' => [
+		[
+			'title' => [
+				'text' => 'Test',
+				'size' => 24
+			],
+			'labels' => [
+			],
+			// 'min' => 0
+			'grid' => [
+				'width' => 1,
+			],
+			'ticks' => [
+				// 'decorator' => function ($value) {
+				// 	return $value.' percent';
+				// }
+			],
+			// 'display' => false
+		]
+	]
 ];
 // $data = [10, 42, 83, 93, 43, 16, 8, 60, 78, 99, 72, 40];
 $data = [];
