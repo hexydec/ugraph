@@ -6,31 +6,17 @@ $config = [
 	'precision' => 1,
 	'attr' => [
 		'width' => '100%',
-		'height' => '200'
+		'height' => '400'
 	],
 	'datasets' => [
 		[
 			'title' => 'Views',
 			'field' => 'views',
-			'color' => 'blue',
-			'background' => [
-				[
-					'color' => 'blue',
-					'opacity' => 0.2,
-					'offset' => '0%'
-				],
-				[
-					'color' => 'blue',
-					'opacity' => 0,
-					'offset' => '100%'
-				]
-			],
 			'axis' => 0
 		],
 		[
-			'title' => 'bounce',
+			'title' => 'Bounce Rate',
 			'field' => 'bounce',
-			'color' => 'red',
 			'axis' => 0
 		]
 	],
@@ -80,6 +66,11 @@ $svg = $obj->draw($data);
 <html>
 	<head>
 		<title>Hexydec uGraph</title>
+		<style>
+			body {
+				font-family: Segoe UI, sans-serif;
+			}
+		</style>
 	</head>
 	<body>
 		<h1>Hexydec uGraph</h1>

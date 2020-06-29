@@ -1,13 +1,7 @@
 <?php
 namespace hexydec\ugraph;
 
-class line extends ugraph {
-
-	protected $config = [];
-
-	public function __construct(array $config) {
-		$this->config = array_merge($this->config, $config);
-	}
+class line extends graph {
 
 	protected function getPoints(array $axis, array $data, int $width, int $height, bool $box = false) {
 		$points = [];
@@ -66,8 +60,8 @@ class line extends ugraph {
 		for ($i = $axis['min']; $i <= $axis['max']; $i += $axis['ticks']['steps']) {
 			$pos = $percent * ($i - $axis['min']);
 			$attr = [
-				$x ? 'y' : 'x' => $padding[$axis['position']] * ($x ? 1 : -1),
-				$x ? 'x' : 'y' => ($x ? $pos : 100 - $pos).'%'
+				$x ? 'y' : 'x' => round($padding[$axis['position']] * ($x ? 1 : -1), $this->config['precision']),
+				$x ? 'x' : 'y' => round($x ? $pos : 100 - $pos, $this->config['precision']).'%'
 			];
 
 			// render text
@@ -92,6 +86,7 @@ class line extends ugraph {
 
 		// render text
 		$svg = $this->tag('g', [
+			'class' => 'l'.($x ? 'x' : 'y'),
 			'text-anchor' => $x ? 'middle' : 'end',
 			'dominant-baseline' => $x ? 'hanging' : 'middle',
 			'font-size' => $axis['ticks']['size']
@@ -120,14 +115,15 @@ class line extends ugraph {
 			$ticks[] = $this->tag('line', [
 				($x ? 'y' : 'x').'1' => $end ? $padding + $axis['ticks']['width'] : $padding - $axis['ticks']['width'],
 				($x ? 'y' : 'x').'2' => $padding,
-				($x ? 'x' : 'y').'1' => $i.'%',
-				($x ? 'x' : 'y').'2' => $i.'%'
+				($x ? 'x' : 'y').'1' => round($i, $this->config['precision']).'%',
+				($x ? 'x' : 'y').'2' => round($i, $this->config['precision']).'%'
 			]);
 		}
 		$padding += $axis['ticks']['padding'] + $axis['ticks']['width'];
 
 		// render ticks
 		$svg = $this->tag('g', [
+			'class' => 't'.($x ? 'x' : 'y'),
 			'stroke' => $axis['ticks']['color'],
 			'stroke-width' => $axis['ticks']['stroke'],
 			'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null
@@ -142,53 +138,134 @@ class line extends ugraph {
 		return $svg;
 	}
 
-	protected function drawAxisGrid(array $axis, int $width, int $height) : string {
+	protected function drawAxisGrid(array $axis) : string {
 		$grid = [];
 		$x = in_array($axis['position'], ['top', 'bottom']);
-		$length = $x ? $width : $height;
-		$step = ($length / ($axis['max'] - $axis['min'])) * $axis['grid']['steps'];
-		for ($i = 0; $i <= $length; $i += $step) {
-			$grid[] = 'M'.($x ? $i : '0').','.($x ? '0' : $i);
-			$grid[] = ($x ? 'V' : 'H').($x ? $height : $width);
+		$step = (100 / ($axis['max'] - $axis['min'])) * $axis['grid']['steps'];
+
+		// work out end offset
+		$end = in_array($axis['position'], ['right', 'bottom']);
+		for ($i = 0; $i <= 100; $i += $step) {
+			$grid[] = $this->tag('line', [
+				($x ? 'y' : 'x').'1' => 0,
+				($x ? 'y' : 'x').'2' => '100%',
+				($x ? 'x' : 'y').'1' => round($i, $this->config['precision']).'%',
+				($x ? 'x' : 'y').'2' => round($i, $this->config['precision']).'%'
+			]);
 		}
-		return $this->tag('path', [
+
+		// render grid
+		return $this->tag('g', [
+			'class' => 'g'.($x ? 'x' : 'y'),
 			'stroke' => $axis['grid']['color'],
 			'stroke-width' => $axis['grid']['stroke'],
-			'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null,
-			'd' => implode('', $grid)
-		]);
+			'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null
+		], implode('', $grid));
 	}
 
-	protected function drawGraph(array $axis, array $set, int $width, int $height, array &$defs = []) {
-
-		// draw clip path
-		if ($set['background'] && !isset($defs['box'])) {
-			$rect = $this->tag('rect', [
-				'x' => 0,
-				'y' => 0,
-				'width' => $width,
-				'height' => $height
-			]);
-
-			$defs['box'] = $this->tag('clipPath', [
-				'id' => 'box'
-			], $rect);
-		}
+	protected function drawGraph(array $axis, array $set, int $width, int $height) {
 
 		// render path
 		$attr = [
-			'd' => $this->getPoints($axis[$set['axis']], $set['data'], $width, $height, !!$set['background']),
+			'd' => $this->getPoints($axis, $set['data'], $width, $height, !!$set['background']),
 			'stroke' => $set['color'],
 			'stroke-width' => $set['width'],
-			'fill' => $this->getFill($set['background'], $opacity, $defs),
+			'fill' => $this->getFill($set['background'], $opacity),
 			'fill-opacity' => $opacity,
-			'clip-path' => $set['background'] ? 'url(#box)' : null,
 			'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null
 		];
 	 	return $this->tag('path', $attr);
 	}
 
-	public function drawChart(array $axis, array $sets, array $labels = [], array &$padding = [], array &$defs = []) {
+	protected function drawPoints(array $axis, array $sets, array $labels, &$padding = []) {
+		$groups = [];
+		$x = [];
+		$y = [];
+
+		//precalculate
+		foreach ($sets AS $i => $item) {
+			$x[$i] = 100 / (count($item['data']) - 1);
+			$y[$i] = 100 / ($axis[$item['axis']]['max'] - $axis[$item['axis']]['min']);
+			$this->css('.p'.$i, [
+				'stroke' => $item['points']['color'],
+				'stroke-width' => $item['points']['width'],
+				'fill' => $this->getFill($item['points']['background'], $opacity),
+				'fill-opacity' => $opacity,
+			]);
+		}
+
+		// render points
+		$count = count($sets[0]['data']);
+		for ($i = 0; $i < $count; $i++) {
+			$points = [];
+			$min = 100; // highest point to place to the popup
+			foreach ($sets AS $key => $item) {
+
+				// render circle
+				$svg = $this->tag('circle', [
+					'r' => $item['points']['radius'],
+					'class' => 'p'.$key
+				]);
+
+				// to make transformas relative, nest circle in SVG
+				$pos = ($axis[$item['axis']]['max'] - $item['data'][$i]) * $y[$key];
+				if ($pos < $min) {
+					$min = $pos;
+				}
+				$points[] = $this->tag('svg', [
+					'x' => round($x[$key] * $i, $this->config['precision']).'%',
+					'y' => round($pos, $this->config['precision']).'%'
+				], $svg);
+			}
+
+			// render popup
+			if ($this->config['popup']['display']) {
+				$points[] = $this->drawPopup(
+					$sets,
+					$labels,
+					$i,
+					round($x[$key] * $i, $this->config['precision']).'%',
+					round($min, $this->config['precision']).'%'
+				);
+			}
+			// var_dump($hover);
+			$groups[] = $this->tag('g', [], implode('', $points));
+		}
+
+		// add some padding so you can see the dots
+		foreach ($sets AS $item) {
+			if (empty($padding['left'])) {
+				$padding['left'] = $item['points']['radius'] + $item['points']['width'];
+			}
+			if (empty($padding['right'])) {
+				$padding['right'] = $item['points']['radius'] + $item['points']['width'];
+			}
+
+			// build hover css
+			$transform = [];
+			foreach ($item['points']['hover'] AS $key => $value) {
+				if ($key != 'duration' && $value !== null) {
+					$transform[] = $key.'('.$value.')';
+				}
+			}
+			if ($transform) {
+				$this->css('.p svg', [
+					'overflow' => 'visible'
+				]);
+				$this->css('.p circle', [
+					'transition' => 'all '.$item['points']['hover']['duration']
+				]);
+				$this->css('.p g:hover circle', [
+					'transform' => implode(',', $transform)
+				]);
+			}
+		}
+		return $this->tag('g', [
+			'class' => 'p',
+		], implode('', $groups));
+	}
+
+	public function drawChart(array $axis, array $sets, array $labels, array &$padding = []) {
 		$svg = '';
 		$width = 100;
 		$height = 100;
@@ -199,13 +276,13 @@ class line extends ugraph {
 
 			// render gridlines
 			if ($labels['grid']['display'] ?? false) {
-				$graphs[] = $this->drawAxisGrid($labels, $width, $height);
+				$svg .= $this->drawAxisGrid($labels, $width, $height);
 			}
 
 			// render ticks
 			if ($labels['ticks']['display'] ?? false) {
 				$svg .= $this->drawAxisTicks($labels, $padding[$labels['position']]);
-			};
+			}
 
 			// render labels
 			if ($labels['labels']['display'] ?? false) {
@@ -224,7 +301,7 @@ class line extends ugraph {
 
 				// render gridlines
 				if ($item['grid']['display'] ?? false) {
-					$graphs[] = $this->drawAxisGrid($item, $width, $height);
+					$svg .= $this->drawAxisGrid($item, $width, $height);
 				}
 
 				// render ticks
@@ -246,7 +323,7 @@ class line extends ugraph {
 
 		// render graph
 		foreach ($sets AS $i => $item) {
-			$graphs[] = $this->drawGraph($axis, $item, $width, $height, $defs);
+			$graphs[] = $this->drawGraph($axis[$item['axis']], $item, $width, $height);
 		}
 		$svg .= $this->tag('svg', [
 			'width' => '100%',
@@ -255,12 +332,13 @@ class line extends ugraph {
 			'preserveAspectRatio' => 'none'
 		], implode('', $graphs));
 
+		// render points
+		$svg .= $this->drawPoints($axis, $sets, $labels, $padding);
+
 		return $this->tag('svg', [
-			'x' => 0,
-			'y' => 0,
 			'width' => '100%',
 			'height'=> '100%',
-			'style' => 'overflow:visible;'
+			'overflow' => 'visible'
 		], $svg);
 	}
 }
