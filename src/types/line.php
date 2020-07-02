@@ -31,8 +31,19 @@ class line extends graph {
 	}
 
 	protected function drawAxisTitle($title, string $pos, int &$width = 0) : ?string {
-		if ((is_string($title) ? $title : $title['text']) !== null) {
-			$width += $item['title']['padding'] ?? 10;
+
+		// merge default config
+		$title = array_merge([
+			'text' => null,
+			'padding' => 10,
+			'font' => null,
+			'size' => $this->config['config']['size'] * 1.5,
+			'font-width' => $this->config['config']['font-width']
+		], is_string($title) ? ['text' => $title] : $title);
+
+		// render if title
+		if ($title['text'] !== null) {
+			$width += $title['padding'] + ($title['size'] / 2);
 			$lr = in_array($pos, ['left', 'right']);
 			$rb = in_array($pos, ['right', 'bottom']);
 			$svg = $this->tag('text', [
@@ -40,10 +51,11 @@ class line extends graph {
 				$lr ? 'y' : 'x' => '50%',
 				'writing-mode' => $lr ? 'vertical-lr' : null,
 				'text-anchor' => 'middle',
-				'font-family' => $title['font'] ?? null,
-				'font-size' => $title['size'] ?? null
-			], is_string($title) ? $title : $title['text']);
-			$width += ($title['size'] ?? $this->config['config']['size']) * ($lr ? 1 : ($title['font-width'] ?? $this->config['config']['font-width']));
+				'dominant-baseline' => 'central',
+				'font-family' => $title['font'],
+				'font-size' => $title['size']
+			], $title['text']);
+			$width += $title['size'] / 2;
 
 			// position SVG at 100% if right or bottom
 			if ($rb) {
@@ -58,7 +70,9 @@ class line extends graph {
 		return null;
 	}
 
-	protected function drawAxisLabels(array $axis, array &$padding) {
+	protected function drawAxisLabels(array $axis, array &$padding, array &$extra = []) {
+		$size = $axis['ticks']['size'] ?? $this->config['config']['size'];
+		$width = $axis['ticks']['font-width'] ?? $this->config['config']['font-width'];
 
 		// loop through each step
 		$text = [];
@@ -66,15 +80,18 @@ class line extends graph {
 		$end = in_array($axis['position'], ['right', 'bottom']);
 		$percent = 100 / ($axis['max'] - $axis['min']);
 		$max = 0;
+
+		// generate labels
 		for ($i = $axis['min']; $i <= $axis['max']; $i += $axis['ticks']['steps']) {
 			$pos = $percent * ($i - $axis['min']);
 			$attr = [
-				$x ? 'y' : 'x' => round($padding[$axis['position']] * ($x ? 1 : -1), $this->config['precision']),
+				$x ? 'y' : 'x' => round(($padding[$axis['position']] + ($x ? $size / 2 : 0)) * ($end ? 1 : -1), $this->config['precision']),
 				$x ? 'x' : 'y' => round($x ? $pos : 100 - $pos, $this->config['precision']).'%'
 			];
 
 			// render text
-			$content = $axis['ticks']['decorator'] ? call_user_func($axis['ticks']['decorator'], $i) : $i;
+			$data = $axis['data'][$i] ?? $i;
+			$content = $axis['ticks']['decorator'] ? call_user_func($axis['ticks']['decorator'], $data) : $data;
 			$len = mb_strlen($content);
 			if ($len > $max) {
 				$max = $len;
@@ -83,28 +100,24 @@ class line extends graph {
 		}
 
 		// set padding
-		$padding[$axis['position']] += $max * ($axis['ticks']['size'] ?? $this->config['config']['size']) * (in_array($axis['position'], ['left', 'right']) ? $axis['ticks']['font-width'] ?? $this->config['config']['font-width'] : 1);
+		$padding[$axis['position']] += $size * ($x ? 1: $max * $width);
 
 		// add extra padding for the overflow of the top and bottom labels
-		if (!isset($padding[$x ? 'left' : 'top'])) {
-			$padding[$x ? 'left' : 'top'] = ($axis['ticks']['size'] ?? $this->config['config']['size']) / 2;
-		}
-		if (!isset($padding[$x ? 'right' : 'bottom'])) {
-			$padding[$x ? 'right' : 'bottom'] = ($axis['ticks']['size'] ?? $this->config['config']['size']) / 2;
-		}
+		$extra[$x ? 'left' : 'top'] = $size * ($x ? $max * $width : 1) / 2;
+		$extra[$x ? 'right' : 'bottom'] = $size * ($x ? $max * $width : 1) / 2;
 
 		// render text
 		$svg = $this->tag('g', [
 			'class' => 'l'.($x ? 'x' : 'y'),
-			'text-anchor' => $x ? 'middle' : 'end',
-			'dominant-baseline' => $x ? 'hanging' : 'middle',
+			'text-anchor' => $x ? 'middle' : ($axis['position'] == 'right' ? 'start' : 'end'),
+			'dominant-baseline' => !$x ? 'middle' : 'central',
 			'font-size' => $axis['ticks']['size']
 		], implode('', $text));
 
 		// offset right and bottom ticks
 		if ($end) {
 			$svg = $this->tag('svg', [
-				$end ? 'y' : 'x' => '100%',
+				$x ? 'y' : 'x' => '100%',
 				'overflow' => 'visible'
 			], $svg);
 		}
@@ -122,8 +135,8 @@ class line extends graph {
 		// calculate tick points
 		for ($i = 0; $i <= 100; $i += $step) {
 			$ticks[] = $this->tag('line', [
-				($x ? 'y' : 'x').'1' => $end ? $padding + $axis['ticks']['width'] : $padding - $axis['ticks']['width'],
-				($x ? 'y' : 'x').'2' => $padding,
+				($x ? 'y' : 'x').'1' => $end ? $axis['ticks']['width'] : $axis['ticks']['width'] * -1,
+				($x ? 'y' : 'x').'2' => 0,
 				($x ? 'x' : 'y').'1' => round($i, $this->config['precision']).'%',
 				($x ? 'x' : 'y').'2' => round($i, $this->config['precision']).'%'
 			]);
@@ -141,7 +154,7 @@ class line extends graph {
 		// offset right and bottom ticks
 		if ($end) {
 			$svg = $this->tag('svg', [
-				$end ? 'y' : 'x' => '100%'
+				$x ? 'y' : 'x' => '100%'
 			], $svg);
 		}
 		return $svg;
@@ -279,6 +292,7 @@ class line extends graph {
 		$width = 100;
 		$height = 100;
 		$graphs = [];
+		$extra = [];
 
 		// render x-axis
 		if ($labels['display']) {
@@ -295,12 +309,12 @@ class line extends graph {
 
 			// render labels
 			if ($labels['labels']['display'] ?? false) {
-				$svg .= $this->drawAxisLabels($labels, $padding);
+				$svg .= $this->drawAxisLabels($labels, $padding, $extra);
 			}
 
 			// // render title
 			if (is_string($labels['title']) || ($labels['title']['display'] ?? false)) {
-				$svg .= $this->drawAxisTitle($labels['title'], 'bottom', $padding[$labels['position']]);
+				$svg .= $this->drawAxisTitle($labels['title'], $labels['position'], $padding[$labels['position']]);
 			}
 		}
 
@@ -316,17 +330,24 @@ class line extends graph {
 				// render ticks
 				if ($item['ticks']['display'] ?? false) {
 					$svg .= $this->drawAxisTicks($item, $padding[$item['position']]);
-				};
+				}
 
 				// render labels
 				if ($item['labels']['display'] ?? false) {
-					$svg .= $this->drawAxisLabels($item, $padding);
+					$svg .= $this->drawAxisLabels($item, $padding, $extra);
 				}
 
 				// render title
 				if (is_string($item['title']) || ($item['title']['display'] ?? false)) {
 					$svg .= $this->drawAxisTitle($item['title'], $item['position'], $padding[$item['position']]);
 				}
+			}
+		}
+
+		// add extra padding if zero
+		foreach ($extra AS $key => $item) {
+			if (!$padding[$key]) {
+				$padding[$key] = $item;
 			}
 		}
 

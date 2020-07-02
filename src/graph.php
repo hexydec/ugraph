@@ -5,12 +5,12 @@ class graph {
 
 	protected $config = [
 		'type' => 'line',
-		'precision' => 8,
+		'precision' => 2,
 		'responsive' => true,
 		'config' => [
 			'font' => null,
 			'size' => 16,
-			'font-width' => 0.5
+			'font-width' => 0.6
 		],
 		'colors' => ['#1f396f', '#d62330', '#00713d', '#fb5d36', '#6b4598', '#f9bc5b', '#00b9ea'],
 		'attr' => [
@@ -136,6 +136,7 @@ class graph {
 	protected function getAxis(array $axis) {
 		$axis = array_replace_recursive([
 			'position' => 'left',
+			'type' => 'linear',
 			'display' => true,
 			'min' => null,
 			'max' => null,
@@ -216,17 +217,18 @@ class graph {
 
 		// work out min
 		if (!isset($axis['min'])) {
-			$axis['min'] = min($axis['data']);
+			$axis['min'] = 0;
 		}
 
 		// work out max
 		if (!isset($axis['max'])) {
-			$axis['max'] = max($axis['data']);
+			$axis['max'] = count($axis['data']);
 		}
 
 		// get the axis
 		return $this->getAxis(array_merge([
 			'position' => 'bottom',
+			'type' => 'labels',
 			'grid' => [
 				'lines' => 20
 			],
@@ -321,13 +323,12 @@ class graph {
 	protected function drawTooltip(array $sets, array $labels, int $i, string $x, string $y) {
 		$config = $this->config['tooltips'];
 		$height = $config['padding'];
-		$left = $config['padding'];
 		$max = mb_strlen($labels['data'][$i]);
 
 		// add title
 		$svg = [
 			$this->tag('text', [
-				'x' => $left,
+				'x' => $config['padding'],
 				'y' => $height,
 				'font-family' => $config['font'],
 				'font-weight' => 'bold'
@@ -339,7 +340,7 @@ class graph {
 		foreach ($sets AS $key => $item) {
 			$text = $item['title'].': '.$this->decorate($item['data'][$i], $config['decorator']);
 			$svg[] = $this->tag('text', [
-				'x' => $left,
+				'x' => $config['padding'],
 				'y' => $height,
 				'font-family' => $config['font']
 			], $text);
@@ -352,9 +353,13 @@ class graph {
 			$height += $config['size'] ?? $this->config['config']['size'];
 		}
 
+		// calculate box width
+		$width = $max * ($config['size'] ?? $this->config['config']['size']); // max chars * font-size
+		$width *= $config['font-width'] ?? $this->config['config']['font-width']; // * font-width
+		$width += $config['padding'] * 2; // add on padding
+		$height += $config['padding']; // add end padding onto height
+
 		// add background
-		$width = ($max * ($config['size'] ?? $this->config['config']['size']) * $config['font-width']) + ($config['padding'] * 2);
-		$height += $config['padding'];
 		array_unshift($svg, $this->tag('rect', [
 			'fill' => $this->getFill($config['background']),
 			'stroke' => $config['color'],
@@ -402,11 +407,11 @@ class graph {
 		$axis = $this->getAxes($this->config['axes'], $sets);
 		$labels = $this->getLabels($this->config['labels'], $data);
 
-		// render legend
-		$svg = $this->config['legend']['display'] ? $this->drawLegend($sets, $padding['top']) : '';
-
 		// render chart
 		$chart = $this->drawChart($axis, $sets, $labels, $padding);
+
+		// render legend
+		$svg = $this->config['legend']['display'] ? $this->drawLegend($sets, $padding['top']) : '';
 
 		// redner container
 		$chart = $this->tag('div', [

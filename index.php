@@ -3,7 +3,6 @@ require(__DIR__.'/src/autoload.php');
 
 $config = [
 	'type' => 'line',
-	'precision' => 1,
 	'attr' => [
 		'width' => '100%',
 		'height' => '400'
@@ -22,7 +21,8 @@ $config = [
 	],
 	'labels' => [
 		'field' => 'date',
-		'title' => 'Time'
+		'title' => 'Time',
+		// 'position' => 'top',
 	],
 	'axes' => [
 		[
@@ -30,6 +30,7 @@ $config = [
 				'text' => 'Test',
 				'size' => 24
 			],
+			// 'position' => 'right',
 			'labels' => [
 			],
 			// 'min' => 0
@@ -47,9 +48,10 @@ $config = [
 ];
 // $data = [10, 42, 83, 93, 43, 16, 8, 60, 78, 99, 72, 40];
 $data = [];
-for ($i = 0; $i < 50; $i++) {
+for ($i = 50; $i > 0; $i--) {
 	$data[] = [
-		'date' => $i + 5,
+		'date' => date('jS M', strtotime('-'.$i.' days')),
+		// 'date' => $i,
 		'views' => mt_rand(24, 94),
 		'bounce' => mt_rand(20, 50)
 	];
