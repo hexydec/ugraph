@@ -6,7 +6,10 @@ class graph {
 	protected $config = [
 		'type' => 'line',
 		'precision' => 2,
-		'responsive' => true,
+		'responsive' => [
+			'max-width' => 600,
+			// 'max-height' => 300
+		],
 		'config' => [
 			'font' => null,
 			'size' => 16,
@@ -222,11 +225,11 @@ class graph {
 
 		// work out max
 		if (!isset($axis['max'])) {
-			$axis['max'] = count($axis['data']);
+			$axis['max'] = count($axis['data'])-1;
 		}
 
 		// get the axis
-		return $this->getAxis(array_merge([
+		return $this->getAxis(array_replace_recursive([
 			'position' => 'bottom',
 			'type' => 'labels',
 			'grid' => [
@@ -322,8 +325,10 @@ class graph {
 
 	protected function drawTooltip(array $sets, array $labels, int $i, string $x, string $y) {
 		$config = $this->config['tooltips'];
-		$height = $config['padding'];
 		$max = mb_strlen($labels['data'][$i]);
+		$size = $config['size'] ?? $this->config['config']['size'];
+		$fontwidth = $config['font-width'] ?? $this->config['config']['font-width'];
+		$height = $config['padding'] + ($size / 2);
 
 		// add title
 		$svg = [
@@ -331,10 +336,11 @@ class graph {
 				'x' => $config['padding'],
 				'y' => $height,
 				'font-family' => $config['font'],
-				'font-weight' => 'bold'
+				'font-weight' => 'bold',
+				// 'dominant-baseline' => 'text-top'
 			], $labels['data'][$i])
 		];
-		$height += $config['size'] ?? $this->config['config']['size'];
+		$height += $size;
 
 		// add each value to tooltip
 		foreach ($sets AS $key => $item) {
@@ -342,7 +348,8 @@ class graph {
 			$svg[] = $this->tag('text', [
 				'x' => $config['padding'],
 				'y' => $height,
-				'font-family' => $config['font']
+				'font-family' => $config['font'],
+				// 'dominant-baseline' => 'text-top'
 			], $text);
 
 			// update tracking numbers
@@ -350,14 +357,13 @@ class graph {
 			if ($len > $max) {
 				$max = $len;
 			}
-			$height += $config['size'] ?? $this->config['config']['size'];
+			$height += $size;
 		}
 
 		// calculate box width
-		$width = $max * ($config['size'] ?? $this->config['config']['size']); // max chars * font-size
-		$width *= $config['font-width'] ?? $this->config['config']['font-width']; // * font-width
+		$width = $max * $size * $fontwidth; // max chars * font-size * font-width
 		$width += $config['padding'] * 2; // add on padding
-		$height += $config['padding']; // add end padding onto height
+		$height += $config['padding'] - ($size / 2); // add end padding onto height
 
 		// add background
 		array_unshift($svg, $this->tag('rect', [
@@ -375,7 +381,7 @@ class graph {
 			'opacity' => 0,
 			'transition' => $config['duration'] ? 'all '.$config['duration'] : null,
 			'overflow' => 'visible',
-			'dominant-baseline' => 'hanging'
+			'dominant-baseline' => 'middle'
 		]);
 		$this->css('.p g:hover .u', [
 			'visibility' => 'visible',
@@ -435,7 +441,7 @@ class graph {
 			$svg = $this->tag('defs', [], implode('', $this->defs)).$svg;
 		}
 		if ($this->css) {
-			$svg = $this->tag('style', [], implode('', $this->css)).$svg;
+			$svg = $this->tag('style', [], $this->drawCss()).$svg;
 		}
 		return $this->tag('svg', array_merge([
 			'font-family' => $this->config['config']['font'],
@@ -474,17 +480,52 @@ class graph {
 		return $xml;
 	}
 
-	protected function css(string $selector, array $properties) : void {
-		$css = $selector.'{';
-		foreach ($properties AS $key => $item) {
-			if ($item !== null) {
-				$css .= $key.':'.$item.';';
+	protected function css(string $selector, array $properties, string $responsive = '') : void {
+		if (!$responsive || isset($this->config['responsive'][$responsive])) {
+			if (isset($this->css[$responsive][$selector])) {
+				$this->css[$responsive][$selector] = array_merge($this->css[$responsive][$selector], $properties);
+			} else {
+				$this->css[$responsive][$selector] = $properties;
 			}
 		}
-		$css .= '}';
-		if (!in_array($css, $this->css)) {
-			$this->css[] = $css;
+	}
+
+	protected function drawCss() : string {
+		$css = '';
+		foreach ($this->css AS $media => $selectors) {
+
+			// merge selectors
+			$props = [];
+			foreach ($selectors AS $selector => $properties) {
+				$prop = '';
+				foreach ($properties AS $key => $item) {
+					if ($item !== null) {
+						$prop .= $key.':'.$item.';';
+					}
+				}
+				if (isset($props[$prop])) {
+					$props[$prop][] = $selector;
+				} else {
+					$props[$prop] = [$selector];
+				}
+			}
+
+			// wrap with responsive selector
+			if ($media) {
+				$css .= '@media ('.$media.':'.$this->config['responsive'][$media].'px){';
+			}
+
+			// compile CSS
+			foreach ($props AS $key => $item) {
+				$css .= implode(',', $item).'{'.$key.'}';
+			}
+
+			// wrap with responsive selector
+			if ($media) {
+				$css .= '}';
+			}
 		}
+		return $css;
 	}
 
 	protected function decorate(string $value, string $decorator = null) : string {

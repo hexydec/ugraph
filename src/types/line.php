@@ -96,23 +96,46 @@ class line extends graph {
 			if ($len > $max) {
 				$max = $len;
 			}
-			$text[] = $this->tag('text', $attr, $content);
+			if ($x) {
+				$attr['overflow'] = 'visible';
+				$text[] = $this->tag('svg', $attr, $this->tag('text', ['x' => 0, 'y' => 0], $content));
+			} else {
+				$text[] = $this->tag('text', $attr, $content);
+			}
 		}
-
-		// set padding
-		$padding[$axis['position']] += $size * ($x ? 1: $max * $width);
+		$rotate = $x && $max > 3;
+		$angle = 30;
 
 		// add extra padding for the overflow of the top and bottom labels
 		$extra[$x ? 'left' : 'top'] = $size * ($x ? $max * $width : 1) / 2;
 		$extra[$x ? 'right' : 'bottom'] = $size * ($x ? $max * $width : 1) / 2;
 
+		// set padding
+		if (!$x) {
+			$padding[$axis['position']] += $size * $max * $width;
+		} elseif ($rotate) {
+			$padding[$axis['position']] += $size * $max * $width * ((1 / 90) * (90 - $angle));
+			$extra['left'] *= 2 * (1 / 90) * (90 - $angle);
+			$extra['left'] += $size * $width;
+			$extra['right'] = 0;
+		} else {
+			$padding[$axis['position']] += $size;
+		}
+
 		// render text
 		$svg = $this->tag('g', [
 			'class' => 'l'.($x ? 'x' : 'y'),
-			'text-anchor' => $x ? 'middle' : ($axis['position'] == 'right' ? 'start' : 'end'),
-			'dominant-baseline' => !$x ? 'middle' : 'central',
+			'text-anchor' => $x ? ($rotate ? 'end' : 'middle') : ($axis['position'] == 'right' ? 'start' : 'end'),
+			'dominant-baseline' => $rotate ? null : 'middle',
 			'font-size' => $axis['ticks']['size']
 		], implode('', $text));
+
+		// rotate when not enough room
+		if ($rotate) {
+			$this->css('.lx text', [
+				'transform' => 'rotate(-'.$angle.'deg)'
+			]);
+		}
 
 		// offset right and bottom ticks
 		if ($end) {
@@ -120,6 +143,13 @@ class line extends graph {
 				$x ? 'y' : 'x' => '100%',
 				'overflow' => 'visible'
 			], $svg);
+		}
+
+		// add responsive CSS
+		if ($this->config['responsive']) {
+			$this->css('.l'.($x ? 'x' : 'y').' '.($rotate ? 'svg:nth-child(2n)>text' : 'text:nth-child(2n)'), [
+				'display' => 'none'
+			], $x ? 'max-width' : 'max-height');
 		}
 		return $svg;
 	}
@@ -157,6 +187,13 @@ class line extends graph {
 				$x ? 'y' : 'x' => '100%'
 			], $svg);
 		}
+
+		// add responsive CSS
+		if ($this->config['responsive']) {
+			$this->css('.t'.($x ? 'x' : 'y').' line:nth-child(2n)', [
+				'display' => 'none'
+			], $x ? 'max-width' : 'max-height');
+		}
 		return $svg;
 	}
 
@@ -174,6 +211,13 @@ class line extends graph {
 				($x ? 'x' : 'y').'1' => round($i, $this->config['precision']).'%',
 				($x ? 'x' : 'y').'2' => round($i, $this->config['precision']).'%'
 			]);
+		}
+
+		// add responsive CSS
+		if ($this->config['responsive']) {
+			$this->css('.g'.($x ? 'x' : 'y').' line:nth-child(2n)', [
+				'display' => 'none'
+			], $x ? 'max-width' : 'max-height');
 		}
 
 		// render grid
@@ -346,7 +390,7 @@ class line extends graph {
 
 		// add extra padding if zero
 		foreach ($extra AS $key => $item) {
-			if (!$padding[$key]) {
+			if ($item > $padding[$key]) {
 				$padding[$key] = $item;
 			}
 		}
