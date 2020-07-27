@@ -79,12 +79,9 @@ class graph {
 				'data' => [],
 				'points' => [
 					'type' => 'circle',
-					'radius' => 4,
+					'radius' => 6,
 					'background' => null,
-					'hover' => [
-						'scale' => 1.5,
-						'duration' => '0.3s'
-					],
+					'duration' => '0.3s',
 					'width' => 5, //  controls hit area
 					'color' => 'transparent'
 				]
@@ -165,7 +162,7 @@ class graph {
 				'font' => null,
 				'size' => null,
 				'decorator' => null,
-				'color' => '#333',
+				'color' => '#999',
 				'display' => true
 			],
 			'grid' => [
@@ -328,28 +325,39 @@ class graph {
 		$max = mb_strlen($labels['data'][$i]);
 		$size = $config['size'] ?? $this->config['config']['size'];
 		$fontwidth = $config['font-width'] ?? $this->config['config']['font-width'];
-		$height = $config['padding'] + ($size / 2);
+		$height = $config['width'] + $config['padding'] + ($size / 2);
+		$left = $config['width'] + $config['padding'];
 
 		// add title
 		$svg = [
 			$this->tag('text', [
-				'x' => $config['padding'],
+				'x' => $left,
 				'y' => $height,
-				'font-family' => $config['font'],
-				'font-weight' => 'bold',
-				// 'dominant-baseline' => 'text-top'
+				'font-weight' => 'bold'
 			], $labels['data'][$i])
 		];
-		$height += $size;
+		$height += $size + $config['padding'];
 
 		// add each value to tooltip
 		foreach ($sets AS $key => $item) {
+
+			// render icon
+			$svg[] = $this->tag('rect', [
+				'x' => $item['width'] + $left,
+				'y' => $height - ($size / 2),
+				'width' => $size - $item['width'],
+				'height' => $size - $item['width'],
+				'stroke' => $item['color'],
+				'stroke-width' => $item['width'],
+				'fill' => $this->getFill($item['background'], $opacity),
+				'fill-opacity' => $opacity
+			]);
+
+			// render set name and value
 			$text = $item['title'].': '.$this->decorate($item['data'][$i], $config['decorator']);
 			$svg[] = $this->tag('text', [
-				'x' => $config['padding'],
-				'y' => $height,
-				'font-family' => $config['font'],
-				// 'dominant-baseline' => 'text-top'
+				'x' => $left + $size + $config['padding'],
+				'y' => $height
 			], $text);
 
 			// update tracking numbers
@@ -357,13 +365,14 @@ class graph {
 			if ($len > $max) {
 				$max = $len;
 			}
-			$height += $size;
+			$height += $size + $config['padding'];
 		}
 
 		// calculate box width
 		$width = $max * $size * $fontwidth; // max chars * font-size * font-width
+		$width += $config['padding'] + $size; // add on icon size
 		$width += $config['padding'] * 2; // add on padding
-		$height += $config['padding'] - ($size / 2); // add end padding onto height
+		$height -= ($size / 2); // take off half the height to compensate for text position
 
 		// add background
 		array_unshift($svg, $this->tag('rect', [
@@ -381,7 +390,9 @@ class graph {
 			'opacity' => 0,
 			'transition' => $config['duration'] ? 'all '.$config['duration'] : null,
 			'overflow' => 'visible',
-			'dominant-baseline' => 'middle'
+			'dominant-baseline' => 'middle',
+			'font-family' => $config['font'],
+			'font-size' => $config['size'].($config['size'] == intval($config['size']) ? 'px' : ''),
 		]);
 		$this->css('.p g:hover .u', [
 			'visibility' => 'visible',
@@ -391,7 +402,7 @@ class graph {
 		// compile SVG
 		return $this->tag('svg', [
 			'class' => 'u',
-			'viewBox' => ($width / 2).' '.($height + 10).' '.$width.' '.$height,
+			'viewBox' => (($width / 100) * ((int) $x)).' '.($height + 10).' '.$width.' '.$height,
 			'width' => $width,
 			'height' => $height,
 			// 'style' => [

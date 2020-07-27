@@ -3,7 +3,7 @@ namespace hexydec\ugraph;
 
 class line extends graph {
 
-	protected function getPoints(array $axis, array $data, int $width, int $height, bool $box = false) {
+	protected function getPoints(array $axis, array $data, int $width, int $height, bool $box = false) : string {
 		$points = [];
 		$len = count($data);
 		$x = $width / ($len - 1);
@@ -70,7 +70,7 @@ class line extends graph {
 		return null;
 	}
 
-	protected function drawAxisLabels(array $axis, array &$padding, array &$extra = []) {
+	protected function drawAxisLabels(array $axis, array &$padding, array &$extra = []) : string {
 		$size = $axis['ticks']['size'] ?? $this->config['config']['size'];
 		$width = $axis['ticks']['font-width'] ?? $this->config['config']['font-width'];
 
@@ -155,46 +155,46 @@ class line extends graph {
 	}
 
 	protected function drawAxisTicks(array $axis, int &$padding = null) {
-		$ticks = [];
+		$lines = [''];
 		$x = in_array($axis['position'], ['top', 'bottom']);
-		$step = (100 / ($axis['max'] - $axis['min'])) * $axis['ticks']['steps'];
-
-		// work out end offset
 		$end = in_array($axis['position'], ['right', 'bottom']);
-
-		// calculate tick points
-		for ($i = 0; $i <= 100; $i += $step) {
-			$ticks[] = $this->tag('line', [
-				($x ? 'y' : 'x').'1' => $end ? $axis['ticks']['width'] : $axis['ticks']['width'] * -1,
-				($x ? 'y' : 'x').'2' => 0,
-				($x ? 'x' : 'y').'1' => round($i, $this->config['precision']).'%',
-				($x ? 'x' : 'y').'2' => round($i, $this->config['precision']).'%'
-			]);
-		}
-		$padding += $axis['ticks']['padding'] + $axis['ticks']['width'];
-
-		// render ticks
-		$svg = $this->tag('g', [
-			'class' => 't'.($x ? 'x' : 'y'),
-			'stroke' => $axis['ticks']['color'],
-			'stroke-width' => $axis['ticks']['stroke'],
-			'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null
-		], implode('', $ticks));
-
-		// offset right and bottom ticks
-		if ($end) {
-			$svg = $this->tag('svg', [
-				$x ? 'y' : 'x' => '100%'
-			], $svg);
-		}
+		$step = (100 / ($axis['max'] - $axis['min'])) * $axis['ticks']['steps'];
+		$responsive = !empty($this->config['responsive'][$x ? 'max-width' : 'max-height']);
 
 		// add responsive CSS
-		if ($this->config['responsive']) {
-			$this->css('.t'.($x ? 'x' : 'y').' line:nth-child(2n)', [
+		if ($responsive) {
+			$lines[] = '';
+			$this->css('.t'.($x ? 'x' : 'y').':nth-child(2n)', [
 				'display' => 'none'
 			], $x ? 'max-width' : 'max-height');
 		}
-		return $svg;
+
+		// calculate tick points
+		$n = 0;
+		for ($i = 0; $i <= 100; $i += $step) {
+			$index = !$responsive || $n++ % 2 == 0 ? 0 : 1;
+			$lines[$index] .= 'M'.($x ? round($i, $this->config['precision']).' 0' : '0 '.round($i, $this->config['precision']));
+			$lines[$index] .= ($x ? 'v' : 'h').$axis['ticks']['width'];
+		}
+		$padding += $axis['ticks']['padding'] + $axis['ticks']['width'];
+
+		$svg = '';
+		foreach ($lines AS $item) {
+			$svg .= $this->tag('path', [
+				'd' => $item,
+				'class' => 't'.($x ? 'x' : 'y'),
+				'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null
+			]);
+		}
+		return $this->tag('svg', [
+			$x ? 'y' : 'x' => $end ? '100%' : '-'.$axis['ticks']['width'],
+			'width' => $x ? '100%' : $axis['ticks']['width'],
+			'height' => $x ? $axis['ticks']['width'] : '100%',
+			'viewBox' => '0 0 '.($x ? '100' : $axis['ticks']['width']).' '.($x ? $axis['ticks']['width'] : '100'),
+			'preserveAspectRatio' => 'none',
+			'stroke' => $axis['ticks']['color'],
+			'stroke-width' => $axis['ticks']['stroke'],
+		], $svg);
 	}
 
 	protected function drawAxisGrid(array $axis) : string {
@@ -308,23 +308,16 @@ class line extends graph {
 			}
 
 			// build hover css
-			$transform = [];
-			foreach ($item['points']['hover'] AS $key => $value) {
-				if ($key != 'duration' && $value !== null) {
-					$transform[] = $key.'('.$value.')';
-				}
-			}
-			if ($transform) {
-				$this->css('.p svg', [
-					'overflow' => 'visible'
-				]);
-				$this->css('.p circle', [
-					'transition' => 'all '.$item['points']['hover']['duration']
-				]);
-				$this->css('.p g:hover circle', [
-					'transform' => implode(',', $transform)
-				]);
-			}
+			$this->css('.p svg', [
+				'overflow' => 'visible'
+			]);
+			$this->css('.p circle', [
+				'opacity' => '0',
+				'transition' => 'all '.$item['points']['duration']
+			]);
+			$this->css('.p g:hover circle', [
+				'opacity' => '1'
+			]);
 		}
 		return $this->tag('g', [
 			'class' => 'p',
@@ -349,6 +342,7 @@ class line extends graph {
 			// render ticks
 			if ($labels['ticks']['display'] ?? false) {
 				$svg .= $this->drawAxisTicks($labels, $padding[$labels['position']]);
+				// $graphs[] = $this->drawAxisTicks($labels, $padding[$labels['position']]);
 			}
 
 			// render labels
