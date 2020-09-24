@@ -1,4 +1,5 @@
 <?php
+declare(strict_types = 1);
 namespace hexydec\ugraph;
 
 class line extends graph {
@@ -30,7 +31,7 @@ class line extends graph {
 		return implode('', $points);
 	}
 
-	protected function drawAxisTitle($title, string $pos, int &$width = 0) : ?string {
+	protected function drawAxisTitle($title, string $pos, float &$width = 0) : ?string {
 
 		// merge default config
 		$title = array_merge([
@@ -92,7 +93,7 @@ class line extends graph {
 			// render text
 			$data = $axis['data'][$i] ?? $i;
 			$content = $axis['ticks']['decorator'] ? call_user_func($axis['ticks']['decorator'], $data) : $data;
-			$len = mb_strlen($content);
+			$len = mb_strlen((string) $content);
 			if ($len > $max) {
 				$max = $len;
 			}
@@ -336,13 +337,12 @@ class line extends graph {
 
 			// render gridlines
 			if ($labels['grid']['display'] ?? false) {
-				$svg .= $this->drawAxisGrid($labels, $width, $height);
+				$svg .= $this->drawAxisGrid($labels);
 			}
 
 			// render ticks
 			if ($labels['ticks']['display'] ?? false) {
 				$svg .= $this->drawAxisTicks($labels, $padding[$labels['position']]);
-				// $graphs[] = $this->drawAxisTicks($labels, $padding[$labels['position']]);
 			}
 
 			// render labels
@@ -362,7 +362,7 @@ class line extends graph {
 
 				// render gridlines
 				if ($item['grid']['display'] ?? false) {
-					$svg .= $this->drawAxisGrid($item, $width, $height);
+					$svg .= $this->drawAxisGrid($item);
 				}
 
 				// render ticks

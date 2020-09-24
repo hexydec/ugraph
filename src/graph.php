@@ -1,4 +1,5 @@
 <?php
+declare(strict_types = 1);
 namespace hexydec\ugraph;
 
 class graph {
@@ -196,7 +197,7 @@ class graph {
 		$range = $max > $min ? $max - $min : $min - $max;
 		$steps = $range / $divide;
 		if ($steps < 1) {
-			$dec = mb_strlen($steps) - mb_strpos($steps, '.') -1;
+			$dec = mb_strlen((string) $steps) - mb_strpos((string) $steps, '.') -1;
 			return ceil($steps * pow(10, $dec)) / pow(10, $dec);
 		} elseif ($steps <= 5) {
 			return ceil($steps);
@@ -354,7 +355,7 @@ class graph {
 			]);
 
 			// render set name and value
-			$text = $item['title'].': '.$this->decorate($item['data'][$i], $config['decorator']);
+			$text = $item['title'].': '.$this->decorate((string) $item['data'][$i], $config['decorator']);
 			$svg[] = $this->tag('text', [
 				'x' => $left + $size + $config['padding'],
 				'y' => $height
@@ -433,7 +434,11 @@ class graph {
 		// redner container
 		$chart = $this->tag('div', [
 			'style' => [
-				'height' => '100%',
+				'position' => 'absolute',
+				'top' => 0,
+				'right' => 0,
+				'bottom' => 0,
+				'left' => 0,
 				'box-sizing' => 'border-box',
 				'padding' => ($padding['top'] ?? 0).'px '.($padding['right'] ?? 0).'px '.($padding['bottom'] ?? 0).'px '.($padding['left'] ?? 0).'px'
 			],
@@ -482,7 +487,7 @@ class graph {
 						$xml .= htmlspecialchars($key.':'.$value.';');
 					}
 				} else {
-					$xml.= htmlspecialchars($item);
+					$xml.= is_string($item) ? htmlspecialchars($item) : $item;
 				}
 				$xml .= '"';
 			}

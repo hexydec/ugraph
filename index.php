@@ -2,7 +2,7 @@
 require(__DIR__.'/src/autoload.php');
 
 $config = [
-	'type' => 'line',
+	'type' => 'radar',
 	'attr' => [
 		'width' => '100%',
 		'height' => '400'
@@ -23,6 +23,9 @@ $config = [
 		'field' => 'date',
 		'title' => 'Time',
 		// 'position' => 'top',
+		'grid' => [
+			'steps' => 1
+		],
 	],
 	'axes' => [
 		[
@@ -35,7 +38,7 @@ $config = [
 			],
 			// 'min' => 0
 			'grid' => [
-				'width' => 1,
+				'width' => 1
 			],
 			'ticks' => [
 				// 'decorator' => function ($value) {
@@ -48,7 +51,7 @@ $config = [
 ];
 // $data = [10, 42, 83, 93, 43, 16, 8, 60, 78, 99, 72, 40];
 $data = [];
-for ($i = 50; $i > 0; $i--) {
+for ($i = 10; $i > 0; $i--) {
 	$data[] = [
 		'date' => date('jS M', strtotime('-'.$i.' days')),
 		// 'date' => $i,
