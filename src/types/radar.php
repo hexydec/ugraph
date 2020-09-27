@@ -6,13 +6,14 @@ class radar extends graph {
 
 	protected function drawAxisCircles(array $axis) : string {
 		$circles = [];
-		$step = (50 / ($axis['max'] - $axis['min'])) * $axis['grid']['steps'];
+		$rad = 50;
+		$step = ($rad / ($axis['max'] - $axis['min'])) * $axis['grid']['steps'];
 
 		// work out end offset
-		for ($i = $step; $i <= 50; $i += $step) {
+		for ($i = $step; $i <= $rad; $i += $step) {
 			$circles[] = $this->tag('circle', [
-				'cx' => '50',
-				'cy' => '50',
+				'cx' => $rad,
+				'cy' => $rad,
 				'r' => round($i, $this->config['precision']),
 				'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null
 			]);
@@ -65,19 +66,9 @@ class radar extends graph {
 
 	protected function drawGraph(array $axis, array $set, int $width, int $height) {
 
-		// setup variables
-		$range = $axis['max'] - $axis['min']; // range of the axis
-		$deg = 360 / count($set['data']); // how many degrees per data item
-		$step = 50 / $range; // divider to work out radius of each point
-		$radians = 0.0174532925; // radians converter
-		$prec = $this->config['precision']; // roudning precision
-
-		// bbuid points
 		$points = [];
-		foreach ($set['data'] AS $i => $item) {
-			$radius = $step * ($item - $axis['min']); // work out the radius position
-			$angle = $i * $deg - 90; // work out the angle, rotate backwards 90deg
-			$points[] = ($points ? 'L' : 'M').round(50 + $radius * cos($angle * $radians), $prec).' '.round(50 + $radius * sin($angle * $radians), $prec); // calc point position
+		foreach ($set['positions'] AS $item) {
+			$points[] = ($points ? 'L' : 'M').$item['x'].' '.$item['y'];
 		}
 
 		// render path
@@ -92,6 +83,86 @@ class radar extends graph {
 	 	return $this->tag('path', $attr);
 	}
 
+	protected function drawPoints(array $axis, array $sets, array $labels, &$padding = []) {
+		$points = [];
+		$pos = [];
+		foreach ($sets AS $i => $set) {
+			$config = $set['points'];
+
+			// generate CSS
+			$this->css('.p'.$i, [
+				'stroke' => $config['color'],
+				'stroke-width' => $config['width'],
+				'fill' => $this->getFill($config['background'], $opacity),
+				'fill-opacity' => $opacity,
+			]);
+
+			// build hover css
+			$this->css('.p svg', [
+				'overflow' => 'visible'
+			]);
+			$this->css('.p circle', [
+				'opacity' => '0',
+				'transition' => 'all '.$config['duration']
+			]);
+			$this->css('.p g:hover circle', [
+				'opacity' => '1'
+			]);
+
+			// add extra padding to compensate for point overflow
+			if (empty($padding['left'])) {
+				$padding['left'] = $config['radius'] + $config['width'];
+			}
+			if (empty($padding['right'])) {
+				$padding['right'] = $config['radius'] + $config['width'];
+			}
+
+			// generate circle
+			$circle = $this->tag('circle', [
+				'r' => $config['radius'],
+				'class' => 'p'.$i
+			]);
+
+			// render points
+			foreach ($set['positions'] AS $key => $item) {
+				if (!isset($points[$key])) {
+					$points[$key] = [];
+				}
+				$points[$key][$i] = $this->tag('svg', [
+					'x' => $item['x'].'%',
+					'y' => $item['y'].'%'
+				], $circle);
+
+				// set min y position
+				if (!isset($pos[$key]['y']) || $item['y'] < $pos[$key]['y']) {
+					$pos[$key] = $item;
+				}
+			}
+		}
+
+		// build groups
+		$groups = [];
+		foreach ($points AS $key => $item) {
+
+			// render tooltips
+			if ($this->config['tooltips']['display']) {
+				$item[] = $this->drawTooltip(
+					$sets,
+					$labels,
+					$key,
+					$pos[$key]['x'].'%',
+					$pos[$key]['y'].'%'
+				);
+			}
+			$groups[] = $this->tag('g', [], implode('', $item));
+		}
+
+		// render SVG
+		return $this->tag('g', [
+			'class' => 'p',
+		], implode('', $groups));
+	}
+
 	public function drawChart(array $axis, array $sets, array $labels, array &$padding = []) {
 		$svg = '';
 		$width = 100;
@@ -99,12 +170,46 @@ class radar extends graph {
 		$graphs = [];
 		$extra = [];
 
+		// work out the max number of items
+		$max = 0;
+		foreach ($sets AS $item) {
+			$count = count($item['data']);
+			if ($max < $count) {
+				$max = $count;
+			}
+		}
+
+		// pre-calculate parameters
+		$rad = 50;
+		$radians = 0.0174532925; // radians converter
+		foreach ($sets AS &$set) {
+
+			// setup variables
+			$min = $axis[$set['axis']]['min'];
+			$range = $axis[$set['axis']]['max'] - $min; // range of the axis
+			$deg = 360 / count($set['data']); // how many degrees per data item
+			$step = $rad / $range; // divider to work out radius of each point
+			$prec = $this->config['precision']; // roudning precision
+
+			// pre-calculate point positions
+			$set['positions'] = [];
+			foreach ($set['data'] AS $i => $item) {
+				$radius = $step * ($item - $min); // work out the radius position
+				$angle = ($i * $deg - 90) * $radians; // work out the angle, rotate backwards 90deg
+				$set['positions'][$i] = [ // calc point position
+					'x' => round($rad + $radius * cos($angle), $prec),
+					'y' => round($rad + $radius * sin($angle), $prec)
+				];
+			}
+		}
+		unset($set);
+
 		// render x-axis
 		if ($labels['display']) {
 
 			// render gridlines
 			if ($labels['grid']['display'] ?? false) {
-				$svg .= $this->drawAxisGrid($labels, $sets);
+				$graphs[] = $this->drawAxisGrid($labels, $sets);
 			}
 		//
 		// 	// render ticks
@@ -129,7 +234,7 @@ class radar extends graph {
 
 				// render gridlines
 				if ($item['grid']['display'] ?? false) {
-					$svg .= $this->drawAxisCircles($item, $width, $height);
+					$graphs[] = $this->drawAxisCircles($item, $width, $height);
 				}
 		//
 		// 		// render ticks
@@ -158,24 +263,45 @@ class radar extends graph {
 
 		// render graph
 		foreach ($sets AS $i => $item) {
-			$svg .= $this->drawGraph($axis[$item['axis']], $item, $width, $height);
+			$graphs[] = $this->drawGraph($axis[$item['axis']], $item, $width, $height);
 		}
-		// $svg .= $this->tag('svg', [
-		// 	'width' => '100%',
-		// 	'height' => '100%',
-		// 	'viewBox' => '0 0 '.$width.' '.$height,
-		// 	'preserveAspectRatio' => 'none'
-		// ], implode('', $graphs));
 
 		// render points
-		// $svg .= $this->drawPoints($axis, $sets, $labels, $padding);
+		$svg .= $this->drawPoints($axis, $sets, $labels, $padding);
 
-		return $this->tag('svg', [
-			'width' => '100%',
-			'height'=> '100%',
+		// svg for scaled px positioned
+		$container = $this->tag('svg', [
+			'style' => [
+				'position' => 'absolute',
+				'width' => '100%',
+				'height' => '100%',
+				'top' => 0,
+				'left' => 0
+			],
 			'overflow' => 'visible',
-			// 'preserveAspectRatio' => 'xMidYMid meet',
 			'viewBox' => '0 0 100 100'
+		], implode('', $graphs));
+
+		// svg for non-scaled percetage positioned items
+		$container .= $this->tag('svg', [
+			'width' => 1,
+			'height' => 1,
+			'style' => [
+				'width' => 'auto !important',
+				'height' => '100% !important',
+				'overflow' => 'visible',
+				'position' => 'absolute',
+				'top' => 0,
+				'left' => '50%',
+				'transform' => 'translateX(-50%)'
+			],
 		], $svg);
+
+		return $this->tag('div', [
+			'style' => [
+				'position' => 'relative',
+				'height' => '100%'
+			]
+		], $container);
 	}
 }
