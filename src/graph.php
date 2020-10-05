@@ -18,7 +18,9 @@ class graph {
 		],
 		'colors' => ['#1f396f', '#d62330', '#00713d', '#fb5d36', '#6b4598', '#f9bc5b', '#00b9ea'],
 		'attr' => [
-			'overflow' => 'visible'
+			'overflow' => 'visible',
+			'height' => 600,
+			'width' => '100%'
 		],
 		'legend' => [
 			'display' => true,
@@ -425,25 +427,13 @@ class graph {
 		$axis = $this->getAxes($this->config['axes'], $sets);
 		$labels = $this->getLabels($this->config['labels'], $data);
 
-		// render chart
-		$chart = $this->drawChart($axis, $sets, $labels, $padding);
-
 		// render legend
 		$svg = $this->config['legend']['display'] ? $this->drawLegend($sets, $padding['top']) : '';
 
-		// redner container
-		$chart = $this->tag('div', [
-			'style' => [
-				'position' => 'absolute',
-				'top' => 0,
-				'right' => 0,
-				'bottom' => 0,
-				'left' => 0,
-				'box-sizing' => 'border-box',
-				'padding' => ($padding['top'] ?? 0).'px '.($padding['right'] ?? 0).'px '.($padding['bottom'] ?? 0).'px '.($padding['left'] ?? 0).'px'
-			],
-			'xmlns' => 'http://www.w3.org/1999/xhtml'
-		], $chart);
+		// render chart
+		$chart = $this->drawChart($axis, $sets, $labels, $padding);
+
+		// render container
 		$svg .= $this->tag('foreignObject', [
 			'width' => '100%',
 			'height' => '100%',

@@ -163,6 +163,55 @@ class radar extends graph {
 		], implode('', $groups));
 	}
 
+	protected function drawAxisLabels(array $axis, array &$padding, array &$extra = []) : string {
+		$size = $axis['ticks']['size'] ?? $this->config['config']['size'];
+		$width = $axis['ticks']['font-width'] ?? $this->config['config']['font-width'];
+
+		// setup variables
+		$rad = 50;
+		$pad = 10;
+		$radians = 0.0174532925; // radians converter
+		$min = $axis['min'];
+		$range = $axis['max'] - $min; // range of the axis
+		$deg = 360 / count($axis['data']); // how many degrees per data item
+		$step = $rad / $range; // divider to work out radius of each point
+		$prec = $this->config['precision']; // roudning precision
+
+		// loop through each step
+		$text = [];
+		$padding['top'] += $size + $pad;
+		$padding['bottom'] += $size + $pad;
+		$max = 0;
+		foreach ($axis['data'] AS $i => $item) {
+			$angle = $i * $deg - 90; // work out the angle, rotate backwards 90deg
+			$rotate = $angle > 180 ? $angle - 270 : $angle + 90; // rotate forward 90deg, still between -90 and 270
+
+			// render text
+			$content = $axis['ticks']['decorator'] ? call_user_func($axis['ticks']['decorator'], $item) : $item;
+			$obj = $this->tag('text', [ // calc point position
+				'x' => ($pad / 90) * ($rotate > 90 ? 180 - $rotate : $rotate),
+				'y' => ($pad / 90) * ($angle > 90 ? 180 - $angle : $angle),
+				'text-anchor' => in_array($angle, [-90, 90]) ? 'middle' : ($angle > 90 ? 'end' : null),
+				'dominant-baseline' => in_array($angle, [0, 180]) ? 'middle' : ($angle < 180 && $angle > 0 ? 'hanging' : 'text-top')
+			], $content);
+
+			$text[] = $this->tag('svg', [
+				'overflow' => 'visible',
+				'x' => round($rad + $rad * cos($angle * $radians), $prec).'%',
+				'y' => round($rad + $rad * sin($angle * $radians), $prec).'%',
+			], $obj);
+
+			// work out padding
+			$len = mb_strlen((string) $content);
+			if ($len > $max) {
+				$max = $len;
+			}
+		}
+		$padding['left'] += ($max * $size * $width) + $pad;
+		$padding['right'] += ($max * $size * $width) + $pad;
+		return implode('', $text);
+	}
+
 	public function drawChart(array $axis, array $sets, array $labels, array &$padding = []) {
 		$svg = '';
 		$width = 100;
@@ -217,10 +266,10 @@ class radar extends graph {
 		// 		$svg .= $this->drawAxisTicks($labels, $padding[$labels['position']]);
 		// 	}
 		//
-		// 	// render labels
-		// 	if ($labels['labels']['display'] ?? false) {
-		// 		$svg .= $this->drawAxisLabels($labels, $padding, $extra);
-		// 	}
+			// render labels
+			if ($labels['labels']['display'] ?? false) {
+				$svg .= $this->drawAxisLabels($labels, $padding, $extra);
+			}
 		//
 		// 	// // render title
 		// 	if (is_string($labels['title']) || ($labels['title']['display'] ?? false)) {
@@ -284,24 +333,39 @@ class radar extends graph {
 
 		// svg for non-scaled percetage positioned items
 		$container .= $this->tag('svg', [
-			'width' => 1,
-			'height' => 1,
 			'style' => [
-				'width' => 'auto !important',
-				'height' => '100% !important',
-				'overflow' => 'visible',
 				'position' => 'absolute',
+				'width' => '100%',
+				'height' => '100%',
 				'top' => 0,
-				'left' => '50%',
-				'transform' => 'translateX(-50%)'
+				'left' => 0
 			],
+			'overflow' => 'visible',
 		], $svg);
+
+		// make the container 1:1
+		$this->css('#w::before', [
+			'content' => '""',
+			'display' => 'block',
+			'padding-top' => '100%'
+		]);
+
+		$height = $this->config['attr']['height'] - ($padding['top'] ?? 0) - ($padding['bottom'] ?? 0);
+		$this->config['attr']['style']['max-height'] = $this->config['attr']['height'].'px';
+		$this->config['attr']['height'] = '100%';
 
 		return $this->tag('div', [
 			'style' => [
-				'position' => 'relative',
-				'height' => '100%'
+				'margin' => '0 auto',
+				'max-width' => $height.'px',
+				'padding' => ($padding['top'] ?? 0).'px '.($padding['right'] ?? 0).'px '.($padding['bottom'] ?? 0).'px '.($padding['left'] ?? 0).'px'
+			],
+			'xmlns' => 'http://www.w3.org/1999/xhtml'
+		], $this->tag('div', [
+			'id' => 'w',
+			'style' => [
+				'position' => 'relative'
 			]
-		], $container);
+		], $container));
 	}
 }

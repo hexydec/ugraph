@@ -403,10 +403,23 @@ class line extends graph {
 		// render points
 		$svg .= $this->drawPoints($axis, $sets, $labels, $padding);
 
-		return $this->tag('svg', [
+		$svg = $this->tag('svg', [
 			'width' => '100%',
 			'height'=> '100%',
 			'overflow' => 'visible'
+		], $svg);
+		
+		return $this->tag('div', [
+			'style' => [
+				'position' => 'absolute',
+				'top' => 0,
+				'right' => 0,
+				'bottom' => 0,
+				'left' => 0,
+				'box-sizing' => 'border-box',
+				'padding' => ($padding['top'] ?? 0).'px '.($padding['right'] ?? 0).'px '.($padding['bottom'] ?? 0).'px '.($padding['left'] ?? 0).'px'
+			],
+			'xmlns' => 'http://www.w3.org/1999/xhtml'
 		], $svg);
 	}
 }
