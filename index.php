@@ -2,7 +2,8 @@
 require(__DIR__.'/src/autoload.php');
 
 $config = [
-	'type' => 'radar',
+	'type' => 'line',
+	// 'type' => 'radar',
 	'attr' => [
 		'width' => '100%',
 		'height' => '400'
@@ -51,12 +52,12 @@ $config = [
 ];
 // $data = [10, 42, 83, 93, 43, 16, 8, 60, 78, 99, 72, 40];
 $data = [];
-for ($i = 10; $i > 0; $i--) {
+for ($i = 20; $i > 0; $i--) {
 	$data[] = [
 		'date' => date('jS M', strtotime('-'.$i.' days')),
 		// 'date' => $i,
-		'views' => mt_rand(24, 94),
-		'bounce' => mt_rand(20, 50)
+		'views' => mt_rand(50, 94),
+		'bounce' => mt_rand(50, 80)
 	];
 }
 

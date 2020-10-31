@@ -8,18 +8,17 @@ class graph {
 		'type' => 'line',
 		'precision' => 2,
 		'responsive' => [
-			'max-width' => 600,
-			// 'max-height' => 300
+			'max-width' => 600
 		],
 		'config' => [
 			'font' => null,
 			'size' => 16,
-			'font-width' => 0.6
+			'font-width' => 0.55
 		],
 		'colors' => ['#1f396f', '#d62330', '#00713d', '#fb5d36', '#6b4598', '#f9bc5b', '#00b9ea'],
 		'attr' => [
 			'overflow' => 'visible',
-			'height' => 600,
+			'height' => 400,
 			'width' => '100%'
 		],
 		'legend' => [
@@ -28,11 +27,10 @@ class graph {
 			'size' => null,
 			'font-width' => null,
 			'decorator' => null,
+			'spacing' => 5
 		],
 		'labels' => [],
-		'axes' => [
-			[]
-		],
+		'axes' => [],
 		'datasets' => [],
 		'tooltips' => [
 			'display' => true,
@@ -44,7 +42,8 @@ class graph {
 			'width' => 2,
 			'radius' => 3,
 			'color' => '#1f396f',
-			'padding' => 5,
+			'spacing' => 5,
+			'padding' => 10,
 			'duration' => '0.3s'
 		]
 	];
@@ -57,7 +56,8 @@ class graph {
 
 	protected function getDatasets(array $sets, array $data = null) {
 		$len = count($this->config['colors']);
-		foreach ($sets AS $i => &$item) {
+		$i = 0;
+		foreach ($sets AS &$item) {
 			$colour = $this->config['colors'][$i % $len];
 			$item = array_replace_recursive([
 				'title' => null,
@@ -84,7 +84,7 @@ class graph {
 					'type' => 'circle',
 					'radius' => 6,
 					'background' => null,
-					'duration' => '0.3s',
+					'duration' => '.3s',
 					'width' => 5, //  controls hit area
 					'color' => 'transparent'
 				]
@@ -95,6 +95,7 @@ class graph {
 			if ($item['points']['background'] === null) {
 				$item['points']['background'] = $item['color'];
 			}
+			$i++;
 		}
 		unset($item);
 		return $sets;
@@ -125,10 +126,10 @@ class graph {
 		// prepare axis
 		foreach ($axis AS $key => &$item) {
 			if (isset($min[$key])) {
-				$item['min'] = $min[$key];
+				$item['min'] = (float) $min[$key];
 			}
 			if (isset($max[$key])) {
-				$item['max'] = $max[$key];
+				$item['max'] = (float) $max[$key];
 			}
 			$item = $this->getAxis($item);
 		}
@@ -143,6 +144,7 @@ class graph {
 			'display' => true,
 			'min' => null,
 			'max' => null,
+			'steps' => null, // map over the lower values if not set
 			'title' => [
 				'font' => null,
 				'size' => null,
@@ -154,6 +156,9 @@ class graph {
 				'font' => null,
 				'size' => null,
 				'decorator' => null, // callable
+				'color' => null,
+				'lines' => 10,
+				'steps' => null,
 				'display' => true
 			],
 			'ticks' => [
@@ -162,9 +167,6 @@ class graph {
 				'lines' => 10,
 				'padding' => 5,
 				'steps' => null,
-				'font' => null,
-				'size' => null,
-				'decorator' => null,
 				'color' => '#999',
 				'display' => true
 			],
@@ -177,20 +179,26 @@ class graph {
 			]
 		], $axis);
 
-		// calculate steps for grid
-		if (!$axis['grid']['steps']) {
-			$axis['grid']['steps'] = $this->getSteps($axis['min'], $axis['max'], $axis['grid']['lines']);
-		}
+		// sort out steps
+		foreach (['grid', 'ticks', 'labels'] AS $item) {
+			if (!$axis[$item]['steps']) {
 
-		// calculate steps for grid
-		if (!$axis['ticks']['steps']) {
-			$axis['ticks']['steps'] = $this->getSteps($axis['min'], $axis['max'], $axis['ticks']['lines']);
+				// map steps over lower values
+				if ($axis['steps']) {
+					$axis[$item]['steps'] = $axis['steps'];
+
+				// calculate steps
+				} else {
+					$axis[$item]['steps'] = $this->getSteps($axis['min'], $axis['max'], $axis[$item]['lines']);
+				}
+			}
 		}
 
 		// reset min and max to nearest step
 		if (in_array($axis['position'], ['left', 'right'])) {
-			$axis['min'] = $axis['min'] - ($axis['min'] % $axis['ticks']['steps']);
-			$axis['max'] = $axis['max'] + ($axis['ticks']['steps'] - ($axis['max'] % $axis['ticks']['steps']));
+			$axis['min'] = $axis['min'] - ($axis['min'] % $axis['grid']['steps']);
+			$mod = $axis['max'] % $axis['grid']['steps'];
+			$axis['max'] = $axis['max'] + ($mod ? $axis['grid']['steps'] - $mod : 0);
 		}
 		return $axis;
 	}
@@ -297,14 +305,14 @@ class graph {
 			$svg .= $this->tag('rect', [
 				'x' => $x,
 				'y' => $item['width'],
-				'width' => $size,
-				'height' => $size,
+				'width' => $size - $item['width'],
+				'height' => $size - $item['width'],
 				'stroke' => $item['color'],
 				'stroke-width' => $item['width'],
 				'fill' => $this->getFill($item['background'], $opacity),
 				'fill-opacity' => $opacity,
 			]);
-			$x += $item['width'] + $size + 10;
+			$x += $size + $config['spacing'];
 			$svg .= $this->tag('text', [
 				'x' => $x,
 				'y' => 0,
@@ -357,9 +365,9 @@ class graph {
 			]);
 
 			// render set name and value
-			$text = $item['title'].': '.$this->decorate((string) $item['data'][$i], $config['decorator']);
+			$text = $item['title'].': '.$this->decorate((string) ($item['data'][$i] ?? null), $config['decorator']);
 			$svg[] = $this->tag('text', [
-				'x' => $left + $size + $config['padding'],
+				'x' => $left + $size + $config['spacing'],
 				'y' => $height
 			], $text);
 

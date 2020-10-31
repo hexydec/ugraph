@@ -8,13 +8,14 @@ class radar extends graph {
 		$circles = [];
 		$rad = 50;
 		$step = ($rad / ($axis['max'] - $axis['min'])) * $axis['grid']['steps'];
+		$prec = $this->config['precision'];
 
 		// work out end offset
-		for ($i = $step; $i <= $rad; $i += $step) {
+		for ($i = $step; round($i, $prec) <= $rad; $i += $step) { // must round as can be slightly too large to draw last circle
 			$circles[] = $this->tag('circle', [
 				'cx' => $rad,
 				'cy' => $rad,
-				'r' => round($i, $this->config['precision']),
+				'r' => round($i, $prec),
 				'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null
 			]);
 		}
@@ -64,7 +65,7 @@ class radar extends graph {
 		], implode('', $grid));
 	}
 
-	protected function drawGraph(array $axis, array $set, int $width, int $height) {
+	protected function drawGraph(array $axis, array $set) {
 
 		$points = [];
 		foreach ($set['positions'] AS $item) {
@@ -187,7 +188,7 @@ class radar extends graph {
 			$rotate = $angle > 180 ? $angle - 270 : $angle + 90; // rotate forward 90deg, still between -90 and 270
 
 			// render text
-			$content = $axis['ticks']['decorator'] ? call_user_func($axis['ticks']['decorator'], $item) : $item;
+			$content = $axis['labels']['decorator'] ? call_user_func($axis['labels']['decorator'], $item) : $item;
 			$obj = $this->tag('text', [ // calc point position
 				'x' => ($pad / 90) * ($rotate > 90 ? 180 - $rotate : $rotate),
 				'y' => ($pad / 90) * ($angle > 90 ? 180 - $angle : $angle),
@@ -196,6 +197,7 @@ class radar extends graph {
 			], $content);
 
 			$text[] = $this->tag('svg', [
+				'class' => 'l',
 				'overflow' => 'visible',
 				'x' => round($rad + $rad * cos($angle * $radians), $prec).'%',
 				'y' => round($rad + $rad * sin($angle * $radians), $prec).'%',
@@ -209,13 +211,18 @@ class radar extends graph {
 		}
 		$padding['left'] += ($max * $size * $width) + $pad;
 		$padding['right'] += ($max * $size * $width) + $pad;
+
+		// add responsive CSS
+		if ($this->config['responsive']) {
+			$this->css('.l:nth-child(2n)>text', [
+				'display' => 'none'
+			], 'max-width');
+		}
 		return implode('', $text);
 	}
 
 	public function drawChart(array $axis, array $sets, array $labels, array &$padding = []) {
 		$svg = '';
-		$width = 100;
-		$height = 100;
 		$graphs = [];
 		$extra = [];
 
@@ -283,7 +290,7 @@ class radar extends graph {
 
 				// render gridlines
 				if ($item['grid']['display'] ?? false) {
-					$graphs[] = $this->drawAxisCircles($item, $width, $height);
+					$graphs[] = $this->drawAxisCircles($item);
 				}
 		//
 		// 		// render ticks
@@ -312,7 +319,7 @@ class radar extends graph {
 
 		// render graph
 		foreach ($sets AS $i => $item) {
-			$graphs[] = $this->drawGraph($axis[$item['axis']], $item, $width, $height);
+			$graphs[] = $this->drawGraph($axis[$item['axis']], $item);
 		}
 
 		// render points

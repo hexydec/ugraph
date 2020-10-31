@@ -72,8 +72,8 @@ class line extends graph {
 	}
 
 	protected function drawAxisLabels(array $axis, array &$padding, array &$extra = []) : string {
-		$size = $axis['ticks']['size'] ?? $this->config['config']['size'];
-		$width = $axis['ticks']['font-width'] ?? $this->config['config']['font-width'];
+		$size = $axis['labels']['size'] ?? $this->config['config']['size'];
+		$width = $axis['labels']['font-width'] ?? $this->config['config']['font-width'];
 
 		// loop through each step
 		$text = [];
@@ -83,7 +83,7 @@ class line extends graph {
 		$max = 0;
 
 		// generate labels
-		for ($i = $axis['min']; $i <= $axis['max']; $i += $axis['ticks']['steps']) {
+		for ($i = $axis['min']; $i <= $axis['max']; $i += $axis['labels']['steps']) {
 			$pos = $percent * ($i - $axis['min']);
 			$attr = [
 				$x ? 'y' : 'x' => round(($padding[$axis['position']] + ($x ? $size / 2 : 0)) * ($end ? 1 : -1), $this->config['precision']),
@@ -92,7 +92,7 @@ class line extends graph {
 
 			// render text
 			$data = $axis['data'][$i] ?? $i;
-			$content = $axis['ticks']['decorator'] ? call_user_func($axis['ticks']['decorator'], $data) : $data;
+			$content = $axis['labels']['decorator'] ? call_user_func($axis['labels']['decorator'], $data) : $data;
 			$len = mb_strlen((string) $content);
 			if ($len > $max) {
 				$max = $len;
@@ -128,7 +128,8 @@ class line extends graph {
 			'class' => 'l'.($x ? 'x' : 'y'),
 			'text-anchor' => $x ? ($rotate ? 'end' : 'middle') : ($axis['position'] == 'right' ? 'start' : 'end'),
 			'dominant-baseline' => $rotate ? null : 'middle',
-			'font-size' => $axis['ticks']['size']
+			'font-size' => $axis['labels']['size'],
+			'color' => $axis['labels']['color']
 		], implode('', $text));
 
 		// rotate when not enough room
@@ -155,7 +156,7 @@ class line extends graph {
 		return $svg;
 	}
 
-	protected function drawAxisTicks(array $axis, int &$padding = null) {
+	protected function drawAxisTicks(array $axis, float &$padding = null) {
 		$lines = [''];
 		$x = in_array($axis['position'], ['top', 'bottom']);
 		$end = in_array($axis['position'], ['right', 'bottom']);
@@ -262,7 +263,7 @@ class line extends graph {
 		}
 
 		// render points
-		$count = count($sets[0]['data']);
+		$count = count($sets[key($sets)]['data']);
 		for ($i = 0; $i < $count; $i++) {
 			$points = [];
 			$min = 100; // highest point to place to the tooltips
@@ -275,7 +276,7 @@ class line extends graph {
 				]);
 
 				// to make transformas relative, nest circle in SVG
-				$pos = ($axis[$item['axis']]['max'] - $item['data'][$i]) * $y[$key];
+				$pos = ($axis[$item['axis']]['max'] - ($item['data'][$i] ?? 0)) * $y[$key];
 				if ($pos < $min) {
 					$min = $pos;
 				}
@@ -408,7 +409,7 @@ class line extends graph {
 			'height'=> '100%',
 			'overflow' => 'visible'
 		], $svg);
-		
+
 		return $this->tag('div', [
 			'style' => [
 				'position' => 'absolute',
