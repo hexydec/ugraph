@@ -156,7 +156,7 @@ class line extends graph {
 		return $svg;
 	}
 
-	protected function drawAxisTicks(array $axis, float &$padding = null) {
+	protected function drawAxisTicks(array $axis, float &$padding = null) : string {
 		$lines = [''];
 		$x = in_array($axis['position'], ['top', 'bottom']);
 		$end = in_array($axis['position'], ['right', 'bottom']);
@@ -238,6 +238,7 @@ class line extends graph {
 			'd' => $this->getPoints($axis, $set['data'], $width, $height, !!$set['background']),
 			'stroke' => $set['color'],
 			'stroke-width' => $set['width'],
+			'stroke-dasharray' => $set['dash'],
 			'fill' => $this->getFill($set['background'], $opacity),
 			'fill-opacity' => $opacity,
 			'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null

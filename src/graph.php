@@ -67,6 +67,7 @@ class graph {
 				'field' => null,
 				'color' => $colour,
 				'width' => 3,
+				'dash' => null,
 				'background' => [
 					[
 						'color' => isset($item['color']) && is_string($item['color']) ? $item['color'] : $colour,
@@ -145,6 +146,7 @@ class graph {
 			'min' => null,
 			'max' => null,
 			'steps' => null, // map over the lower values if not set
+			'lines' => $this->config['type'] == 'radar' ? 5 : 10,
 			'title' => [
 				'font' => null,
 				'size' => null,
@@ -157,14 +159,13 @@ class graph {
 				'size' => null,
 				'decorator' => null, // callable
 				'color' => null,
-				'lines' => 10,
 				'steps' => null,
-				'display' => true
+				'display' => true,
+				'angle' => 0 // what angle the labels display at on a radar
 			],
 			'ticks' => [
 				'width' => 5,
 				'stroke' => 1,
-				'lines' => 10,
 				'padding' => 5,
 				'steps' => null,
 				'color' => '#999',
@@ -172,7 +173,6 @@ class graph {
 			],
 			'grid' => [
 				'stroke' => 1,
-				'lines' => 10,
 				'steps' => null,
 				'color' => '#DDD',
 				'display' => true
@@ -189,15 +189,15 @@ class graph {
 
 				// calculate steps
 				} else {
-					$axis[$item]['steps'] = $this->getSteps($axis['min'], $axis['max'], $axis[$item]['lines']);
+					$axis[$item]['steps'] = $this->getSteps($axis['min'], $axis['max'], $axis['lines']);
 				}
 			}
 		}
 
 		// reset min and max to nearest step
 		if (in_array($axis['position'], ['left', 'right'])) {
-			$axis['min'] = $axis['min'] - ($axis['min'] % $axis['grid']['steps']);
-			$mod = $axis['max'] % $axis['grid']['steps'];
+			$axis['min'] = $axis['min'] - fmod($axis['min'], $axis['grid']['steps']);
+			$mod = fmod($axis['max'], $axis['grid']['steps']);
 			$axis['max'] = $axis['max'] + ($mod ? $axis['grid']['steps'] - $mod : 0);
 		}
 		return $axis;
@@ -241,6 +241,9 @@ class graph {
 			'position' => 'bottom',
 			'type' => 'labels',
 			'grid' => [
+				'lines' => 20
+			],
+			'labels' => [
 				'lines' => 20
 			],
 			'ticks' => [
@@ -309,6 +312,7 @@ class graph {
 				'height' => $size - $item['width'],
 				'stroke' => $item['color'],
 				'stroke-width' => $item['width'],
+				'stroke-dasharray' => $item['dash'],
 				'fill' => $this->getFill($item['background'], $opacity),
 				'fill-opacity' => $opacity,
 			]);
@@ -360,6 +364,7 @@ class graph {
 				'height' => $size - $item['width'],
 				'stroke' => $item['color'],
 				'stroke-width' => $item['width'],
+				'stroke-dasharray' => $item['dash'],
 				'fill' => $this->getFill($item['background'], $opacity),
 				'fill-opacity' => $opacity
 			]);
