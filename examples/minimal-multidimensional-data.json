@@ -1,0 +1,69 @@
+{
+	"axes": 1,
+	"data": [
+		{"date": "1st Jan", "views": 2, "unique": 1},
+		{"date": "2nd Jan", "views": 5, "unique": 3},
+		{"date": "3rt Jan", "views": 7, "unique": 4},
+		{"date": "4th Jan", "views": 8, "unique": 4},
+		{"date": "5th Jan", "views": 3, "unique": 1},
+		{"date": "6th Jan", "views": 5, "unique": 2},
+		{"date": "7th Jan", "views": 8, "unique": 7},
+		{"date": "8th Jan", "views": 4, "unique": 2},
+		{"date": "9th Jan", "views": 1, "unique": 1},
+		{"date": "10th Jan", "views": 0, "unique": 0},
+		{"date": "11th Jan", "views": 5, "unique": 2},
+		{"date": "12th Jan", "views": 3, "unique": 1},
+		{"date": "13th Jan", "views": 8, "unique": 6},
+		{"date": "14th Jan", "views": 4, "unique": 4},
+		{"date": "15th Jan", "views": 6, "unique": 3},
+		{"date": "16th Jan", "views": 10, "unique": 6},
+		{"date": "17th Jan", "views": 9, "unique": 5},
+		{"date": "18th Jan", "views": 6, "unique": 4},
+		{"date": "19th Jan", "views": 4, "unique": 2},
+		{"date": "20th Jan", "views": 1, "unique": 1},
+		{"date": "21st Jan", "views": 0, "unique": 0},
+		{"date": "22nd Jan", "views": 4, "unique": 3},
+		{"date": "23rd Jan", "views": 7, "unique": 4},
+		{"date": "24th Jan", "views": 9, "unique": 4},
+		{"date": "25th Jan", "views": 6, "unique": 3},
+		{"date": "26th Jan", "views": 2, "unique": 1},
+		{"date": "27th Jan", "views": 5, "unique": 1},
+		{"date": "28th Jan", "views": 8, "unique": 5},
+		{"date": "29th Jan", "views": 5, "unique": 3},
+		{"date": "30th Jan", "views": 8, "unique": 4},
+		{"date": "31st Jan", "views": 9, "unique": 5},
+		{"date": "1st Feb", "views": 2, "unique": 1},
+		{"date": "2nd Feb", "views": 5, "unique": 2},
+		{"date": "3rd Feb", "views": 5, "unique": 3},
+		{"date": "4th Feb", "views": 5, "unique": 1},
+		{"date": "5th Feb", "views": 9, "unique": 6},
+		{"date": "6th Feb", "views": 10, "unique": 9},
+		{"date": "7th Feb", "views": 2, "unique": 1},
+		{"date": "8th Feb", "views": 6, "unique": 3},
+		{"date": "9th Feb", "views": 4, "unique": 1},
+		{"date": "10th Feb", "views": 7, "unique": 5},
+		{"date": "11th Feb", "views": 8, "unique": 5},
+		{"date": "12th Feb", "views": 3, "unique": 1},
+		{"date": "13th Feb", "views": 10, "unique": 7}
+	],
+	"class": "ugraph-examples__item--half",
+	"config": {
+		"type": "line",
+		"attr": {
+			"height": 250
+		},
+		"labels": {
+			"field": "date"
+		},
+		"datasets": [
+			{
+				"title": "Views",
+				"field": "views"
+			},
+			{
+				"title": "Unique Views",
+				"field": "unique"
+			}
+		]
+	}
+}

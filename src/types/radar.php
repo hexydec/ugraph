@@ -6,10 +6,10 @@ class radar extends graph {
 
 	const RADIANS = 0.0174532925;
 
-	protected function drawAxisCircles(array $axis) : string {
+	protected function drawAxisCircles(axis $axis) : string {
 		$circles = [];
 		$rad = 50;
-		$step = ($rad / ($axis['max'] - $axis['min'])) * $axis['grid']['steps'];
+		$step = ($rad / ($axis->max - $axis->min)) * $axis->grid['steps'];
 		$prec = $this->config['precision'];
 
 		// work out end offset
@@ -32,15 +32,15 @@ class radar extends graph {
 		// render grid
 		return $this->tag('g', [
 			'class' => 'gx',
-			'stroke' => $axis['grid']['color'],
-			'stroke-width' => $axis['grid']['stroke'],
+			'stroke' => $axis->grid['color'],
+			'stroke-width' => $axis->grid['stroke'],
 			'fill' => 'none'
 		], implode('', $circles));
 	}
 
-	protected function drawGrid(array $axis, int $count) : string {
+	protected function drawGrid(axis $axis, int $count) : string {
 		$prec = $this->config['precision'];
-		$step = (360 / $count) * $axis['grid']['steps'];
+		$step = (360 / $count) * $axis->grid['steps'];
 		$grid = [];
 		$rad = 50;
 		for ($i = -90; $i <= 270; $i += $step) {
@@ -55,14 +55,14 @@ class radar extends graph {
 
 		// render grid
 		return $this->tag('g', [
-			'stroke' => $axis['grid']['color'],
-			'stroke-width' => $axis['grid']['stroke']
+			'stroke' => $axis->grid['color'],
+			'stroke-width' => $axis->grid['stroke']
 		], implode('', $grid));
 	}
 
-	protected function drawTicks(array $axis, int $count, array &$padding) : string {
+	protected function drawTicks(axis $axis, int $count, array &$padding) : string {
 		$prec = $this->config['precision'];
-		$step = (360 / $count) * $axis['ticks']['steps'];
+		$step = (360 / $count) * $axis->ticks['steps'];
 		$ticks = [];
 		$rad = 50;
 		for ($i = -90; $i <= 270; $i += $step) {
@@ -70,9 +70,9 @@ class radar extends graph {
 			// draw line
 			$line = $this->tag('line', [
 				'x1' => round(cos($i * self::RADIANS), $prec),
-				'x2' => round($axis['ticks']['width'] * cos($i * self::RADIANS), $prec),
+				'x2' => round($axis->ticks['width'] * cos($i * self::RADIANS), $prec),
 				'y1' => round(sin($i * self::RADIANS), $prec),
-				'y2' => round($axis['ticks']['width'] * sin($i * self::RADIANS), $prec),
+				'y2' => round($axis->ticks['width'] * sin($i * self::RADIANS), $prec),
 				'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null
 			]);
 
@@ -86,27 +86,27 @@ class radar extends graph {
 
 		// add padding on
 		foreach ($padding AS &$item) {
-			$item += $axis['ticks']['width'];
+			$item += $axis->ticks['width'];
 		}
 		unset($item);
 
 		// render grid
 		return $this->tag('g', [
-			'stroke' => $axis['ticks']['color'],
-			'stroke-width' => $axis['ticks']['stroke']
+			'stroke' => $axis->ticks['color'],
+			'stroke-width' => $axis->ticks['stroke']
 		], implode('', $ticks));
 	}
 
-	protected function drawLabels(array $axis, array &$padding, array &$extra = []) : string {
-		$size = $axis['ticks']['size'] ?? $this->config['config']['size'];
-		$width = $axis['ticks']['font-width'] ?? $this->config['config']['font-width'];
+	protected function drawLabels(axis $axis, array &$padding, array &$extra = []) : string {
+		$size = $axis->ticks['size'] ?? $this->config['config']['size'];
+		$width = $axis->ticks['font-width'] ?? $this->config['config']['font-width'];
 
 		// setup variables
 		$rad = 50;
-		$pad = $axis['ticks']['padding'] + ($axis['ticks']['display'] ? $axis['ticks']['width'] : 0);
-		$min = $axis['min'];
-		$range = $axis['max'] - $min; // range of the axis
-		$deg = 360 / count($axis['data']); // how many degrees per data item
+		$pad = $axis->ticks['padding'] + ($axis->ticks['display'] ? $axis->ticks['width'] : 0);
+		$min = $axis->min;
+		$range = $axis->max - $min; // range of the axis
+		$deg = 360 / count($axis->data); // how many degrees per data item
 		$step = $rad / $range; // divider to work out radius of each point
 		$prec = $this->config['precision']; // roudning precision
 
@@ -115,12 +115,12 @@ class radar extends graph {
 		$padding['top'] += $size + $pad;
 		$padding['bottom'] += $size + $pad;
 		$max = 0;
-		foreach ($axis['data'] AS $i => $item) {
+		foreach ($axis->data AS $i => $item) {
 			$angle = $i * $deg - 90; // work out the angle, rotate backwards 90deg
 			$rotate = $angle > 180 ? $angle - 270 : $angle + 90; // rotate forward 90deg, still between -90 and 270
 
 			// render text
-			$content = $axis['labels']['decorator'] ? call_user_func($axis['labels']['decorator'], $item) : $item;
+			$content = $axis->labels['decorator'] ? call_user_func($axis->labels['decorator'], $item) : $item;
 			$obj = $this->tag('text', [ // calc point position
 				'x' => ($pad / 90) * ($rotate > 90 ? 180 - $rotate : $rotate),
 				'y' => ($pad / 90) * ($angle > 90 ? 180 - $angle : $angle),
@@ -154,31 +154,31 @@ class radar extends graph {
 		return implode('', $text);
 	}
 
-	protected function drawGraph(array $axis, array $set) {
+	protected function drawGraph(axis $axis, dataset $set) {
 
 		$points = [];
-		foreach ($set['positions'] AS $item) {
+		foreach ($set->positions AS $item) {
 			$points[] = ($points ? 'L' : 'M').$item['x'].' '.$item['y'];
 		}
 
 		// render path
 		$attr = [
 			'd' => implode('', $points).'Z',
-			'stroke' => $set['color'],
-			'stroke-width' => $set['width'],
-			'stroke-dasharray' => $set['dash'],
-			'fill' => $this->getFill($set['background'], $opacity),
+			'stroke' => $set->color,
+			'stroke-width' => $set->width,
+			'stroke-dasharray' => $set->dash,
+			'fill' => $this->getFill($set->background, $opacity),
 			'fill-opacity' => $opacity,
 			'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null
 		];
 	 	return $this->tag('path', $attr);
 	}
 
-	protected function drawPoints(array $axis, array $sets, array $labels, &$padding = []) {
+	protected function drawPoints(array $axis, array $sets, axis $labels, &$padding = []) {
 		$points = [];
 		$pos = [];
 		foreach ($sets AS $i => $set) {
-			$config = $set['points'];
+			$config = $set->points;
 
 			// generate CSS
 			$this->css('.p'.$i, [
@@ -215,7 +215,7 @@ class radar extends graph {
 			]);
 
 			// render points
-			foreach ($set['positions'] AS $key => $item) {
+			foreach ($set->positions AS $key => $item) {
 				if (!isset($points[$key])) {
 					$points[$key] = [];
 				}
@@ -254,22 +254,22 @@ class radar extends graph {
 		], implode('', $groups));
 	}
 
-	public function drawAxisLabels(array $axis, array &$padding, array &$extra = []) : string {
+	public function drawAxisLabels(axis $axis, array &$padding, array &$extra = []) : string {
 		$rad = 50;
 		$text = [];
-		$angle = ($axis['labels']['angle'] - 90) * self::RADIANS; // work out the angle, rotate backwards 90deg
+		$angle = ($axis->labels['angle'] - 90) * self::RADIANS; // work out the angle, rotate backwards 90deg
 		$prec = $this->config['precision']; // roudning precision
-		$step = 50 / ($axis['max'] - $axis['min']);
+		$step = 50 / ($axis->max - $axis->min);
 
 		// generate labels
-		for ($i = $axis['min']; $i <= $axis['max']; $i += $axis['labels']['steps']) {
-			$radius = $step * ($i - $axis['min']); // work out the radius position
+		for ($i = $axis->min; $i <= $axis->max; $i += $axis->labels['steps']) {
+			$radius = $step * ($i - $axis->min); // work out the radius position
 			$attr = [
 				'x' => round($rad + $radius * cos($angle), $prec).'%',
 				'y' => round($rad + $radius * sin($angle), $prec).'%'
 			];
-			$data = $axis['data'][$i] ?? $i;
-			$content = $axis['labels']['decorator'] ? call_user_func($axis['labels']['decorator'], $data) : $data;
+			$data = $axis->data[$i] ?? $i;
+			$content = $axis->labels['decorator'] ? call_user_func($axis->labels['decorator'], $data) : $data;
 			$text[] = $this->tag('text', $attr, $content);
 		}
 
@@ -278,15 +278,15 @@ class radar extends graph {
 			// 'class' => 'l',
 			'text-anchor' => 'middle',
 			'dominant-baseline' => 'middle',
-			'font-size' => $axis['labels']['size'],
-			'color' => $axis['labels']['color'],
+			'font-size' => $axis->labels['size'],
+			'color' => $axis->labels['color'],
 			'style' => [
 				'text-shadow' => '2px 2px 2px #FFF, -2px 2px 2px #FFF, 2px -2px 2px #FFF, -2px -2px 2px #FFF'
 			]
 		], implode('', $text));
 	}
 
-	public function drawChart(array $axis, array $sets, array $labels, array &$padding = []) {
+	public function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) {
 		$svg = '';
 		$graphs = [];
 		$extra = [];
@@ -294,7 +294,7 @@ class radar extends graph {
 		// work out the max number of items
 		$max = 0;
 		foreach ($sets AS $item) {
-			$count = count($item['data']);
+			$count = count($item->data);
 			if ($max < $count) {
 				$max = $count;
 			}
@@ -306,17 +306,17 @@ class radar extends graph {
 		foreach ($sets AS &$set) {
 
 			// setup variables
-			$min = $axis[$set['axis']]['min'];
-			$range = $axis[$set['axis']]['max'] - $min; // range of the axis
-			$deg = 360 / count($set['data']); // how many degrees per data item
+			$min = $axes[$set->axis]->min;
+			$range = $axes[$set->axis]->max - $min; // range of the axis
+			$deg = 360 / count($set->data); // how many degrees per data item
 			$step = $rad / $range; // divider to work out radius of each point
 
 			// pre-calculate point positions
-			$set['positions'] = [];
-			foreach ($set['data'] AS $i => $item) {
+			$set->positions = [];
+			foreach ($set->data AS $i => $item) {
 				$radius = $step * ($item - $min); // work out the radius position
 				$angle = ($i * $deg - 90) * self::RADIANS; // work out the angle, rotate backwards 90deg
-				$set['positions'][$i] = [ // calc point position
+				$set->positions[$i] = [ // calc point position
 					'x' => round($rad + $radius * cos($angle), $prec),
 					'y' => round($rad + $radius * sin($angle), $prec)
 				];
@@ -325,35 +325,35 @@ class radar extends graph {
 		unset($set);
 
 		// render x-axis
-		if ($labels['display']) {
+		if ($labels->display) {
 
 			// render gridlines
-			if ($labels['grid']['display'] ?? false) {
+			if ($labels->grid['display'] ?? false) {
 				$graphs[] = $this->drawGrid($labels, $max);
 			}
 
 			// render ticks
-			if ($labels['ticks']['display'] ?? false) {
+			if ($labels->ticks['display'] ?? false) {
 				$svg .= $this->drawTicks($labels, $max, $padding);
 			}
 
 			// render labels
-			if ($labels['labels']['display'] ?? false) {
+			if ($labels->labels['display'] ?? false) {
 				$svg .= $this->drawLabels($labels, $padding, $extra);
 			}
 		}
 
 		// render y axis
-		foreach ($axis AS $item) {
-			if ($item['display']) {
+		foreach ($axes AS $item) {
+			if ($item->display) {
 
 				// render gridlines
-				if ($item['grid']['display'] ?? false) {
+				if ($item->grid['display'] ?? false) {
 					$graphs[] = $this->drawAxisCircles($item);
 				}
 
 				// render labels
-				if ($item['labels']['display'] ?? false) {
+				if ($item->labels['display'] ?? false) {
 					$svg .= $this->drawAxisLabels($item, $padding, $extra);
 				}
 			}
@@ -368,11 +368,11 @@ class radar extends graph {
 
 		// render graph
 		foreach ($sets AS $i => $item) {
-			$graphs[] = $this->drawGraph($axis[$item['axis']], $item);
+			$graphs[] = $this->drawGraph($axes[$item->axis], $item);
 		}
 
 		// render points
-		$svg .= $this->drawPoints($axis, $sets, $labels, $padding);
+		$svg .= $this->drawPoints($axes, $sets, $labels, $padding);
 
 		// svg for scaled px positioned
 		$container = $this->tag('svg', [

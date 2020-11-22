@@ -19,7 +19,8 @@ class graph {
 		'attr' => [
 			'overflow' => 'visible',
 			'height' => 400,
-			'width' => '100%'
+			'width' => '100%',
+			'id' => null // will be set automatically if not set here, to prevent CSS leakage
 		],
 		'legend' => [
 			'display' => true,
@@ -29,9 +30,9 @@ class graph {
 			'decorator' => null,
 			'spacing' => 5
 		],
-		'labels' => [],
-		'axes' => [],
-		'datasets' => [],
+		'labels' => null,
+		'axes' => null,
+		'datasets' => null,
 		'tooltips' => [
 			'display' => true,
 			'font' => null,
@@ -54,172 +55,85 @@ class graph {
 		$this->config = array_replace_recursive($this->config, $config);
 	}
 
-	protected function getDatasets(array $sets, array $data = null) {
+	protected function getDatasets(array $config, array $data = null) {
 		$len = count($this->config['colors']);
+		$sets = [];
 		$i = 0;
-		foreach ($sets AS &$item) {
+		foreach ($config AS $item) {
 			$colour = $this->config['colors'][$i % $len];
-			$item = array_replace_recursive([
-				'title' => null,
-				'axis' => 0,
-				'min' => null,
-				'max' => null,
-				'field' => null,
-				'color' => $colour,
-				'width' => 3,
-				'dash' => null,
-				'background' => [
+
+			// set default colour
+			if (empty($item['color'])) {
+				$item['color'] = $colour;
+			}
+
+			// set default point color
+			if (empty($item['points']['background'])) {
+				$item['points']['background'] = $item['color'];
+			}
+
+			// set default background
+			if (!array_key_exists('background', $item)) {
+				$item['background'] = [
 					[
-						'color' => isset($item['color']) && is_string($item['color']) ? $item['color'] : $colour,
+						'color' => is_string($item['color']) ? $item['color'] : $colour,
 						'opacity' => 0.3,
 						'offset' => '0%'
 					],
 					[
-						'color' => isset($item['color']) && is_string($item['color']) ? $item['color'] : $colour,
+						'color' => is_string($item['color']) ? $item['color'] : $colour,
 						'opacity' => 0,
 						'offset' => '100%'
 					]
-				],
-				'data' => [],
-				'points' => [
-					'type' => 'circle',
-					'radius' => 6,
-					'background' => null,
-					'duration' => '.3s',
-					'width' => 5, //  controls hit area
-					'color' => 'transparent'
-				]
-			], $item);
-			if ($data) {
-				$item['data'] = isset($item['field']) ? array_column($data, $item['field']) : $data;
+				];
 			}
-			if ($item['points']['background'] === null) {
-				$item['points']['background'] = $item['color'];
-			}
+
+			// create dataset
+			$sets[] = new dataset($item, $data);
 			$i++;
 		}
-		unset($item);
 		return $sets;
 	}
 
-	protected function getAxes(array $axis, array $sets) {
+	protected function getAxes(array $axes, array $sets) {
 
 		// calculate min and max
 		$min = [];
 		$max = [];
 		foreach ($sets AS $item) {
-			if (isset($item['axis'], $axis[$item['axis']])) {
-				if (!isset($axis[$item['axis']]['min'])) {
-					$setmin = min($item['data']);
-					if (!isset($min[$item['axis']]) || $min[$item['axis']] > $setmin) {
-						$min[$item['axis']] = $setmin;
+			if (isset($axes[$item->axis])) {
+				$axis = $axes[$item->axis];
+				if (!isset($axis['min'])) {
+					$setmin = min($item->data);
+					if (!isset($min[$item->axis]) || $min[$item->axis] > $setmin) {
+						$min[$item->axis] = $setmin;
 					}
 				}
-				if (!isset($axis[$item['axis']]['max'])) {
-					$setmax = max($item['data']);
-					if (!isset($max[$item['axis']]) || $max[$item['axis']] < $setmax) {
-						$max[$item['axis']] = $setmax;
+				if (!isset($axis['max'])) {
+					$setmax = max($item->data);
+					if (!isset($max[$item->axis]) || $max[$item->axis] < $setmax) {
+						$max[$item->axis] = $setmax;
 					}
 				}
 			}
 		}
 
 		// prepare axis
-		foreach ($axis AS $key => &$item) {
+		$obj = [];
+		foreach ($axes AS $key => $item) {
 			if (isset($min[$key])) {
 				$item['min'] = (float) $min[$key];
 			}
 			if (isset($max[$key])) {
 				$item['max'] = (float) $max[$key];
 			}
-			$item = $this->getAxis($item);
+			// $item = $this->getAxis($item);
+			$obj[$key] = new axis($item);
 		}
-		unset($item);
-		return $axis;
+		return $obj;
 	}
 
-	protected function getAxis(array $axis) {
-		$axis = array_replace_recursive([
-			'position' => 'left',
-			'type' => 'linear',
-			'display' => true,
-			'min' => null,
-			'max' => null,
-			'steps' => null, // map over the lower values if not set
-			'lines' => $this->config['type'] == 'radar' ? 5 : 10,
-			'title' => [
-				'font' => null,
-				'size' => null,
-				'text' => null,
-				'padding' => 10,
-				'display' => true
-			],
-			'labels' => [
-				'font' => null,
-				'size' => null,
-				'decorator' => null, // callable
-				'color' => null,
-				'steps' => null,
-				'display' => true,
-				'angle' => 0 // what angle the labels display at on a radar
-			],
-			'ticks' => [
-				'width' => 5,
-				'stroke' => 1,
-				'padding' => 5,
-				'steps' => null,
-				'color' => '#999',
-				'display' => true
-			],
-			'grid' => [
-				'stroke' => 1,
-				'steps' => null,
-				'color' => '#DDD',
-				'display' => true
-			]
-		], $axis);
-
-		// sort out steps
-		foreach (['grid', 'ticks', 'labels'] AS $item) {
-			if (!$axis[$item]['steps']) {
-
-				// map steps over lower values
-				if ($axis['steps']) {
-					$axis[$item]['steps'] = $axis['steps'];
-
-				// calculate steps
-				} else {
-					$axis[$item]['steps'] = $this->getSteps($axis['min'], $axis['max'], $axis['lines']);
-				}
-			}
-		}
-
-		// reset min and max to nearest step
-		if (in_array($axis['position'], ['left', 'right'])) {
-			$axis['min'] = $axis['min'] - fmod($axis['min'], $axis['grid']['steps']);
-			$mod = fmod($axis['max'], $axis['grid']['steps']);
-			$axis['max'] = $axis['max'] + ($mod ? $axis['grid']['steps'] - $mod : 0);
-		}
-		return $axis;
-	}
-
-	protected function getSteps(float $min, float $max, int $divide = 10) : float {
-		$range = $max > $min ? $max - $min : $min - $max;
-		$steps = $range / $divide;
-		if ($steps < 1) {
-			$dec = mb_strlen((string) $steps) - mb_strpos((string) $steps, '.') -1;
-			return ceil($steps * pow(10, $dec)) / pow(10, $dec);
-		} elseif ($steps <= 5) {
-			return ceil($steps);
-		} elseif ($steps <= 10) {
-			return 10;
-		} else {
-			$div = intval(strval($range)[0]) < 5 ? 5 : 10;
-			return ceil($steps / $div) * $div;
-		}
-	}
-
-	protected function getLabels(array $axis, array $data = []) : array {
+	protected function getLabels(array $axis = null, array $data = []) : ?axis {
 
 		// bind data
 		if (empty($axis['data']) && isset($axis['field'])) {
@@ -233,23 +147,15 @@ class graph {
 
 		// work out max
 		if (!isset($axis['max'])) {
-			$axis['max'] = count($axis['data'])-1;
+			$axis['max'] = count($axis['data'] ?? $data)-1;
 		}
 
 		// get the axis
-		return $this->getAxis(array_replace_recursive([
+		return new axis(array_merge([
 			'position' => 'bottom',
 			'type' => 'labels',
-			'grid' => [
-				'lines' => 20
-			],
-			'labels' => [
-				'lines' => 20
-			],
-			'ticks' => [
-				'lines' => 20
-			]
-		], $axis));
+			'lines' => 30
+		], $axis ?? []));
 	}
 
 	protected function getFill($config, float &$opacity = null) {
@@ -304,40 +210,47 @@ class graph {
 		$size = $config['size'] ?? $this->config['config']['size'];
 		$width = $config['font-width'] ?? $this->config['config']['font-width'];
 		foreach ($sets AS $i => $item) {
-			$x += $item['width'];
-			$svg .= $this->tag('rect', [
-				'x' => $x,
-				'y' => $item['width'],
-				'width' => $size - $item['width'],
-				'height' => $size - $item['width'],
-				'stroke' => $item['color'],
-				'stroke-width' => $item['width'],
-				'stroke-dasharray' => $item['dash'],
-				'fill' => $this->getFill($item['background'], $opacity),
-				'fill-opacity' => $opacity,
-			]);
-			$x += $size + $config['spacing'];
-			$svg .= $this->tag('text', [
-				'x' => $x,
-				'y' => 0,
-				'dominant-baseline' => 'hanging'
-			], $item['title']);
-			$x += mb_strlen($item['title']) * $size * $width;
-			$x += 10;
+			if ($item->title) {
+				$x += $item->width;
+				$svg .= $this->tag('rect', [
+					'x' => $x,
+					'y' => $item->width,
+					'width' => $size - $item->width,
+					'height' => $size - $item->width,
+					'stroke' => $item->color,
+					'stroke-width' => $item->width,
+					'stroke-dasharray' => $item->dash,
+					'fill' => $this->getFill($item->background, $opacity),
+					'fill-opacity' => $opacity,
+				]);
+				$x += $size + $config['spacing'];
+				$svg .= $this->tag('text', [
+					'x' => $x,
+					'y' => 0,
+					'dominant-baseline' => 'hanging'
+				], $item->title);
+				$x += mb_strlen($item->title) * $size * $width;
+				$x += 10;
+			}
 		}
-		$h = ($item['width'] * 2) + $size;
-		$height += $h + 10;
-		return $this->tag('svg', [
-			'width' => '100%',
-			'height' => $h.'px',
-			'viewBox' => '0 0 '.$x.' '.$h,
-			'preserveAspectRatio' => 'xMidYMid meet'
-		], $svg);
+
+		// render SVG
+		if ($svg) {
+			$h = ($item->width * 2) + $size;
+			$height += $h + 10;
+			return $this->tag('svg', [
+				'width' => '100%',
+				'height' => $h.'px',
+				'viewBox' => '0 0 '.$x.' '.$h,
+				'preserveAspectRatio' => 'xMidYMid meet'
+			], $svg);
+		}
+		return '';
 	}
 
-	protected function drawTooltip(array $sets, array $labels, int $i, string $x, string $y) {
+	protected function drawTooltip(array $sets, axis $labels, int $i, string $x, string $y) {
 		$config = $this->config['tooltips'];
-		$max = mb_strlen($labels['data'][$i]);
+		$max = mb_strlen((string) $labels->data[$i]);
 		$size = $config['size'] ?? $this->config['config']['size'];
 		$fontwidth = $config['font-width'] ?? $this->config['config']['font-width'];
 		$height = $config['width'] + $config['padding'] + ($size / 2);
@@ -349,7 +262,7 @@ class graph {
 				'x' => $left,
 				'y' => $height,
 				'font-weight' => 'bold'
-			], $labels['data'][$i])
+			], $labels->data[$i])
 		];
 		$height += $size + $config['padding'];
 
@@ -358,19 +271,19 @@ class graph {
 
 			// render icon
 			$svg[] = $this->tag('rect', [
-				'x' => $item['width'] + $left,
+				'x' => $item->width + $left,
 				'y' => $height - ($size / 2),
-				'width' => $size - $item['width'],
-				'height' => $size - $item['width'],
-				'stroke' => $item['color'],
-				'stroke-width' => $item['width'],
-				'stroke-dasharray' => $item['dash'],
-				'fill' => $this->getFill($item['background'], $opacity),
+				'width' => $size - $item->width,
+				'height' => $size - $item->width,
+				'stroke' => $item->color,
+				'stroke-width' => $item->width,
+				'stroke-dasharray' => $item->dash,
+				'fill' => $this->getFill($item->background, $opacity),
 				'fill-opacity' => $opacity
 			]);
 
 			// render set name and value
-			$text = $item['title'].': '.$this->decorate((string) ($item['data'][$i] ?? null), $config['decorator']);
+			$text = $item->title.': '.$this->decorate((string) ($item->data[$i] ?? null), $config['decorator']);
 			$svg[] = $this->tag('text', [
 				'x' => $left + $size + $config['spacing'],
 				'y' => $height
@@ -421,9 +334,6 @@ class graph {
 			'viewBox' => (($width / 100) * ((int) $x)).' '.($height + 10).' '.$width.' '.$height,
 			'width' => $width,
 			'height' => $height,
-			// 'style' => [
-			// 	// 'z-index' => 100
-			// ],
 			'x' => $x,
 			'y' => $y
 		], implode('', $svg));
@@ -436,15 +346,29 @@ class graph {
 			'bottom' => 0,
 			'left' => 0
 		];
-		$sets = $this->getDatasets($this->config['datasets'], $data);
-		$axis = $this->getAxes($this->config['axes'], $sets);
+		$attr = $this->config['attr'];
+		$sets = $this->getDatasets($this->config['datasets'] ?? [[]], $data);
+		$axes = $this->getAxes($this->config['axes'] ?? [[]], $sets);
 		$labels = $this->getLabels($this->config['labels'], $data);
 
 		// render legend
 		$svg = $this->config['legend']['display'] ? $this->drawLegend($sets, $padding['top']) : '';
 
 		// render chart
-		$chart = $this->drawChart($axis, $sets, $labels, $padding);
+		$chart = $this->drawChart($axes, $sets, $labels, $padding);
+
+		// compile definitions
+		if ($this->defs) {
+			$svg = $this->tag('defs', [], implode('', $this->defs)).$svg;
+		}
+
+		// render CSS
+		if ($this->css) {
+			if (!$attr['id']) {
+				$attr['id'] = uniqid('ugraph');
+			}
+			$svg = $this->tag('style', [], $this->drawCss($attr['id']), true).$svg;
+		}
 
 		// render container
 		$svg .= $this->tag('foreignObject', [
@@ -456,16 +380,10 @@ class graph {
 		], $chart);
 
 		// compile final SVG
-		if ($this->defs) {
-			$svg = $this->tag('defs', [], implode('', $this->defs)).$svg;
-		}
-		if ($this->css) {
-			$svg = $this->tag('style', [], $this->drawCss()).$svg;
-		}
 		return $this->tag('svg', array_merge([
 			'font-family' => $this->config['config']['font'],
 			'font-size' => $this->config['config']['size']
-		], $this->config['attr']), $svg);
+		], $attr), $svg);
 	}
 
 	protected function compile(array $content, string $template) : string { // Compiles an Array with a PHP file
@@ -480,7 +398,7 @@ class graph {
 	   return $html;
    }
 
-	protected function tag($tag, $attr, $content = null) {
+	protected function tag(string $tag, array $attr = [], $content = null, $cdata = false) {
 		$xml = '<'.$tag;
 		foreach ($attr AS $key => $item) {
 			if ($item !== null) {
@@ -495,7 +413,7 @@ class graph {
 				$xml .= '"';
 			}
 		}
-		$xml .= $content !== null ? '>'.$content.'</'.$tag.'>' : '/>';
+		$xml .= $content !== null ? '>'.($cdata ? '<![CDATA['.$content.']]>' : $content).'</'.$tag.'>' : '/>';
 		return $xml;
 	}
 
@@ -509,7 +427,7 @@ class graph {
 		}
 	}
 
-	protected function drawCss() : string {
+	protected function drawCss(string $id) : string {
 		$css = '';
 		foreach ($this->css AS $media => $selectors) {
 
@@ -522,6 +440,11 @@ class graph {
 						$prop .= $key.':'.$item.';';
 					}
 				}
+
+				// prefix with ID
+				$selector = '#'.$id.' '.$selector;
+
+				// copy into property groups
 				if (isset($props[$prop])) {
 					$props[$prop][] = $selector;
 				} else {

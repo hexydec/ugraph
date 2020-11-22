@@ -7,11 +7,12 @@ $graphs = [];
 $dir = __DIR__.'/';
 if (($handle = opendir($dir)) !== false) {
 	while (($file = readdir($handle)) !== false) {
-		if (!in_array($file, ['.', '..']) && mb_strrchr($file, '.') == '.json') {
+		if (!in_array($file, ['.', '..']) && mb_strrchr($file, '.') == '.json') { // && $file == 'minimal.json'
 			$item = [
 				'file' => $file,
 				'title' => ucwords(str_replace('-', ' ', mb_strrchr($file, '.', true))),
-				'error' => null
+				'error' => null,
+				'class' => null
 			];
 			if (($content = file_get_contents($dir.$file)) === false) {
 				$item['error'] = 'File could not be read';
@@ -26,8 +27,9 @@ if (($handle = opendir($dir)) !== false) {
 				$item['time'] = microtime(true) - $time;
 				$item['size'] = strlen($item['graph']);
 				$item['gzip'] = strlen(gzencode($item['graph']));
-				$graphs[] = $item;
+				$item['class'] = $json['class'] ?? null;
 			}
+			$graphs[] = $item;
 		}
 	}
 }
@@ -40,9 +42,20 @@ if (($handle = opendir($dir)) !== false) {
 			body {
 				font-family: Segoe UI, Verdana, Arial, Helvetica, sans-serif;
 			}
+			.ugraph-examples {
+				display: flex;
+				flex-wrap: wrap;
+			}
 			.ugraph-examples__item {
+				flex: 0 0 100%;
 				box-sizing: border-box;
 				padding: 10px;
+			}
+			.ugraph-examples__item--half {
+				flex: 0 0 50%;
+			}
+			.ugraph-examples__item--third {
+				flex: 0 0 33%;
 			}
 			.ugraph-example__error {
 				padding: 5px 10px;
@@ -67,14 +80,13 @@ if (($handle = opendir($dir)) !== false) {
 		<h1>uGraph Examples</h1>
 		<section class="ugraph-examples">
 			<?php foreach ($graphs AS $item) { ?>
-				<div class="ugraph-examples__item">
+				<div class="ugraph-examples__item<?= $item['class'] ? ' '.htmlspecialchars($item['class']) : ''; ?>">
 					<h3><?= htmlspecialchars($item['title']); ?></h3>
 					<?php if ($item['error']) { ?>
 						<div class="ugraph-example__error"><?= htmlspecialchars($item['error']); ?></div>
 					<?php } else { ?>
 						<?= $item['graph']; ?>
 						<ul class="ugraph-example__stats">
-							<li class="ugraph-example__stats-item">File: <?= htmlspecialchars($item['file']); ?></li>
 							<li class="ugraph-example__stats-item">Generated in: <?= number_format($item['time'], 4); ?>s</li>
 							<li class="ugraph-example__stats-item">Size: <?= number_format($item['size']/1024, 1); ?>kb</li>
 							<li class="ugraph-example__stats-item">Gzipped: <?= number_format($item['gzip']/1024, 1); ?>kb</li>

@@ -3,7 +3,7 @@ require(__DIR__.'/src/autoload.php');
 
 $config = [
 	'type' => 'line',
-	// 'type' => 'radar',
+	'type' => 'radar',
 	'attr' => [
 		'width' => '100%',
 		'height' => '400'
@@ -11,13 +11,12 @@ $config = [
 	'datasets' => [
 		[
 			'title' => 'Views',
-			'field' => 'views',
-			'axis' => 0
+			'field' => 'views'
 		],
 		[
 			'title' => 'Bounce Rate',
 			'field' => 'bounce',
-			'axis' => 0
+			'dash' => 3,
 		]
 	],
 	'labels' => [
@@ -27,37 +26,38 @@ $config = [
 		'grid' => [
 			'steps' => 1
 		],
+		'ticks' => [
+			'steps' => 1
+		],
 	],
 	'axes' => [
 		[
+			'min' => 0,
 			'title' => [
 				'text' => 'Test',
 				'size' => 24
 			],
-			// 'position' => 'right',
+			'lines' => 5,
 			'labels' => [
 			],
-			// 'min' => 0
 			'grid' => [
-				'width' => 1
+				// 'width' => 1
 			],
 			'ticks' => [
 				// 'decorator' => function ($value) {
 				// 	return $value.' percent';
 				// }
-			],
-			// 'display' => false
+			]
 		]
 	]
 ];
-// $data = [10, 42, 83, 93, 43, 16, 8, 60, 78, 99, 72, 40];
 $data = [];
 for ($i = 20; $i > 0; $i--) {
 	$data[] = [
 		'date' => date('jS M', strtotime('-'.$i.' days')),
 		// 'date' => $i,
-		'views' => mt_rand(50, 94),
-		'bounce' => mt_rand(50, 80)
+		'views' => mt_rand(5, 10),
+		'bounce' => mt_rand(5, 8)
 	];
 }
 
