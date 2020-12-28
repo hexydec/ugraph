@@ -5,17 +5,15 @@ namespace hexydec\ugraph;
 class graph {
 
 	protected $config = [
-		'type' => 'line',
-		'precision' => 2,
-		'responsive' => [
-			'max-width' => 600
-		],
+		'type' => 'line', // type of graph, currently line or radar
+		'precision' => 2, // to how many decimal places should the SVG positions be calculated to, makes the SVG smaller
+		'responsive' => [1000, 600], // widths at which axis data is hidden, multiplies - removes every 2 / 4 / 8
 		'config' => [
 			'font' => null,
 			'size' => 16,
 			'font-width' => 0.55
 		],
-		'colors' => ['#1f396f', '#d62330', '#00713d', '#fb5d36', '#6b4598', '#f9bc5b', '#00b9ea'],
+		'colors' => ['#1f396f', '#d62330', '#00713d', '#fb5d36', '#6b4598', '#f9bc5b', '#00b9ea'], // default colour pool, pick from here when no colours are explicitly set
 		'attr' => [
 			'overflow' => 'visible',
 			'height' => 400,
@@ -30,7 +28,11 @@ class graph {
 			'decorator' => null,
 			'spacing' => 5
 		],
-		'labels' => null,
+		'labels' => [ // specify any label options - this is the x-axis
+			'position' => 'bottom',
+			'type' => 'labels',
+			'lines' => 30
+		],
 		'axes' => null,
 		'datasets' => null,
 		'tooltips' => [
@@ -50,6 +52,7 @@ class graph {
 	];
 	protected $defs = [];
 	protected $css = [];
+	protected $calculate; // callback to calculate point positions
 
 	public function __construct(array $config) {
 		$this->config = array_replace_recursive($this->config, $config);
@@ -61,6 +64,10 @@ class graph {
 		$i = 0;
 		foreach ($config AS $item) {
 			$colour = $this->config['colors'][$i % $len];
+
+			// set precision
+			$item['responsive'] = $this->config['responsive'];
+			$item['precision'] = $this->config['precision'];
 
 			// set default colour
 			if (empty($item['color'])) {
@@ -89,7 +96,8 @@ class graph {
 			}
 
 			// create dataset
-			$sets[] = new dataset($item, $data);
+			$obj = '\\hexydec\\ugraph\\'.($item['type'] ?? 'dataset');
+			$sets[] = new $obj($item, $data, $this->calculate);
 			$i++;
 		}
 		return $sets;
@@ -97,110 +105,30 @@ class graph {
 
 	protected function getAxes(array $axes, array $sets) {
 
-		// calculate min and max
-		$min = [];
-		$max = [];
-		foreach ($sets AS $item) {
-			if (isset($axes[$item->axis])) {
-				$axis = $axes[$item->axis];
-				if (!isset($axis['min'])) {
-					$setmin = min($item->data);
-					if (!isset($min[$item->axis]) || $min[$item->axis] > $setmin) {
-						$min[$item->axis] = $setmin;
-					}
-				}
-				if (!isset($axis['max'])) {
-					$setmax = max($item->data);
-					if (!isset($max[$item->axis]) || $max[$item->axis] < $setmax) {
-						$max[$item->axis] = $setmax;
-					}
-				}
-			}
-		}
-
 		// prepare axis
 		$obj = [];
 		foreach ($axes AS $key => $item) {
-			if (isset($min[$key])) {
-				$item['min'] = (float) $min[$key];
+			$axissets = [];
+			foreach ($sets AS $set) {
+				if ($set->axis == $key) {
+					$axissets[] = $set;
+				}
 			}
-			if (isset($max[$key])) {
-				$item['max'] = (float) $max[$key];
-			}
-			// $item = $this->getAxis($item);
-			$obj[$key] = new axis($item);
+			$obj[$key] = new axis($item, $axissets);
 		}
 		return $obj;
 	}
 
 	protected function getLabels(array $axis = null, array $data = []) : ?axis {
 
-		// bind data
-		if (empty($axis['data']) && isset($axis['field'])) {
-			$axis['data'] = array_column($data, $axis['field']);
-		}
-
-		// work out min
-		if (!isset($axis['min'])) {
-			$axis['min'] = 0;
-		}
-
-		// work out max
-		if (!isset($axis['max'])) {
-			$axis['max'] = count($axis['data'] ?? $data)-1;
-		}
+		// create a dataset object to hold the label data
+		$set = new dataset([
+			'field' => $axis['field'] ?? null
+		], $data, $this->calculate);
+		$axis['data'] = $set->data;
 
 		// get the axis
-		return new axis(array_merge([
-			'position' => 'bottom',
-			'type' => 'labels',
-			'lines' => 30
-		], $axis ?? []));
-	}
-
-	protected function getFill($config, float &$opacity = null) {
-
-		// string colour name
-		if (is_string($config)) {
-		 	return $config;
-
-		// single level, colour and opacity
-		} elseif (isset($config['color'])) {
-			if (!empty($config['opacity'])) {
-				$opacity = $config['opacity'];
-			}
-			return $config['color'];
-
-		// array of gradient colours
-		} elseif (is_array($config)) {
-			static $id = [];
-			static $i = 0;
-			$key = json_encode($config);
-			if (!isset($id[$key])) {
-
-				// render gradient points
-				$svg = '';
-				foreach ($config AS $item) {
-					$svg .= $this->tag('stop', [
-						'stop-color' => $item['color'],
-						'offset' => $item['offset'],
-						'stop-opacity' => $item['opacity'] ?? null
-					]);
-				}
-
-				// render gradient
-				$id[$key] = 'c'.($i++);
-				$this->defs[$id[$key]] = $this->tag('linearGradient', [
-					'id' => $id[$key],
-					'x1' => 0,
-					'x2' => 0,
-					'y1' => 0,
-					'y2' => 1
-				], $svg);
-			}
-			return 'url(#'.$id[$key].')';
-		}
-		return null;
+		return new axis($axis ?? [], [$set]);
 	}
 
 	protected function drawLegend(array $sets, int &$height = null) : string {
@@ -220,7 +148,7 @@ class graph {
 					'stroke' => $item->color,
 					'stroke-width' => $item->width,
 					'stroke-dasharray' => $item->dash,
-					'fill' => $this->getFill($item->background, $opacity),
+					'fill' => colour::getFill($item->background, $opacity, $this->defs),
 					'fill-opacity' => $opacity,
 				]);
 				$x += $size + $config['spacing'];
@@ -278,7 +206,7 @@ class graph {
 				'stroke' => $item->color,
 				'stroke-width' => $item->width,
 				'stroke-dasharray' => $item->dash,
-				'fill' => $this->getFill($item->background, $opacity),
+				'fill' => colour::getFill($item->background, $opacity, $this->defs),
 				'fill-opacity' => $opacity
 			]);
 
@@ -305,7 +233,8 @@ class graph {
 
 		// add background
 		array_unshift($svg, $this->tag('rect', [
-			'fill' => $this->getFill($config['background']),
+			'fill' => colour::getFill($config['background'], $opacity, $this->defs),
+			'opacity' => $opacity,
 			'stroke' => $config['color'],
 			'stroke-width' => $config['width'],
 			'rx' => $config['radius'],
@@ -398,7 +327,7 @@ class graph {
 	   return $html;
    }
 
-	protected function tag(string $tag, array $attr = [], $content = null, $cdata = false) {
+	public static function tag(string $tag, array $attr = [], $content = null, $cdata = false) {
 		$xml = '<'.$tag;
 		foreach ($attr AS $key => $item) {
 			if ($item !== null) {
@@ -417,19 +346,17 @@ class graph {
 		return $xml;
 	}
 
-	protected function css(string $selector, array $properties, string $responsive = '') : void {
-		if (!$responsive || isset($this->config['responsive'][$responsive])) {
-			if (isset($this->css[$responsive][$selector])) {
-				$this->css[$responsive][$selector] = array_merge($this->css[$responsive][$selector], $properties);
-			} else {
-				$this->css[$responsive][$selector] = $properties;
-			}
+	protected function css(string $selector, array $properties, int $responsive = 0) : void {
+		if (isset($this->css[$responsive][$selector])) {
+			$this->css[$responsive][$selector] = array_merge($this->css[$responsive][$selector], $properties);
+		} else {
+			$this->css[$responsive][$selector] = $properties;
 		}
 	}
 
 	protected function drawCss(string $id) : string {
 		$css = '';
-		foreach ($this->css AS $media => $selectors) {
+		foreach ($this->css AS $width => $selectors) {
 
 			// merge selectors
 			$props = [];
@@ -453,8 +380,8 @@ class graph {
 			}
 
 			// wrap with responsive selector
-			if ($media) {
-				$css .= '@media ('.$media.':'.$this->config['responsive'][$media].'px){';
+			if ($width) {
+				$css .= '@media (max-width:'.$width.'px){';
 			}
 
 			// compile CSS
@@ -463,7 +390,7 @@ class graph {
 			}
 
 			// wrap with responsive selector
-			if ($media) {
+			if ($width) {
 				$css .= '}';
 			}
 		}

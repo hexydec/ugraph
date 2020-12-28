@@ -6,6 +6,15 @@ class radar extends graph {
 
 	const RADIANS = 0.0174532925;
 
+	public function __construct(array $config) {
+		parent::__construct($config);
+
+		// set the responsive width to the same as the height
+		if ($this->config['responsive']) {
+			$this->config['responsive'] = [(int) $this->config['attr']['height']];
+		}
+	}
+
 	protected function drawAxisCircles(axis $axis) : string {
 		$circles = [];
 		$rad = 50;
@@ -26,7 +35,7 @@ class radar extends graph {
 		if ($this->config['responsive']) {
 			$this->css('.gx circle:nth-child(2n)', [
 				'display' => 'none'
-			], 'max-height');
+			], $this->config['responsive'][0]);
 		}
 
 		// render grid
@@ -80,7 +89,8 @@ class radar extends graph {
 			$ticks[] = $this->tag('svg', [
 				'x' => round($rad + $rad * cos($i * self::RADIANS), $prec).'%',
 				'y' => round($rad + $rad * sin($i * self::RADIANS), $prec).'%',
-				'overflow' => 'visible'
+				'overflow' => 'visible',
+				'class' => 'tx'
 			], $line);
 		}
 
@@ -89,6 +99,13 @@ class radar extends graph {
 			$item += $axis->ticks['width'];
 		}
 		unset($item);
+
+		// add responsive CSS
+		if ($this->config['responsive']) {
+			$this->css('.tx:nth-child(2n+1)', [
+				'display' => 'none'
+			], $this->config['responsive'][0]);
+		}
 
 		// render grid
 		return $this->tag('g', [
@@ -130,7 +147,7 @@ class radar extends graph {
 
 			// position in an SVG
 			$text[] = $this->tag('svg', [
-				'class' => 'l',
+				'class' => 'lx',
 				'overflow' => 'visible',
 				'x' => round($rad + $rad * cos($angle * self::RADIANS), $prec).'%',
 				'y' => round($rad + $rad * sin($angle * self::RADIANS), $prec).'%',
@@ -147,9 +164,9 @@ class radar extends graph {
 
 		// add responsive CSS
 		if ($this->config['responsive']) {
-			$this->css('.l:nth-child(2n)>text', [
+			$this->css('.lx:nth-child(2n)>text', [
 				'display' => 'none'
-			], 'max-width');
+			], $this->config['responsive'][0]);
 		}
 		return implode('', $text);
 	}
@@ -266,11 +283,19 @@ class radar extends graph {
 			$radius = $step * ($i - $axis->min); // work out the radius position
 			$attr = [
 				'x' => round($rad + $radius * cos($angle), $prec).'%',
-				'y' => round($rad + $radius * sin($angle), $prec).'%'
+				'y' => round($rad + $radius * sin($angle), $prec).'%',
+				'class' => 'ly'
 			];
 			$data = $axis->data[$i] ?? $i;
 			$content = $axis->labels['decorator'] ? call_user_func($axis->labels['decorator'], $data) : $data;
 			$text[] = $this->tag('text', $attr, $content);
+		}
+
+		// add responsive CSS
+		if ($this->config['responsive']) {
+			$this->css('.ly:nth-child(2n)', [
+				'display' => 'none'
+			], $this->config['responsive'][0]);
 		}
 
 		// render text

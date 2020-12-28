@@ -1,11 +1,12 @@
 <?php
+declare(strict_types = 1);
 namespace hexydec\ugraph;
 
 class axis {
 
 	protected $config = [
 		'position' => 'left',
-		'type' => 'linear',
+		'type' => 'cartesian',
 		'display' => true,
 		'min' => null,
 		'max' => null,
@@ -43,8 +44,31 @@ class axis {
 		]
 	];
 
-	public function __construct(array $config, array $data = null) {
+	public function __construct(array $config, array $sets = []) {
 		$config = array_replace_recursive($this->config, $config);
+
+		// work out min and max
+		$min = $max = null;
+		foreach ($sets AS $item) {
+			if (!$config['min']) {
+				$setmin = $config['type'] == 'labels' ? 0 : min($item->data);
+				if ($min === null || $setmin > $min) {
+					$min = $setmin;
+				}
+			}
+			if (!$config['max']) {
+				$setmax = $config['type'] == 'labels' ? count($item->data)-1 : max($item->data);
+				if ($max === null || $max < $setmax) {
+					$max = $setmax;
+				}
+			}
+		}
+		if ($min !== null) {
+			$config['min'] = (float) $min;
+		}
+		if ($max !== null) {
+			$config['max'] = (float) $max;
+		}
 
 		// sort out steps
 		foreach (['grid', 'ticks', 'labels'] AS $item) {
@@ -73,7 +97,7 @@ class axis {
 
 	protected function getSteps(float $min, float $max, int $divide = 10) : float {
 		$range = $max > $min ? $max - $min : $min - $max;
-		$steps = $range / $divide;
+		$steps = $range / ($divide - 1);
 		if ($steps < 1) {
 			$dec = mb_strlen((string) $steps) - mb_strpos((string) $steps, '.') -1;
 			return ceil($steps * pow(10, $dec)) / pow(10, $dec);

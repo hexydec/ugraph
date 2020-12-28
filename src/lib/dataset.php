@@ -1,4 +1,5 @@
 <?php
+declare(strict_types = 1);
 namespace hexydec\ugraph;
 
 class dataset {
@@ -13,6 +14,7 @@ class dataset {
 		'width' => 3,
 		'dash' => null,
 		'background' => null,
+		'precision' => 2, // to how many decimal places should the SVG positions be calculated to, makes the SVG smaller
 		'data' => [],
 		'points' => [
 			'display' => true,
@@ -24,17 +26,35 @@ class dataset {
 			'color' => 'transparent'
 		]
 	];
+	protected $points = [];
+	protected $calculate;
 
-	public function __construct(array $config, array $data = null) {
+	public function __construct(array $config, array $data = null, \Closure $calculate) {
 		$this->config = array_replace_recursive($this->config, $config);
 
 		// bind data
 		if ($data) {
 			$this->config['data'] = isset($this->config['field']) ? array_column($data, $this->config['field']) : $data;
 		}
+
+		$this->calculate = $calculate;
 	}
-	
+
 	public function __get(string $var) {
 		return $this->config[$var] ?? null;
+	}
+
+	public function getPoints(axis $labels, axis $axis, int $width, int $height) {
+		if (!$this->points) {
+			$callback = $this->calculate;
+
+			// make point objects
+			foreach ($this->config['data'] AS $i => $item) {
+				$value = $labels->type == 'linear' && isset($labels->data[$i]) ? $labels->data[$i] - $labels->min : $i;
+				$pos = $callback($labels, $axis, floatval($item), $value, $width, $height);
+				$this->points[] = new point($this->config['points'], $item, $pos['x'], $pos['y']);
+			}
+		}
+		return $this->points;
 	}
 }

@@ -3,7 +3,7 @@
 	"data": [
 		{"date": "1st Jan", "views": 2, "unique": 1},
 		{"date": "2nd Jan", "views": 5, "unique": 3},
-		{"date": "3rt Jan", "views": 7, "unique": 4},
+		{"date": "3rd Jan", "views": 7, "unique": 4},
 		{"date": "4th Jan", "views": 8, "unique": 4},
 		{"date": "5th Jan", "views": 3, "unique": 1},
 		{"date": "6th Jan", "views": 5, "unique": 2},
@@ -48,7 +48,7 @@
 	],
 	"class": "ugraph-examples__item--half",
 	"config": {
-		"type": "line",
+		"type": "cartesian",
 		"attr": {
 			"height": 250
 		},

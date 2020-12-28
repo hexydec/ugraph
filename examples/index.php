@@ -6,8 +6,9 @@ require(dirname(__DIR__).'/src/autoload.php');
 $graphs = [];
 $dir = __DIR__.'/';
 if (($handle = opendir($dir)) !== false) {
+	$only = $_GET['graph'] ?? null;
 	while (($file = readdir($handle)) !== false) {
-		if (!in_array($file, ['.', '..']) && mb_strrchr($file, '.') == '.json') { // && $file == 'minimal.json'
+		if (!in_array($file, ['.', '..']) && mb_strrchr($file, '.') == '.json' && (!$only || $only == $file)) {
 			$item = [
 				'file' => $file,
 				'title' => ucwords(str_replace('-', ' ', mb_strrchr($file, '.', true))),
@@ -57,6 +58,14 @@ if (($handle = opendir($dir)) !== false) {
 			.ugraph-examples__item--third {
 				flex: 0 0 33%;
 			}
+			@media all and (max-width: 600px) {
+				.ugraph-examples__item--half {
+					flex: 0 0 100%;
+				}
+				.ugraph-examples__item--third {
+					flex: 0 0 50%;
+				}
+			}
 			.ugraph-example__error {
 				padding: 5px 10px;
 				background: red;
@@ -81,7 +90,7 @@ if (($handle = opendir($dir)) !== false) {
 		<section class="ugraph-examples">
 			<?php foreach ($graphs AS $item) { ?>
 				<div class="ugraph-examples__item<?= $item['class'] ? ' '.htmlspecialchars($item['class']) : ''; ?>">
-					<h3><?= htmlspecialchars($item['title']); ?></h3>
+					<h3><a href="?graph=<?= htmlspecialchars(urlencode($item['file'])); ?>"><?= htmlspecialchars($item['title']); ?></a></h3>
 					<?php if ($item['error']) { ?>
 						<div class="ugraph-example__error"><?= htmlspecialchars($item['error']); ?></div>
 					<?php } else { ?>

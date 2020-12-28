@@ -2,12 +2,36 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph;
 
-class line extends graph {
+class cartesian extends graph {
 
-	protected function getPoints(axis $axis, array $data, int $width, int $height, bool $box = false) : string {
+	public function __construct(array $config) {
+		parent::__construct($config);
+
+		// callback to calculate point position
+		$this->calculate = function (axis $labels, axis $axis, float $x, float $y, int $width, int $height) {
+			$xdiv = (1 / ($labels->max - $labels->min)) * $width;
+			$ydiv = (1 / ($axis->max - $axis->min)) * $height;
+			return [
+				'x' => $xdiv * $x,
+				'y' => ($axis->max - $y) * $ydiv
+			];
+		};
+	}
+
+	protected function getDatasets(array $config, array $data = null) {
+		foreach ($config AS &$item) {
+			if (!isset($item['type'])) {
+				$item['type'] = 'line';
+			}
+		}
+		unset($item);
+		return parent::getDatasets($config, $data);
+	}
+
+	protected function getPoints(axis $labels, axis $axis, array $data, int $width, int $height, bool $box = false) : string {
 		$points = [];
 		$len = count($data);
-		$x = $width / ($len - 1);
+		$x = (1 / ($labels->max - $labels->min)) * $width;
 		$y = (1 / ($axis->max - $axis->min)) * $height;
 
 		// render first part of onpage box
@@ -18,9 +42,10 @@ class line extends graph {
 			$cmd = 'M';
 		}
 
-		// redner data points
+		// render data points
 		foreach ($data AS $i => $item) {
-			$points[] = $cmd.round($x * $i, $this->config['precision']).','.round(($axis->max - $item) * $y, $this->config['precision']);
+			$value = $labels->type == 'linear' && isset($labels->data[$i]) ? $labels->data[$i] - $labels->min : $i;
+			$points[] = $cmd.round($x * $value, $this->config['precision']).','.round(($axis->max - $item) * $y, $this->config['precision']);
 			$cmd = 'L';
 		}
 
@@ -91,7 +116,7 @@ class line extends graph {
 			];
 
 			// render text
-			$data = $axis->data[$i] ?? $i;
+			$data = $axis->type == 'labels' ? ($axis->data[$i] ?? $i) : $i;
 			$content = $axis->labels['decorator'] ? call_user_func($axis->labels['decorator'], $data) : $data;
 			$len = mb_strlen((string) $content);
 			if ($len > $max) {
@@ -148,10 +173,12 @@ class line extends graph {
 		}
 
 		// add responsive CSS
-		if ($this->config['responsive']) {
-			$this->css('.l'.($x ? 'x' : 'y').' '.($rotate ? 'svg:nth-child(2n)>text' : 'text:nth-child(2n)'), [
-				'display' => 'none'
-			], $x ? 'max-width' : 'max-height');
+		if ($x && $this->config['responsive']) {
+			foreach ($this->config['responsive'] AS $i => $item) {
+				$this->css('.lx '.($rotate || $x ? 'svg' : 'text').':nth-child('.((2 * $i) + 2).'n'.($i ? '+'.($i + 2) : '').')', [
+					'display' => 'none'
+				], $item);
+			}
 		}
 		return $svg;
 	}
@@ -164,11 +191,13 @@ class line extends graph {
 		$responsive = !empty($this->config['responsive'][$x ? 'max-width' : 'max-height']);
 
 		// add responsive CSS
-		if ($responsive) {
+		if ($responsive && $x) {
 			$lines[] = '';
-			$this->css('.t'.($x ? 'x' : 'y').':nth-child(2n)', [
-				'display' => 'none'
-			], $x ? 'max-width' : 'max-height');
+			foreach ($this->config['responsive'] AS $i => $item) {
+				$this->css('.tx line:nth-child('.((2 * $i) + 2).'n'.($i ? '+'.$i : '').')', [
+					'display' => 'none'
+				], $item);
+			}
 		}
 
 		// calculate tick points
@@ -218,10 +247,12 @@ class line extends graph {
 		}
 
 		// add responsive CSS
-		if ($this->config['responsive']) {
-			$this->css('.g'.($x ? 'x' : 'y').' line:nth-child(2n)', [
-				'display' => 'none'
-			], $x ? 'max-width' : 'max-height');
+		if ($x && $this->config['responsive']) {
+			foreach ($this->config['responsive'] AS $i => $item) {
+				$this->css('.gx line:nth-child('.((2 * $i) + 2).'n'.($i ? '+'.$i : '').')', [
+					'display' => 'none'
+				], $item);
+			}
 		}
 
 		// render grid
@@ -233,22 +264,23 @@ class line extends graph {
 		], implode('', $grid));
 	}
 
-	protected function drawGraph(axis $axis, dataset $set, int $width, int $height) {
+	protected function drawGraph(axis $labels, axis $axis, dataset $set, int $width, int $height) : string {
+		$points = $set->getPoints($labels, $axis, $width, $height);
 
 		// render path
 		$attr = [
-			'd' => $this->getPoints($axis, $set->data, $width, $height, !!$set->background),
+			'd' => $this->getPoints($labels, $axis, $set->data, $width, $height, !!$set->background),
 			'stroke' => $set->color,
 			'stroke-width' => $set->width,
 			'stroke-dasharray' => $set->dash,
-			'fill' => $this->getFill($set->background, $opacity),
+			'fill' => colour::getFill($set->background, $opacity, $this->defs),
 			'fill-opacity' => $opacity,
 			'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null
 		];
 	 	return $this->tag('path', $attr);
 	}
 
-	protected function drawPoints(array $axes, array $sets, axis $labels, &$padding = []) {
+	protected function drawPoints(axis $labels, array $axes, array $sets, &$padding = []) : string {
 		$groups = [];
 		$x = [];
 		$y = [];
@@ -257,12 +289,12 @@ class line extends graph {
 		foreach ($sets AS $i => $item) {
 			$points = $item->points;
 			if ($points['display']) {
-				$x[$i] = 100 / (count($item->data) - 1);
+				$x[$i] = 100 / ($labels->max - $labels->min);
 				$y[$i] = 100 / ($axes[$item->axis]->max - $axes[$item->axis]->min);
 				$this->css('.p'.$i, [
 					'stroke' => $points['color'],
 					'stroke-width' => $points['width'],
-					'fill' => $this->getFill($points['background'], $opacity),
+					'fill' => colour::getFill($points['background'], $opacity, $this->defs),
 					'fill-opacity' => $opacity,
 				]);
 			}
@@ -287,8 +319,9 @@ class line extends graph {
 					if ($pos < $min) {
 						$min = $pos;
 					}
+					$value = $labels->type == 'linear' && isset($labels->data[$i]) ? $labels->data[$i] - $labels->min : $i;
 					$points[] = $this->tag('svg', [
-						'x' => round($x[$key] * $i, $this->config['precision']).'%',
+						'x' => round($x[$key] * $value, $this->config['precision']).'%',
 						'y' => round($pos, $this->config['precision']).'%'
 					], $svg);
 				}
@@ -300,7 +333,7 @@ class line extends graph {
 					$sets,
 					$labels,
 					$i,
-					round($x[$key] * $i, $this->config['precision']).'%',
+					round($x[$key] * $value, $this->config['precision']).'%',
 					round($min, $this->config['precision']).'%'
 				);
 			}
@@ -339,7 +372,7 @@ class line extends graph {
 		], implode('', $groups)) : '';
 	}
 
-	public function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) {
+	public function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : string {
 		$svg = '';
 		$width = 100;
 		$height = 100;
@@ -405,7 +438,8 @@ class line extends graph {
 
 		// render graph
 		foreach ($sets AS $i => $item) {
-			$graphs[] = $this->drawGraph($axes[$item->axis], $item, $width, $height);
+			$graphs[] = $item->drawGraph($labels, $axes[$item->axis], $width, $height, $this->defs);
+			// $graphs[] = $this->drawGraph($labels, $axes[$item->axis], $item, $width, $height);
 		}
 		$svg .= $this->tag('svg', [
 			'width' => '100%',
@@ -415,7 +449,7 @@ class line extends graph {
 		], implode('', $graphs));
 
 		// render points
-		$svg .= $this->drawPoints($axes, $sets, $labels, $padding);
+		$svg .= $this->drawPoints($labels, $axes, $sets, $padding);
 
 		$svg = $this->tag('svg', [
 			'width' => '100%',
