@@ -26,7 +26,7 @@ class dataset {
 			'color' => 'transparent'
 		]
 	];
-	protected $points = [];
+	protected $pointObjs = [];
 	protected $calculate;
 
 	public function __construct(array $config, array $data = null, \Closure $calculate) {
@@ -44,17 +44,17 @@ class dataset {
 		return $this->config[$var] ?? null;
 	}
 
-	public function getPoints(axis $labels, axis $axis, int $width, int $height) {
-		if (!$this->points) {
+	public function getPoints(axis $labels, axis $axis, int $width = 100, int $height = 100) {
+		if (!$this->pointObjs) {
 			$callback = $this->calculate;
 
 			// make point objects
 			foreach ($this->config['data'] AS $i => $item) {
 				$value = $labels->type == 'linear' && isset($labels->data[$i]) ? $labels->data[$i] - $labels->min : $i;
-				$pos = $callback($labels, $axis, floatval($item), $value, $width, $height);
-				$this->points[] = new point($this->config['points'], $item, $pos['x'], $pos['y']);
+				$pos = $callback($labels, $axis, $value, floatval($item), $width, $height);
+				$this->pointObjs[] = new point($this->config['points'], $item, $pos['x'], $pos['y']);
 			}
 		}
-		return $this->points;
+		return $this->pointObjs;
 	}
 }

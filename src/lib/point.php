@@ -24,23 +24,16 @@ class point {
 		$this->y = $y;
 	}
 
-	public function draw() {
+	public function draw(string $class = null) {
 
 		// render circle
-		$svg = $this->tag('circle', [
-			'r' => $item->points['radius'],
-			'class' => 'p'.$key
+		$svg = graph::tag('circle', [
+			'r' => $this->config['radius'],
+			'class' => $class
 		]);
-
-		// to make transformas relative, nest circle in SVG
-		$pos = ($axes[$item->axis]->max - ($item->data[$i] ?? 0)) * $y[$key];
-		if ($pos < $min) {
-			$min = $pos;
-		}
-		$value = $labels->type == 'linear' && isset($labels->data[$i]) ? $labels->data[$i] - $labels->min : $i;
-		return $this->tag('svg', [
-			'x' => round($x[$key] * $value, $this->config['precision']).'%',
-			'y' => round($pos, $this->config['precision']).'%'
+		return graph::tag('svg', [
+			'x' => round($this->x, $this->config['precision']).'%',
+			'y' => round($this->y, $this->config['precision']).'%'
 		], $svg);
 	}
 }

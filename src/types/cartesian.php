@@ -28,34 +28,6 @@ class cartesian extends graph {
 		return parent::getDatasets($config, $data);
 	}
 
-	protected function getPoints(axis $labels, axis $axis, array $data, int $width, int $height, bool $box = false) : string {
-		$points = [];
-		$len = count($data);
-		$x = (1 / ($labels->max - $labels->min)) * $width;
-		$y = (1 / ($axis->max - $axis->min)) * $height;
-
-		// render first part of onpage box
-		if ($box) {
-			$points[] = 'M-10,'.round($data[0] * $y, $this->config['precision']);
-			$cmd = 'L';
-		} else {
-			$cmd = 'M';
-		}
-
-		// render data points
-		foreach ($data AS $i => $item) {
-			$value = $labels->type == 'linear' && isset($labels->data[$i]) ? $labels->data[$i] - $labels->min : $i;
-			$points[] = $cmd.round($x * $value, $this->config['precision']).','.round(($axis->max - $item) * $y, $this->config['precision']);
-			$cmd = 'L';
-		}
-
-		// render rest of the box
-		if ($box) {
-			$points[] = 'h10V'.($height + 10).'H-10Z';
-		}
-		return implode('', $points);
-	}
-
 	protected function drawAxisTitle($title, string $pos, float &$width = 0) : ?string {
 
 		// merge default config
@@ -264,95 +236,24 @@ class cartesian extends graph {
 		], implode('', $grid));
 	}
 
-	protected function drawGraph(axis $labels, axis $axis, dataset $set, int $width, int $height) : string {
-		$points = $set->getPoints($labels, $axis, $width, $height);
-
-		// render path
-		$attr = [
-			'd' => $this->getPoints($labels, $axis, $set->data, $width, $height, !!$set->background),
-			'stroke' => $set->color,
-			'stroke-width' => $set->width,
-			'stroke-dasharray' => $set->dash,
-			'fill' => colour::getFill($set->background, $opacity, $this->defs),
-			'fill-opacity' => $opacity,
-			'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null
-		];
-	 	return $this->tag('path', $attr);
-	}
-
-	protected function drawPoints(axis $labels, array $axes, array $sets, &$padding = []) : string {
+	protected function drawPoints(axis $labels, array $axes, array $sets, &$padding = []) : ?string {
 		$groups = [];
 		$x = [];
 		$y = [];
+		$points = [];
 
 		// precalculate
 		foreach ($sets AS $i => $item) {
-			$points = $item->points;
-			if ($points['display']) {
-				$x[$i] = 100 / ($labels->max - $labels->min);
-				$y[$i] = 100 / ($axes[$item->axis]->max - $axes[$item->axis]->min);
+			$config = $item->points;
+			if ($config['display'] && ($points[$i] = $item->getPoints($labels, $axes[$item->axis])) !== false) {
+
+				// base CSS
 				$this->css('.p'.$i, [
-					'stroke' => $points['color'],
-					'stroke-width' => $points['width'],
-					'fill' => colour::getFill($points['background'], $opacity, $this->defs),
+					'stroke' => $config['color'],
+					'stroke-width' => $config['width'],
+					'fill' => colour::getFill($config['background'], $opacity, $this->defs),
 					'fill-opacity' => $opacity,
 				]);
-			}
-		}
-
-		// render points
-		$count = count($sets[key($sets)]->data);
-		for ($i = 0; $i < $count; $i++) {
-			$points = [];
-			$min = 100; // highest point to place to the tooltips
-			foreach ($sets AS $key => $item) {
-				if ($item->points['display']) {
-
-					// render circle
-					$svg = $this->tag('circle', [
-						'r' => $item->points['radius'],
-						'class' => 'p'.$key
-					]);
-
-					// to make transformas relative, nest circle in SVG
-					$pos = ($axes[$item->axis]->max - ($item->data[$i] ?? 0)) * $y[$key];
-					if ($pos < $min) {
-						$min = $pos;
-					}
-					$value = $labels->type == 'linear' && isset($labels->data[$i]) ? $labels->data[$i] - $labels->min : $i;
-					$points[] = $this->tag('svg', [
-						'x' => round($x[$key] * $value, $this->config['precision']).'%',
-						'y' => round($pos, $this->config['precision']).'%'
-					], $svg);
-				}
-			}
-
-			// render tooltips
-			if ($labels->data && $item->points['display'] && $this->config['tooltips']['display'] && $labels) {
-				$points[] = $this->drawTooltip(
-					$sets,
-					$labels,
-					$i,
-					round($x[$key] * $value, $this->config['precision']).'%',
-					round($min, $this->config['precision']).'%'
-				);
-			}
-
-			if ($points) {
-				$groups[] = $this->tag('g', [], implode('', $points));
-			}
-		}
-
-		// add some padding so you can see the dots
-		foreach ($sets AS $i => $item) {
-			$points = $item->points;
-			if ($points['display']) {
-				if (empty($padding['left'])) {
-					$padding['left'] = $points['radius'] + $points['width'];
-				}
-				if (empty($padding['right'])) {
-					$padding['right'] = $points['radius'] + $points['width'];
-				}
 
 				// build hover css
 				$this->css('.p svg', [
@@ -360,16 +261,58 @@ class cartesian extends graph {
 				]);
 				$this->css('.p circle', [
 					'opacity' => '0',
-					'transition' => 'all '.$points['duration']
+					'transition' => 'all '.$config['duration']
 				]);
 				$this->css('.p g:hover circle', [
 					'opacity' => '1'
 				]);
+
+				// add some padding
+				if (empty($padding['left'])) {
+					$padding['left'] = $config['radius'] + $config['width'];
+				}
+				if (empty($padding['right'])) {
+					$padding['right'] = $config['radius'] + $config['width'];
+				}
 			}
 		}
-		return $groups ? $this->tag('g', [
-			'class' => 'p',
-		], implode('', $groups)) : '';
+
+		if ($points) {
+
+			// render points
+			$count = count($points[key($points)]);
+			for ($i = 0; $i < $count; $i++) {
+				$group = [];
+				$min = 100; // highest point to place to the tooltips
+				foreach ($points AS $key => $item) {
+					$group[] = $item[$i]->draw('p'.$key);
+
+					// save min height
+					if ($item[$i]->y < $min) {
+						$min = $item[$i]->y;
+					}
+				}
+
+				// render tooltips
+				if ($this->config['tooltips']['display'] && $labels->data) {
+					$group[] = $this->drawTooltip(
+						$sets,
+						$labels,
+						$i,
+						round($item[$i]->x, $this->config['precision']).'%',
+						round($min, $this->config['precision']).'%'
+					);
+				}
+
+				if ($group) {
+					$groups[] = $this->tag('g', [], implode('', $group));
+				}
+			}
+			return $this->tag('g', [
+				'class' => 'p',
+			], implode('', $groups));
+		}
+		return null;
 	}
 
 	public function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : string {
