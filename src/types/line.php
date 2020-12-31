@@ -9,11 +9,12 @@ class line extends dataset {
 	public function drawGraph(axis $labels, axis $axis, int $width, int $height, array &$defs = []) : ?string {
 		if (($points = $this->getPoints($labels, $axis, $width, $height)) !== false) {
 			$prec = $this->config['precision'];
-			$path = [];
+			$low = [];
+			$high = [];
 
 			// render first part of onpage box
-			if ($this->background) {
-				$path[] = 'M-10,'.round($points[0]->y, $prec);
+			if (!is_array($points[0]) && $this->background) {
+				$low[] = 'M-10,'.round($points[0]->y, $prec);
 				$cmd = 'L';
 			} else {
 				$cmd = 'M';
@@ -21,19 +22,26 @@ class line extends dataset {
 
 			// render data points
 			foreach ($points AS $item) {
-				$path[] = $cmd.round($item->x, $prec).','.round($item->y, $prec);
-				$cmd = 'L';
+				if (is_array($item)) {
+					$low[] = $cmd.round($item[0]->x, $prec).','.round($item[0]->y, $prec);
+					$cmd = 'L';
+					$high[] = $cmd.round($item[1]->x, $prec).','.round($item[1]->y, $prec);
+				} else {
+					$low[] = $cmd.round($item->x, $prec).','.round($item->y, $prec);
+					$cmd = 'L';
+				}
 			}
 
 			// render rest of the box
-			if ($this->background) {
-				$path[] = 'h10V'.($height + 10).'H-10Z';
+			if ($high) {
+				$low = array_merge($low, array_reverse($high));
+			} elseif ($this->background) {
+				$low[] = 'h10V'.($height + 10).'H-10Z';
 			}
 
 			// render path
 			$attr = [
-				// 'd' => $this->getLinePoints($labels, $axis, $this->data, $width, $height, !!$this->background),
-				'd' => implode('', $path),
+				'd' => implode('', $low),
 				'stroke' => $this->color,
 				'stroke-width' => $this->width,
 				'stroke-dasharray' => $this->dash,

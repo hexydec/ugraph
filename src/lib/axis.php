@@ -51,13 +51,13 @@ class axis {
 		$min = $max = null;
 		foreach ($sets AS $item) {
 			if (!$config['min']) {
-				$setmin = $config['type'] == 'labels' ? 0 : min($item->data);
+				$setmin = $config['type'] == 'labels' ? 0 : $item->min;
 				if ($min === null || $setmin > $min) {
 					$min = $setmin;
 				}
 			}
 			if (!$config['max']) {
-				$setmax = $config['type'] == 'labels' ? count($item->data)-1 : max($item->data);
+				$setmax = $config['type'] == 'labels' ? count($item->data)-1 : $item->max;
 				if ($max === null || $max < $setmax) {
 					$max = $setmax;
 				}

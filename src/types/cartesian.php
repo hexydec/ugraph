@@ -285,11 +285,13 @@ class cartesian extends graph {
 				$group = [];
 				$min = 100; // highest point to place to the tooltips
 				foreach ($points AS $key => $item) {
-					$group[] = $item[$i]->draw('p'.$key);
+					foreach (is_array($item[$i]) ? $item[$i] : [$item[$i]] AS $value) {
+						$group[] = $value->draw('p'.$key);
 
-					// save min height
-					if ($item[$i]->y < $min) {
-						$min = $item[$i]->y;
+						// save min height
+						if ($value->y < $min) {
+							$min = $value->y;
+						}
 					}
 				}
 
@@ -299,7 +301,7 @@ class cartesian extends graph {
 						$sets,
 						$labels,
 						$i,
-						round($item[$i]->x, $this->config['precision']).'%',
+						round($value->x, $this->config['precision']).'%',
 						round($min, $this->config['precision']).'%'
 					);
 				}
@@ -382,7 +384,6 @@ class cartesian extends graph {
 		// render graph
 		foreach ($sets AS $i => $item) {
 			$graphs[] = $item->drawGraph($labels, $axes[$item->axis], $width, $height, $this->defs);
-			// $graphs[] = $this->drawGraph($labels, $axes[$item->axis], $item, $width, $height);
 		}
 		$svg .= $this->tag('svg', [
 			'width' => '100%',

@@ -211,7 +211,8 @@ class graph {
 			]);
 
 			// render set name and value
-			$text = $item->title.': '.$this->decorate((string) ($item->data[$i] ?? null), $config['decorator']);
+			$value = $this->decorate($item->data[$i] ?? null, $config['decorator']);
+			$text = $item->title.': '.(is_array($value) ? $value[0].' - '.$value[1] : $value);
 			$svg[] = $this->tag('text', [
 				'x' => $left + $size + $config['spacing'],
 				'y' => $height
@@ -397,7 +398,7 @@ class graph {
 		return $css;
 	}
 
-	protected function decorate(string $value, string $decorator = null) : string {
+	protected function decorate($value, string $decorator = null) {
 		return $decorator ? $decorator($value) : $value;
 	}
 }
