@@ -2,7 +2,6 @@
 require(__DIR__.'/src/autoload.php');
 
 $config = [
-	'type' => 'line',
 	'type' => 'radar',
 	'attr' => [
 		'width' => '100%',

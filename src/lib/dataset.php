@@ -30,7 +30,7 @@ class dataset {
 	protected $pointObjs = [];
 	protected $calculate;
 
-	public function __construct(array $config, array $data = null, \Closure $calculate) {
+	public function __construct(array $config, array $data = null, ?\Closure $calculate = null) {
 		$this->config = array_replace_recursive($this->config, $config);
 
 		// bind data

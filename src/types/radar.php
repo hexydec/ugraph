@@ -184,7 +184,7 @@ class radar extends graph {
 			'stroke' => $set->color,
 			'stroke-width' => $set->width,
 			'stroke-dasharray' => $set->dash,
-			'fill' => $this->getFill($set->background, $opacity),
+			'fill' => colour::getFill($set->background, $opacity),
 			'fill-opacity' => $opacity,
 			'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null
 		];
@@ -201,7 +201,7 @@ class radar extends graph {
 			$this->css('.p'.$i, [
 				'stroke' => $config['color'],
 				'stroke-width' => $config['width'],
-				'fill' => $this->getFill($config['background'], $opacity),
+				'fill' => colour::getFill($config['background'], $opacity),
 				'fill-opacity' => $opacity,
 			]);
 
