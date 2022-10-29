@@ -7,6 +7,8 @@ spl_autoload_register(function (string $class) : bool {
 		'hexydec\\ugraph\\axis' => __DIR__.'/lib/axis.php',
 		'hexydec\\ugraph\\point' => __DIR__.'/lib/point.php',
 		'hexydec\\ugraph\\colour' => __DIR__.'/lib/colour.php',
+		'hexydec\\ugraph\\legend' => __DIR__.'/lib/legend.php',
+		'hexydec\\ugraph\\tooltip' => __DIR__.'/lib/tooltip.php',
 		'hexydec\\ugraph\\cartesian' => __DIR__.'/types/cartesian.php',
 		'hexydec\\ugraph\\line' => __DIR__.'/types/line.php',
 		'hexydec\\ugraph\\radar' => __DIR__.'/types/radar.php'

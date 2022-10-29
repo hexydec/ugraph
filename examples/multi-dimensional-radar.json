@@ -1,0 +1,62 @@
+{
+	"axes": 1,
+	"data": [
+		{"aspect": "Online Safety Group", "level": 2, "global": 3.5, "benchmark": 2},
+		{"aspect": "Online Safety Responsibilities", "level": 3, "global": 2.8, "benchmark": 2},
+		{"aspect": "Professional Standards", "level": 2, "global": 2.8, "benchmark": 2},
+		{"aspect": "Online Safety Policy", "level": 3, "global": 2.3, "benchmark": 2},
+		{"aspect": "Acceptable Use", "level": 3, "global": 2.4, "benchmark": 2},
+		{"aspect": "Reporting and Responding", "level": 3, "global": 3, "benchmark": 2},
+		{"aspect": "Online Safety Education Programme", "level": 3, "global": 2.7, "benchmark": 2},
+		{"aspect": "Contribution of Young People", "level": 3, "global": 3.2, "benchmark": 2},
+		{"aspect": "Staff", "level": 2, "global": 3.3, "benchmark": 2},
+		{"aspect": "Governors", "level": 1, "global": 3.5, "benchmark": 2},
+		{"aspect": "Families", "level": 4, "global": 2.9, "benchmark": 2},
+		{"aspect": "Agencies", "level": 4, "global": 3.7, "benchmark": 2},
+		{"aspect": "Data Security", "level": 2, "global": 3.1, "benchmark": 2},
+		{"aspect": "Filtering", "level": 4, "global": 2.3, "benchmark": 2},
+		{"aspect": "Monitoring", "level": 4, "global": 2.3, "benchmark": 2},
+		{"aspect": "Technical Security", "level": 2, "global": 3.7, "benchmark": 2},
+		{"aspect": "Mobile Technology", "level": 3, "global": 2, "benchmark": 2},
+		{"aspect": "Social Media", "level": 2, "global": 2.8, "benchmark": 2},
+		{"aspect": "Digital and Video Images", "level": 3, "global": 2.4, "benchmark": 2},
+		{"aspect": "Online Publishing", "level": 3, "global": 2.8, "benchmark": 2},
+		{"aspect": "Impact of Online Safety Policy and Practice", "level": 3, "global": 3.5, "benchmark": 2}
+	],
+	"config": {
+		"type": "radar",
+		"attr": {
+			"height": 500
+		},
+		"labels": {
+			"field": "aspect"
+		},
+		"datasets": [
+			{
+				"title": "Current Level",
+				"field": "level",
+				"color": "#00713d"
+			},
+			{
+				"title": "National Level",
+				"field": "global",
+				"color": "#1f396f"
+			},
+			{
+				"title": "Online Safety Mark",
+				"field": "benchmark",
+				"dash": [5, 5],
+				"background": null,
+				"color": "#d62330"
+			}
+		],
+		"axes": [
+			{
+				"min": 1,
+				"max": 6,
+				"steps": 1,
+				"reverse": true
+			}
+		]
+	}
+}

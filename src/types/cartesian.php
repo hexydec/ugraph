@@ -6,19 +6,9 @@ class cartesian extends graph {
 
 	public function __construct(array $config) {
 		parent::__construct($config);
-
-		// callback to calculate point position
-		$this->calculate = function (axis $labels, axis $axis, float $x, float $y, int $width, int $height) {
-			$xdiv = (1 / ($labels->max - $labels->min)) * $width;
-			$ydiv = (1 / ($axis->max - $axis->min)) * $height;
-			return [
-				'x' => $xdiv * $x,
-				'y' => ($axis->max - $y) * $ydiv
-			];
-		};
 	}
 
-	protected function getDatasets(array $config, array $data = null) {
+	protected function getDatasets(array $config, array $data = null) : array {
 		foreach ($config AS &$item) {
 			if (!isset($item['type'])) {
 				$item['type'] = 'line';
@@ -31,19 +21,19 @@ class cartesian extends graph {
 	protected function drawAxisTitle($title, string $pos, float &$width = 0) : ?string {
 
 		// merge default config
-		$title = array_merge([
+		$title = \array_merge([
 			'text' => null,
 			'padding' => 10,
 			'font' => null,
 			'size' => $this->config['config']['size'] * 1.5,
 			'font-width' => $this->config['config']['font-width']
-		], is_string($title) ? ['text' => $title] : $title);
+		], \is_string($title) ? ['text' => $title] : $title);
 
 		// render if title
 		if ($title['text'] !== null) {
 			$width += $title['padding'] + ($title['size'] / 2);
-			$lr = in_array($pos, ['left', 'right']);
-			$rb = in_array($pos, ['right', 'bottom']);
+			$lr = \in_array($pos, ['left', 'right']);
+			$rb = \in_array($pos, ['right', 'bottom']);
 			$svg = $this->tag('text', [
 				$lr ? 'x' : 'y' => $rb ? $width : $width * -1,
 				$lr ? 'y' : 'x' => '50%',
@@ -74,8 +64,8 @@ class cartesian extends graph {
 
 		// loop through each step
 		$text = [];
-		$x = in_array($axis->position, ['top', 'bottom']);
-		$end = in_array($axis->position, ['right', 'bottom']);
+		$x = \in_array($axis->position, ['top', 'bottom']);
+		$end = \in_array($axis->position, ['right', 'bottom']);
 		$percent = 100 / ($axis->max - $axis->min);
 		$max = 0;
 
@@ -83,14 +73,14 @@ class cartesian extends graph {
 		for ($i = $axis->min; $i <= $axis->max; $i += $axis->labels['steps']) {
 			$pos = $percent * ($i - $axis->min);
 			$attr = [
-				$x ? 'y' : 'x' => round(($padding[$axis->position] + ($x ? $size / 2 : 0)) * ($end ? 1 : -1), $this->config['precision']),
-				$x ? 'x' : 'y' => round($x ? $pos : 100 - $pos, $this->config['precision']).'%'
+				$x ? 'y' : 'x' => \round(($padding[$axis->position] + ($x ? $size / 2 : 0)) * ($end ? 1 : -1), $this->config['precision']),
+				$x ? 'x' : 'y' => \round($x ? $pos : 100 - $pos, $this->config['precision']).'%'
 			];
 
 			// render text
 			$data = $axis->type == 'labels' ? ($axis->data[$i] ?? $i) : $i;
-			$content = $axis->labels['decorator'] ? call_user_func($axis->labels['decorator'], $data) : $data;
-			$len = mb_strlen((string) $content);
+			$content = $axis->labels['decorator'] ? \call_user_func($axis->labels['decorator'], $data) : $data;
+			$len = \mb_strlen((string) $content);
 			if ($len > $max) {
 				$max = $len;
 			}
@@ -127,7 +117,7 @@ class cartesian extends graph {
 			'dominant-baseline' => $rotate ? null : 'middle',
 			'font-size' => $axis->labels['size'],
 			'color' => $axis->labels['color']
-		], implode('', $text));
+		], \implode('', $text));
 
 		// rotate when not enough room
 		if ($rotate) {
@@ -157,8 +147,8 @@ class cartesian extends graph {
 
 	protected function drawAxisTicks(axis $axis, float &$padding = null) : string {
 		$lines = [''];
-		$x = in_array($axis->position, ['top', 'bottom']);
-		$end = in_array($axis->position, ['right', 'bottom']);
+		$x = \in_array($axis->position, ['top', 'bottom']);
+		$end = \in_array($axis->position, ['right', 'bottom']);
 		$step = (100 / ($axis->max - $axis->min)) * $axis->ticks['steps'];
 		$responsive = !empty($this->config['responsive'][$x ? 'max-width' : 'max-height']);
 
@@ -176,7 +166,7 @@ class cartesian extends graph {
 		$n = 0;
 		for ($i = 0; $i <= 100; $i += $step) {
 			$index = !$responsive || $n++ % 2 == 0 ? 0 : 1;
-			$lines[$index] .= 'M'.($x ? round($i, $this->config['precision']).' 0' : '0 '.round($i, $this->config['precision']));
+			$lines[$index] .= 'M'.($x ? \round($i, $this->config['precision']).' 0' : '0 '.\round($i, $this->config['precision']));
 			$lines[$index] .= ($x ? 'v' : 'h').$axis->ticks['width'];
 		}
 		$padding += $axis->ticks['padding'] + $axis->ticks['width'];
@@ -204,17 +194,17 @@ class cartesian extends graph {
 
 	protected function drawAxisGrid(axis $axis) : string {
 		$grid = [];
-		$x = in_array($axis->position, ['top', 'bottom']);
+		$x = \in_array($axis->position, ['top', 'bottom']);
 		$step = (100 / ($axis->max - $axis->min)) * $axis->grid['steps'];
 
 		// work out end offset
-		$end = in_array($axis->position, ['right', 'bottom']);
+		$end = \in_array($axis->position, ['right', 'bottom']);
 		for ($i = 0; $i <= 100; $i += $step) {
 			$grid[] = $this->tag('line', [
 				($x ? 'y' : 'x').'1' => 0,
 				($x ? 'y' : 'x').'2' => '100%',
-				($x ? 'x' : 'y').'1' => round($i, $this->config['precision']).'%',
-				($x ? 'x' : 'y').'2' => round($i, $this->config['precision']).'%'
+				($x ? 'x' : 'y').'1' => \round($i, $this->config['precision']).'%',
+				($x ? 'x' : 'y').'2' => \round($i, $this->config['precision']).'%'
 			]);
 		}
 
@@ -233,19 +223,17 @@ class cartesian extends graph {
 			'stroke' => $axis->grid['color'],
 			'stroke-width' => $axis->grid['stroke'],
 			'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null
-		], implode('', $grid));
+		], \implode('', $grid));
 	}
 
 	protected function drawPoints(axis $labels, array $axes, array $sets, &$padding = []) : ?string {
 		$groups = [];
-		$x = [];
-		$y = [];
 		$points = [];
 
 		// precalculate
 		foreach ($sets AS $i => $item) {
 			$config = $item->points;
-			if ($config['display'] && ($points[$i] = $item->getPoints($labels, $axes[$item->axis])) !== false) {
+			if ($config['display'] && ($points[$i] = $item->getPoints($labels)) !== false) {
 
 				// base CSS
 				$this->css('.p'.$i, [
@@ -255,17 +243,11 @@ class cartesian extends graph {
 					'fill-opacity' => $opacity,
 				]);
 
-				// build hover css
-				$this->css('.p svg', [
-					'overflow' => 'visible'
-				]);
-				$this->css('.p circle', [
-					'opacity' => '0',
-					'transition' => 'all '.$config['duration']
-				]);
-				$this->css('.p g:hover circle', [
-					'opacity' => '1'
-				]);
+				// get specific point CSS
+				$point = \is_array($points[$i][0]) ? $points[$i][0][0] : $points[$i][0];
+				foreach ($point->getCss('.p') AS $selector => $props) {
+					$this->css($selector, $props);
+				}
 
 				// add some padding
 				if (empty($padding['left'])) {
@@ -278,14 +260,15 @@ class cartesian extends graph {
 		}
 
 		if ($points) {
+			$tooltip = new tooltip($this, \array_merge($this->config['config'], $this->config['tooltips']));
 
 			// render points
-			$count = count($points[key($points)]);
+			$count = \count($points[\key($points)]);
 			for ($i = 0; $i < $count; $i++) {
 				$group = [];
 				$min = 100; // highest point to place to the tooltips
 				foreach ($points AS $key => $item) {
-					foreach (is_array($item[$i]) ? $item[$i] : [$item[$i]] AS $value) {
+					foreach (\is_array($item[$i]) ? $item[$i] : [$item[$i]] AS $value) {
 						$group[] = $value->draw('p'.$key);
 
 						// save min height
@@ -297,22 +280,22 @@ class cartesian extends graph {
 
 				// render tooltips
 				if ($this->config['tooltips']['display'] && $labels->data) {
-					$group[] = $this->drawTooltip(
+					$group[] = $tooltip->draw(
 						$sets,
 						$labels,
 						$i,
-						round($value->x, $this->config['precision']).'%',
-						round($min, $this->config['precision']).'%'
+						\round($value->x, $this->config['precision']).'%',
+						\round($min, $this->config['precision']).'%'
 					);
 				}
 
 				if ($group) {
-					$groups[] = $this->tag('g', [], implode('', $group));
+					$groups[] = $this->tag('g', [], \implode('', $group));
 				}
 			}
 			return $this->tag('g', [
 				'class' => 'p',
-			], implode('', $groups));
+			], \implode('', $groups));
 		}
 		return null;
 	}
@@ -343,7 +326,7 @@ class cartesian extends graph {
 			}
 
 			// // render title
-			if (is_string($labels->title) || ($labels->title['display'] ?? false)) {
+			if (\is_string($labels->title) || ($labels->title['display'] ?? false)) {
 				$svg .= $this->drawAxisTitle($labels->title, $labels->position, $padding[$labels->position]);
 			}
 		}
@@ -368,7 +351,7 @@ class cartesian extends graph {
 				}
 
 				// render title
-				if (is_string($item->title) || ($item->title['display'] ?? false)) {
+				if (\is_string($item->title) || ($item->title['display'] ?? false)) {
 					$svg .= $this->drawAxisTitle($item->title, $item->position, $padding[$item->position]);
 				}
 			}
@@ -382,15 +365,15 @@ class cartesian extends graph {
 		}
 
 		// render graph
-		foreach ($sets AS $i => $item) {
-			$graphs[] = $item->drawGraph($labels, $axes[$item->axis], $width, $height, $this->defs);
+		foreach ($sets AS $item) {
+			$graphs[] = $item->drawGraph($labels, $width, $height, $this->defs);
 		}
 		$svg .= $this->tag('svg', [
 			'width' => '100%',
 			'height' => '100%',
-			'viewBox' => '0 0 '.$width.' '.$height,
+			'viewBox' => '0 0 '.\round($width, $this->config['precision']).' '.\round($height, $this->config['precision']),
 			'preserveAspectRatio' => 'none'
-		], implode('', $graphs));
+		], \implode('', $graphs));
 
 		// render points
 		$svg .= $this->drawPoints($labels, $axes, $sets, $padding);
@@ -409,7 +392,7 @@ class cartesian extends graph {
 				'bottom' => 0,
 				'left' => 0,
 				'box-sizing' => 'border-box',
-				'padding' => ($padding['top'] ?? 0).'px '.($padding['right'] ?? 0).'px '.($padding['bottom'] ?? 0).'px '.($padding['left'] ?? 0).'px'
+				'padding' => \round($padding['top'] ?? 0, $this->config['precision']).'px '.\round($padding['right'] ?? 0, $this->config['precision']).'px '.\round($padding['bottom'] ?? 0, $this->config['precision']).'px '.\round($padding['left'] ?? 0, $this->config['precision']).'px'
 			],
 			'xmlns' => 'http://www.w3.org/1999/xhtml'
 		], $svg);

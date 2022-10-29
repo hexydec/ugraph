@@ -3,10 +3,14 @@ namespace hexydec\ugraph;
 
 class colour {
 
-	public static function getFill($config, float &$opacity = null, array &$defs = []) {
+	public static function getFill($config, float &$opacity = null, array &$defs = []) : ?string {
+
+		// default fill
+		if (\is_null($config)) {
+			return 'none';
 
 		// string colour name
-		if (is_string($config)) {
+		} elseif (is_string($config)) {
 		 	return $config;
 
 		// single level, colour and opacity
