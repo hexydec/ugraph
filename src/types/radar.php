@@ -205,7 +205,7 @@ class radar extends graph {
 		]);
 	}
 
-	protected function drawPoints(array $axis, array $sets, axis $labels, &$padding = []) : string {
+	protected function drawPoints(array $axis, array $sets, axis $labels, array &$padding = []) : string {
 		$points = [];
 		$pos = [];
 		foreach ($sets AS $i => $set) {
@@ -330,7 +330,7 @@ class radar extends graph {
 		], \implode('', $text));
 	}
 
-	public function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : string {
+	protected function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : string {
 		$svg = '';
 		$graphs = [];
 		$extra = [];

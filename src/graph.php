@@ -40,6 +40,9 @@ class graph {
 
 	public function __construct(array $config) {
 		$this->config = \array_replace_recursive($this->config, $config);
+		if (!$this->config['attr']['id']) {
+			$this->config['attr']['id'] = \uniqid('ugraph');
+		}
 	}
 
 	protected function getDatasets(array $config, array $data = null) : array {
@@ -122,7 +125,11 @@ class graph {
 		return new axis($axis ?? [], [$set]);
 	}
 
-	public function draw(array $data = null) : string {
+	protected function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : string {
+		return '';
+	}
+
+	public function draw(array $data) : string {
 		$padding = [
 			'top' => 0,
 			'right' => 0,
@@ -132,9 +139,6 @@ class graph {
 		$sets = $this->getDatasets($this->config['datasets'] ?? [[]], $data);
 		$axes = $this->getAxes($this->config['axes'] ?? [[]], $sets);
 		$labels = $this->getLabels($this->config['labels'], $data);
-		if (!$this->config['attr']['id']) {
-			$this->config['attr']['id'] = \uniqid('ugraph');
-		}
 
 		// render legend
 		$svg = '';

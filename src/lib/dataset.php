@@ -26,7 +26,8 @@ class dataset {
 			'duration' => '.3s',
 			'width' => 5, //  controls hit area
 			'color' => 'transparent'
-		]
+		],
+		'animation' => 0.5
 	];
 	protected array $points = [];
 

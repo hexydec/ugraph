@@ -11,11 +11,13 @@ class line extends dataset {
 			$prec = $this->config['precision'];
 			$low = [];
 			$high = [];
+			$start = [];
 
 			// render first part of onpage box
 			if (!\is_array($points[0]) && $this->background) {
 				$low[] = 'M-10,'.\round($points[0]->y, $prec);
 				$cmd = 'L';
+				$start[] = 'M-10,100';
 			} else {
 				$cmd = 'M';
 			}
@@ -29,6 +31,7 @@ class line extends dataset {
 				} else {
 					$low[] = $cmd.\round($item->x, $prec).','.\round($item->y, $prec);
 					$cmd = 'L';
+					$start[] = $cmd.\round($item->x, $prec).',100';
 				}
 			}
 
@@ -37,22 +40,27 @@ class line extends dataset {
 				$low = \array_merge($low, \array_reverse($high));
 			} elseif ($this->background) {
 				$low[] = 'h10V'.($height + 10).'H-10Z';
+				$start[] = 'h10V'.($height + 10).'H-10Z';
 			}
 
 			// animate
-			$this->graph->css('.l', [
-				'stroke-dashoffset' => 5000,
-				'stroke-dasharray' => 5000,
-				'animation' => 'dash 3s forwards'
-			]);
-			$this->graph->css('to', [
-				'stroke-dashoffset' => 0
-			], 'keyframes dash');
+			$this->config['animation'] = null;
+			if ($this->config['animation']) {
+				$animation = graph::tag('animate', [
+					'attributeName' => 'd',
+					'dur' => $this->config['animation'].'s',
+					'values' => \implode('', $start).';'.\implode('', $low),
+					'fill' => 'freeze',
+					'calcMode' => 'spline',
+					'keySplines' => '0 0.25 0.25 1',
+					'begin' => $this->config['index'] ? ($this->config['index'] * $this->config['animation']).'s' : null
+				]);
+			}
 
 			// render path
 			$attr = [
 				'class' => 'l',
-				'd' => \implode('', $low),
+				'd' => $this->config['animation'] ? null : \implode('', $low),
 				'stroke' => $this->color,
 				'stroke-width' => $this->width,
 				'stroke-dasharray' => $this->dash,
@@ -60,7 +68,7 @@ class line extends dataset {
 				'fill-opacity' => $opacity,
 				'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null
 			];
-			return graph::tag('path', $attr);
+			return graph::tag('path', $attr, $animation ?? null);
 		}
 		return null;
 	}

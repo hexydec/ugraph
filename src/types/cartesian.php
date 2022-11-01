@@ -300,7 +300,7 @@ class cartesian extends graph {
 		return null;
 	}
 
-	public function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : string {
+	protected function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : string {
 		$svg = '';
 		$width = 100;
 		$height = 100;
