@@ -9,7 +9,6 @@ class tooltip {
 		'font' => null,
 		'size' => null,
 		'font-width' => null,
-		'decorator' => null,
 		'background' => '#FFF',
 		'width' => 2,
 		'radius' => 3,
@@ -59,7 +58,7 @@ class tooltip {
 			]);
 
 			// render set name and value
-			$value = $this->graph->decorate($item->data[$i] ?? null, $config['decorator']);
+			$value = $this->graph->decorate($item->data[$i] ?? null, $item->decorator);
 			$text = $item->title.': '.(\is_array($value) ? $value[0].' - '.$value[1] : $value);
 			$svg[] = $this->graph->tag('text', [
 				'x' => $left + $size + $config['spacing'],

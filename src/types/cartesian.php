@@ -18,7 +18,7 @@ class cartesian extends graph {
 		return parent::getDatasets($config, $data);
 	}
 
-	protected function drawAxisTitle($title, string $pos, float &$width = 0) : ?string {
+	protected function drawAxisTitle(string|array $title, string $pos, float &$width = 0) : ?string {
 
 		// merge default config
 		$title = \array_merge([
@@ -91,8 +91,7 @@ class cartesian extends graph {
 				$text[] = $this->tag('text', $attr, $content);
 			}
 		}
-		$rotate = $x && $max > 3;
-		$angle = 30;
+		$rotate = $axis->labels['angle'] ?? ($x && $max > 3 ? 30 : null);
 
 		// add extra padding for the overflow of the top and bottom labels
 		$extra[$x ? 'left' : 'top'] = $size * ($x ? $max * $width : 1) / 2;
@@ -102,8 +101,8 @@ class cartesian extends graph {
 		if (!$x) {
 			$padding[$axis->position] += $size * $max * $width;
 		} elseif ($rotate) {
-			$padding[$axis->position] += $size * $max * $width * ((1 / 90) * (90 - $angle));
-			$extra['left'] *= 2 * (1 / 90) * (90 - $angle);
+			$padding[$axis->position] += $size * $max * $width * ((1 / 90) * (90 - $rotate));
+			$extra['left'] *= 2 * (1 / 90) * (90 - $rotate);
 			$extra['left'] += $size * $width;
 			$extra['right'] = 0;
 		} else {
@@ -113,7 +112,7 @@ class cartesian extends graph {
 		// render text
 		$svg = $this->tag('g', [
 			'class' => 'l'.($x ? 'x' : 'y'),
-			'text-anchor' => $x ? ($rotate ? 'end' : 'middle') : ($axis->position == 'right' ? 'start' : 'end'),
+			'text-anchor' => $x ? ($rotate ? 'end' : 'middle') : ($axis->position === 'right' ? 'start' : 'end'),
 			'dominant-baseline' => $rotate ? null : 'middle',
 			'font-size' => $axis->labels['size'],
 			'color' => $axis->labels['color']
@@ -122,7 +121,7 @@ class cartesian extends graph {
 		// rotate when not enough room
 		if ($rotate) {
 			$this->css('.lx text', [
-				'transform' => 'rotate(-'.$angle.'deg)'
+				'transform' => 'rotate(-'.$rotate.'deg)'
 			]);
 		}
 
@@ -325,7 +324,7 @@ class cartesian extends graph {
 				$svg .= $this->drawAxisLabels($labels, $padding, $extra);
 			}
 
-			// // render title
+			// render title
 			if (\is_string($labels->title) || ($labels->title['display'] ?? false)) {
 				$svg .= $this->drawAxisTitle($labels->title, $labels->position, $padding[$labels->position]);
 			}
@@ -370,8 +369,9 @@ class cartesian extends graph {
 		}
 		$svg .= $this->tag('svg', [
 			'width' => '100%',
-			'height' => '100%',
-			'viewBox' => '0 0 '.\round($width, $this->config['precision']).' '.\round($height, $this->config['precision']),
+			'height' => '105%', // allow extra so that the line of the graph doesn't get cut off by the bounding box
+			'y' => "-5%",
+			'viewBox' => '0 -5 '.\round($width, $this->config['precision']).' '.\round($height +5, $this->config['precision']),
 			'preserveAspectRatio' => 'none'
 		], \implode('', $graphs));
 

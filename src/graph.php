@@ -13,7 +13,7 @@ class graph {
 			'size' => 16,
 			'font-width' => 0.50
 		],
-		'colors' => ['#1f396f', '#d62330', '#00713d', '#fb5d36', '#6b4598', '#f9bc5b', '#00b9ea'], // default colour pool, pick from here when no colours are explicitly set
+		'colors' => ['#1f396f', '#00713d', '#d62330', '#fb5d36', '#6b4598', '#f9bc5b', '#00b9ea'], // default colour pool, pick from here when no colours are explicitly set
 		'attr' => [
 			'overflow' => 'visible',
 			'height' => 400,
@@ -262,7 +262,7 @@ class graph {
 		return $css;
 	}
 
-	public function decorate($value, string $decorator = null) {
+	public function decorate(int|float|array $value, \Closure $decorator = null) {
 		return $decorator ? $decorator($value) : $value;
 	}
 }

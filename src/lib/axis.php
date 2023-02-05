@@ -28,7 +28,7 @@ class axis {
 			'color' => null,
 			'steps' => null,
 			'display' => true,
-			'angle' => 0 // what angle the labels display at on a radar
+			'angle' => null // what angle the labels display at
 		],
 		'ticks' => [
 			'width' => 5,

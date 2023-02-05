@@ -27,12 +27,24 @@ class dataset {
 			'width' => 5, //  controls hit area
 			'color' => 'transparent'
 		],
-		'animation' => 0.5
+		'animation' => 0.5,
+		'decorator' => null
 	];
 	protected array $points = [];
 
 	public function __construct(graph $graph, array $config, array $data = null, ?\Closure $calculate = null) {
 		$this->graph = $graph;
+
+		// decorator
+		$this->config['decorator'] = function (string|int|float $value) : string {
+			if (!\is_numeric($value)) {
+				return $value;
+			} else {
+				return \number_format($value, ($dec = \strpos(\strrev(\strval($value)), '.')) !== false ? $dec : 0);
+			}
+		};
+
+		// 
 		$this->config = \array_replace_recursive($this->config, $config);
 
 		// bind data
