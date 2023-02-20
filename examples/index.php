@@ -1,7 +1,7 @@
 <?php
 namespace hexydec\ugraph;
 
-require(dirname(__DIR__).'/src/autoload.php');
+require \dirname(__DIR__).'/src/autoload.php';
 
 $graphs = [];
 $dir = __DIR__.'/';

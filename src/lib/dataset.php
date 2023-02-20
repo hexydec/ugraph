@@ -36,12 +36,19 @@ class dataset {
 		$this->graph = $graph;
 
 		// decorator
-		$this->config['decorator'] = function (string|int|float $value) : string {
-			if (!\is_numeric($value)) {
-				return $value;
-			} else {
-				return \number_format($value, ($dec = \strpos(\strrev(\strval($value)), '.')) !== false ? $dec : 0);
+		$this->config['decorator'] = function (array|int|float $value) : string|int|float|array {
+			$isarr = \is_array($value);
+			foreach ($isarr ? $value : [$value] AS $key => $item) {
+				if (\is_numeric($item)) {
+					$item = \number_format($item, ($dec = \strpos(\strrev(\strval($item)), '.')) !== false ? $dec : 0);
+				}
+				if ($isarr) {
+					$value[$key] = $item;
+				} else {
+					return $item;
+				}
 			}
+			return $value;
 		};
 
 		// 
