@@ -80,7 +80,7 @@ class line extends dataset {
 			// make point objects
 			foreach ($this->config['data'] AS $i => $item) {
 				$value = $labels->type === 'linear' && isset($labels->data[$i]) ? $labels->data[$i] - $labels->min : $i;
-				if (is_array($item)) {
+				if (\is_array($item)) {
 					$points = [];
 					foreach ($item AS $val) {
 						$pos = $this->getPosition($labels, $value, \floatval($val), $width, $height);

@@ -182,7 +182,7 @@ class graph {
 		   $${'ugraph-key'} = ${'ugraph-value'}; // manual extract to allow for vars with dashes
 	   }
 	   \ob_start();
-	   require(${'ugraph-template'});
+	   require ${'ugraph-template'};
 	   $html = \ob_get_contents();
 	   \ob_end_clean();
 	   return $html;
