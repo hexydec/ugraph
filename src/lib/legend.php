@@ -33,7 +33,9 @@ class legend {
 					'height' => $size - $item->width,
 					'stroke' => $item->color,
 					'stroke-width' => $item->width,
-					'stroke-dasharray' => \is_null($item->dash) ? null : \implode(' ', \array_map(function ($item) {return $item / 2;}, \is_array($item->dash) ? $item->dash : [$item->dash])),
+					'stroke-dasharray' => \is_null($item->dash) ? null : \implode(' ', \array_map(function ($item) : float {
+						return $item / 2;
+					}, \is_array($item->dash) ? $item->dash : [$item->dash])),
 					'fill' => colour::getFill($item->background, $opacity, $this->graph->defs),
 					'fill-opacity' => $opacity,
 				]);

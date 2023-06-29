@@ -11,7 +11,7 @@ class colour {
 			return 'none';
 
 		// string colour name
-		} elseif (is_string($config)) {
+		} elseif (\is_string($config)) {
 		 	return $config;
 
 		// single level, colour and opacity
@@ -22,10 +22,10 @@ class colour {
 			return $config['color'];
 
 		// array of gradient colours
-		} elseif (is_array($config)) {
+		} elseif (\is_array($config)) {
 			static $id = [];
 			static $i = 0;
-			$key = json_encode($config);
+			$key = \json_encode($config);
 			if (!isset($id[$key])) {
 
 				// render gradient points
