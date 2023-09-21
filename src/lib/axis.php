@@ -59,7 +59,7 @@ class axis {
 		foreach ($sets AS $item) {
 
 			// set the axis to the dataset
-			$item->axis = $this;
+			$item->axisobj = $this;
 
 			// get the min and max for the axis
 			if ($config['min'] === null) {
