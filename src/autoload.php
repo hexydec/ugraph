@@ -1,5 +1,6 @@
 <?php
-\spl_autoload_register(function (string $class) : bool {
+declare(strict_types = 1);
+\spl_autoload_register(function (string $class) : void {
 	$classes = [
 		'hexydec\\ugraph\\ugraph' => __DIR__.'/ugraph.php',
 		'hexydec\\ugraph\\graph' => __DIR__.'/graph.php',
@@ -14,7 +15,6 @@
 		'hexydec\\ugraph\\radar' => __DIR__.'/types/radar.php'
 	];
 	if (isset($classes[$class])) {
-		return require $classes[$class];
+		require $classes[$class];
 	}
-	return false;
 });

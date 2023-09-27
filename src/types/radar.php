@@ -351,14 +351,14 @@ class radar extends graph {
 		foreach ($sets AS &$set) {
 
 			// setup variables
-			$min = $set->axis->min;
-			$max = $set->axis->max;
+			$min = $set->axisobj->min;
+			$max = $set->axisobj->max;
 			$range = $max - $min; // range of the axis
 			$deg = 360 / \count($set->data); // how many degrees per data item
 			$step = $rad / $range; // divider to work out radius of each point
 
 			// pre-calculate point positions
-			$offset = $set->axis->reverse ? $max : $min;
+			$offset = $set->axisobj->reverse ? $max : $min;
 			$set->positions = [];
 			foreach ($set->data AS $i => $item) {
 				$radius = $step * ($item - $offset); // work out the radius position

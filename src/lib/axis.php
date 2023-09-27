@@ -109,7 +109,7 @@ class axis {
 
 		// set the axis to the dataset
 		foreach ($sets AS $item) {
-			$item->axis = $this;
+			$item->axisobj = $this;
 		}
 
 		$this->config = $config;

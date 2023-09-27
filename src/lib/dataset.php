@@ -31,6 +31,7 @@ class dataset {
 		'decorator' => null
 	];
 	protected array $points = [];
+	public ?axis $axisobj = null;
 
 	public function __construct(graph $graph, array $config, array $data = null, ?\Closure $calculate = null) {
 		$this->graph = $graph;
