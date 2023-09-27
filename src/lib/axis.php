@@ -58,16 +58,6 @@ class axis {
 		$min = $config['min'] ?? ($config['reverse'] ? $this->getMax($sets, $config['type']) : $this->getMin($sets, $config['type']));
 		$max = $config['max'] ?? ($config['reverse'] ? $this->getMin($sets, $config['type']) : $this->getMax($sets, $config['type']));
 
-		// set the axis min and max
-		if ($min === $max) {
-			if ($config['min'] === null) {
-				${$config['reverse'] ? 'max' : 'min'}--;
-			}
-			if ($config['max'] === null) {
-				${$config['reverse'] ? 'min' : 'max'}++;
-			}
-		}
-
 		// get steps
 		$steps = $config['steps'] ?? $this->getSteps($min, $max, $config['lines'] ?? 5);
 
@@ -96,6 +86,16 @@ class axis {
 			// $config['min'] = $config['min'] - \fmod($config['min'], $config['grid']['steps']);
 			// $mod = \fmod($config['max'], $config['grid']['steps']);
 			// $config['max'] = $config['max'] + ($mod ? $config['grid']['steps'] - $mod : 0);
+		}
+
+		// set the axis min and max
+		if ($min === $max) {
+			if ($config['min'] === null) {
+				${$config['reverse'] ? 'max' : 'min'}--;
+			}
+			if ($config['max'] === null) {
+				${$config['reverse'] ? 'min' : 'max'}++;
+			}
 		}
 		$config['min'] = $min;
 		$config['max'] = $max;
@@ -151,19 +151,24 @@ class axis {
 	protected function getSteps(float $min, float $max, int $divide = 10) : float {
 		$range = $max > $min ? $max - $min : $min - $max;
 		$steps = $range / $divide;
-		if ($steps < 1 && $range < 1) {
-			$dec = \mb_strlen((string) $steps) - \mb_strpos((string) $steps, '.') -1;
-			return \ceil($steps * \pow(10, $dec)) / \pow(10, $dec);
+		$test = $steps;
+		$prec = (int) \strpos(\strrev(\strval($steps)), ".") * -1;
+		$max = $test * 1.1; // allowed to be up to 10% bigger
+		do {
+			$steps = $test;
+			$test = $this->ceil($test, ++$prec);
+		} while ($test < $max);
+		return $steps;
+	}
+
+	protected function ceil(float $value, int $precision = 0) : float {
+		$multiplier = \pow(10, $precision);
+		if ($precision === 0) {
+			return \ceil($value);
+		} elseif ($precision > 0) {
+			return \ceil($value / $multiplier) * $multiplier;
 		} else {
-			$test = \ceil($steps);
-			$max = $test * 1.1; // allowed to be up to 10% bigger
-			$multiplier = 10;
-			do {
-				$steps = $test;
-				$test = \ceil($test / $multiplier) * $multiplier;
-				$multiplier *= 10;
-			} while ($test < $max);
-			return $steps;
+			return \ceil($value / $multiplier) * $multiplier;
 		}
 	}
 
