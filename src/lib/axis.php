@@ -55,62 +55,86 @@ class axis {
 		}
 
 		// work out min and max
-		$min = $max = null;
-		foreach ($sets AS $item) {
-
-			// set the axis to the dataset
-			$item->axis = $this;
-
-			// get the min and max for the axis
-			if ($config['min'] === null) {
-				$setmin = $config['type'] === 'labels' ? 0 : $item->min;
-				if ($min === null || $min > $setmin) {
-					$min = $setmin;
-				}
-			}
-			if ($config['max'] === null) {
-				$setmax = $config['type'] === 'labels' ? \count($item->data)-1 : $item->max;
-				if ($max === null || $max < $setmax) {
-					$max = $setmax;
-				}
-			}
-		}
+		$min = $config['min'] ?? ($config['reverse'] ? $this->getMax($sets, $config['type']) : $this->getMin($sets, $config['type']));
+		$max = $config['max'] ?? ($config['reverse'] ? $this->getMin($sets, $config['type']) : $this->getMax($sets, $config['type']));
 
 		// set the axis min and max
-		if ($min !== null) {
-			$config['min'] = (float) $min;
-		}
-		if ($max !== null) {
-			$config['max'] = (float) $max;
-		}
-
-		// sort out steps
-		foreach (['grid', 'ticks', 'labels'] AS $item) {
-			if (!$config[$item]['steps']) {
-
-				// map steps over lower values
-				if ($config['steps']) {
-					$config[$item]['steps'] = $config['steps'];
-
-				// same number of ticks as labels
-				} elseif ($config['type'] === 'labels') {
-					$config[$item]['steps'] = 1;
-
-				// calculate steps
-				} elseif (isset($config['min'], $config['max'])) {
-					$config[$item]['steps'] = $this->getSteps($config['min'], $config['max'], $config['lines']);
-				}
+		if ($min === $max) {
+			if ($config['min'] === null) {
+				${$config['reverse'] ? 'max' : 'min'}--;
+			}
+			if ($config['max'] === null) {
+				${$config['reverse'] ? 'min' : 'max'}++;
 			}
 		}
+
+		// get steps
+		$steps = $config['steps'] ?? $this->getSteps($min, $max, $config['lines'] ?? 5);
 
 		// reset min and max to nearest step
 		if (\in_array($config['position'], ['left', 'right'])) {
-			$config['min'] = $config['min'] - \fmod($config['min'], $config['grid']['steps']);
-			$mod = \fmod($config['max'], $config['grid']['steps']);
-			$config['max'] = $config['max'] + ($mod ? $config['grid']['steps'] - $mod : 0);
+
+			// move min to nearest nice number
+			if ($config[$config['reverse'] ? 'max' : 'min'] === null) {
+				$gap = \fmod($config['reverse'] ? $max : $min, $steps);
+				if ($config['reverse']) {
+					$max += $gap;
+				} else {
+					$min -= $gap;
+				}
+			}
+
+			// move max to top step
+			if ($config[$config['reverse'] ? 'min' : 'max'] === null) {
+				$value = $steps * $config['lines'];
+				if ($config['reverse']) {
+					$min = $max + $value;
+				} else {
+					$max = $value - $min;
+				}
+			}
+			// $config['min'] = $config['min'] - \fmod($config['min'], $config['grid']['steps']);
+			// $mod = \fmod($config['max'], $config['grid']['steps']);
+			// $config['max'] = $config['max'] + ($mod ? $config['grid']['steps'] - $mod : 0);
+		}
+		$config['min'] = $min;
+		$config['max'] = $max;
+
+		// sort out steps
+		foreach (['grid', 'ticks', 'labels'] AS $item) {
+			if ($config[$item]['steps'] === null) {
+				$config[$item]['steps'] = $steps;
+			}
+		}
+
+		// set the axis to the dataset
+		foreach ($sets AS $item) {
+			$item->axis = $this;
 		}
 
 		$this->config = $config;
+	}
+
+	protected function getMin(?array $sets, string $type) : float|int|null {
+		$min = null;
+		foreach ($sets AS $item) {
+			$setmin = $type === 'labels' ? 0 : $item->min;
+			if ($min === null || $min > $setmin) {
+				$min = $setmin;
+			}
+		}
+		return $min;
+	}
+
+	protected function getMax(?array $sets, string $type) : float|int|null {
+		$max = null;
+		foreach ($sets AS $item) {
+			$setmax = $type === 'labels' ? \count($item->data)-1 : $item->max;
+			if ($max === null || $max < $setmax) {
+				$max = $setmax;
+			}
+		}
+		return $max;
 	}
 
 	protected function getType(?array $data) {
@@ -126,17 +150,20 @@ class axis {
 
 	protected function getSteps(float $min, float $max, int $divide = 10) : float {
 		$range = $max > $min ? $max - $min : $min - $max;
-		$steps = $range / ($divide - 1);
-		if ($steps < 1) {
+		$steps = $range / $divide;
+		if ($steps < 1 && $range < 1) {
 			$dec = \mb_strlen((string) $steps) - \mb_strpos((string) $steps, '.') -1;
 			return \ceil($steps * \pow(10, $dec)) / \pow(10, $dec);
-		} elseif ($steps <= 5) {
-			return \ceil($steps);
-		} elseif ($steps <= 10) {
-			return 10;
 		} else {
-			$div = \intval(\strval($range)[0]) < 5 ? 5 : 10;
-			return \ceil($steps / $div) * $div;
+			$test = \ceil($steps);
+			$max = $test * 1.1; // allowed to be up to 10% bigger
+			$multiplier = 10;
+			do {
+				$steps = $test;
+				$test = \ceil($test / $multiplier) * $multiplier;
+				$multiplier *= 10;
+			} while ($test < $max);
+			return $steps;
 		}
 	}
 

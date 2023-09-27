@@ -197,7 +197,6 @@ class cartesian extends graph {
 		$step = (100 / ($axis->max - $axis->min)) * $axis->grid['steps'];
 
 		// work out end offset
-		$end = \in_array($axis->position, ['right', 'bottom']);
 		for ($i = 0; $i <= 100; $i += $step) {
 			$grid[] = $this->tag('line', [
 				($x ? 'y' : 'x').'1' => 0,
