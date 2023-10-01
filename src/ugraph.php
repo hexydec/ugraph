@@ -7,9 +7,10 @@ class ugraph {
 	protected $obj;
 
 	public function __construct(array $config) {
+		$type = \in_array($config['type'], ['line', 'bar']) ? 'cartesian' : $config['type'];
 
 		// create chart object
-		$type = __NAMESPACE__.'\\'.$config['type'];
+		$type = __NAMESPACE__.'\\'.$type;
 		$this->obj = new $type($config);
 	}
 

@@ -12,6 +12,7 @@ declare(strict_types = 1);
 		'hexydec\\ugraph\\tooltip' => __DIR__.'/lib/tooltip.php',
 		'hexydec\\ugraph\\cartesian' => __DIR__.'/types/cartesian.php',
 		'hexydec\\ugraph\\line' => __DIR__.'/types/line.php',
+		'hexydec\\ugraph\\bar' => __DIR__.'/types/bar.php',
 		'hexydec\\ugraph\\radar' => __DIR__.'/types/radar.php'
 	];
 	if (isset($classes[$class])) {

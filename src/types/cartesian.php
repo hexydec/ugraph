@@ -9,9 +9,11 @@ class cartesian extends graph {
 	}
 
 	protected function getDatasets(array $config, array $data = null) : array {
+
+		// copy the outer type to the datasets
 		foreach ($config AS &$item) {
 			if (!isset($item['type'])) {
-				$item['type'] = 'line';
+				$item['type'] = $this->config['type'] === 'cartesian' ? 'line' : $this->config['type'];
 			}
 		}
 		unset($item);
@@ -58,7 +60,7 @@ class cartesian extends graph {
 		return null;
 	}
 
-	protected function drawAxisLabels(axis $axis, array &$padding, array &$extra = []) : string {
+	protected function drawAxisLabels(axis $axis, array &$padding, array &$extra = [], float $spacing = 0) : string {
 		$size = $axis->labels['size'] ?? $this->config['config']['size'];
 		$width = $axis->labels['font-width'] ?? $this->config['config']['font-width'];
 
@@ -66,19 +68,19 @@ class cartesian extends graph {
 		$text = [];
 		$x = \in_array($axis->position, ['top', 'bottom']);
 		$end = \in_array($axis->position, ['right', 'bottom']);
-		$percent = 100 / ($axis->max - $axis->min);
+		$percent = (100 - $spacing * 2) / ($axis->max - $axis->min);
 		$max = 0;
 
 		// generate labels
-		for ($i = $axis->min; $i <= $axis->max; $i += $axis->labels['steps']) {
-			$pos = $percent * ($i - $axis->min);
+		for ($i = $axis->min; \round($i) <= $axis->max; $i += $axis->labels['steps']) {
+			$pos = $percent * ($i - $axis->min) + $spacing;
 			$attr = [
 				$x ? 'y' : 'x' => \round(($padding[$axis->position] + ($x ? $size / 2 : 0)) * ($end ? 1 : -1), $this->config['precision']),
 				$x ? 'x' : 'y' => \round($x ? $pos : 100 - $pos, $this->config['precision']).'%'
 			];
 
 			// render text
-			$data = $axis->type == 'labels' ? ($axis->data[$i] ?? $i) : $i;
+			$data = $axis->type == 'labels' ? ($axis->data[\intval($i)] ?? $i) : $i;
 			$content = $axis->labels['decorator'] ? \call_user_func($axis->labels['decorator'], $data) : $data;
 			$len = \mb_strlen((string) $content);
 			if ($len > $max) {
@@ -144,11 +146,12 @@ class cartesian extends graph {
 		return $svg;
 	}
 
-	protected function drawAxisTicks(axis $axis, float &$padding = null) : string {
+	protected function drawAxisTicks(axis $axis, float &$padding = null, float $spacing = 0) : string {
 		$lines = [''];
 		$x = \in_array($axis->position, ['top', 'bottom']);
 		$end = \in_array($axis->position, ['right', 'bottom']);
 		$step = (100 / ($axis->max - $axis->min)) * $axis->ticks['steps'];
+		$prec = $this->config['precision'];
 		$responsive = !empty($this->config['responsive'][$x ? 'max-width' : 'max-height']);
 
 		// add responsive CSS
@@ -163,9 +166,9 @@ class cartesian extends graph {
 
 		// calculate tick points
 		$n = 0;
-		for ($i = 0; $i <= 100; $i += $step) {
+		for ($i = 0; \round($i) <= 100; $i += $step) {
 			$index = !$responsive || $n++ % 2 == 0 ? 0 : 1;
-			$lines[$index] .= 'M'.($x ? \round($i, $this->config['precision']).' 0' : '0 '.\round($i, $this->config['precision']));
+			$lines[$index] .= 'M'.($x ? \round($i, $prec).' 0' : '0 '.\round($i, $prec));
 			$lines[$index] .= ($x ? 'v' : 'h').$axis->ticks['width'];
 		}
 		$padding += $axis->ticks['padding'] + $axis->ticks['width'];
@@ -184,31 +187,36 @@ class cartesian extends graph {
 			$x ? 'y' : 'x' => $end ? '100%' : '-'.$ticks['width'],
 			'width' => $x ? '100%' : $ticks['width'],
 			'height' => $x ? $ticks['width'] : '100%',
-			'viewBox' => '0 0 '.($x ? '100' : $ticks['width']).' '.($x ? $ticks['width'] : '100'),
+			'viewBox' => (0 - $spacing).' 0 '.(($x ? 100 : $ticks['width']) + ($spacing * 2)).' '.($x ? $ticks['width'] : '100'),
 			'preserveAspectRatio' => 'none',
 			'stroke' => $ticks['color'],
 			'stroke-width' => $ticks['stroke'],
 		], $svg);
 	}
 
-	protected function drawAxisGrid(axis $axis) : string {
+	protected function drawAxisGrid(axis $axis, float $spacing = 0) : string {
 		$grid = [];
 		$x = \in_array($axis->position, ['top', 'bottom']);
 		$step = (100 / ($axis->max - $axis->min)) * $axis->grid['steps'];
+		$prec = $this->config['precision'];
+		$resp = $this->config['responsive'];
 
 		// work out end offset
-		for ($i = 0; $i <= 100; $i += $step) {
+		for ($i = 0; \round($i) <= 100; $i += $step) {
 			$grid[] = $this->tag('line', [
-				($x ? 'y' : 'x').'1' => 0,
-				($x ? 'y' : 'x').'2' => '100%',
-				($x ? 'x' : 'y').'1' => \round($i, $this->config['precision']).'%',
-				($x ? 'x' : 'y').'2' => \round($i, $this->config['precision']).'%'
+				($x ? 'y' : 'x').'1' => 0 - $spacing,
+				($x ? 'y' : 'x').'2' => 100 + $spacing,
+				($x ? 'x' : 'y').'1' => \round($i, $prec),
+				($x ? 'x' : 'y').'2' => \round($i, $prec),
+				'vector-effect' => $resp ? 'non-scaling-stroke' : null,
 			]);
 		}
 
+		// css
+
 		// add responsive CSS
-		if ($x && $this->config['responsive']) {
-			foreach ($this->config['responsive'] AS $i => $item) {
+		if ($x && $resp) {
+			foreach ($resp AS $i => $item) {
 				$this->css('.gx line:nth-child('.((2 * $i) + 2).'n'.($i ? '+'.$i : '').')', [
 					'display' => 'none'
 				], $item);
@@ -216,15 +224,32 @@ class cartesian extends graph {
 		}
 
 		// render grid
-		return $this->tag('g', [
+		return $this->tag('svg', [
 			'class' => 'g'.($x ? 'x' : 'y'),
 			'stroke' => $axis->grid['color'],
 			'stroke-width' => $axis->grid['stroke'],
-			'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null
+			'preserveAspectRatio' => 'none',
+			'viewBox' => (0 - $spacing).' 0 '.(100 + ($spacing * 2)).' 100'
 		], \implode('', $grid));
 	}
 
-	protected function drawPoints(axis $labels, array $axes, array $sets, &$padding = []) : ?string {
+	protected function drawGraphs(axis $labels, array $sets, float $spacing = 0) : string {
+		$graphs = [];
+
+		// render graph
+		foreach ($sets AS $item) {
+			$graphs[] = $item->drawGraph($labels, $this->defs);
+		}
+		return $this->tag('svg', [
+			'width' => '100%',
+			'height' => '105%', // allow extra so that the line of the graph doesn't get cut off by the bounding box
+			'y' => "-5%",
+			'viewBox' => ($spacing * -1).' -5 '.(100 + ($spacing * 2)).' 105',
+			'preserveAspectRatio' => 'none',
+		], \implode('', $graphs));
+	}
+
+	protected function drawPoints(axis $labels, array $sets, &$padding = []) : ?string {
 		$groups = [];
 		$points = [];
 
@@ -298,29 +323,41 @@ class cartesian extends graph {
 		return null;
 	}
 
+	protected function getSpacing(array $sets) : float {
+		$spacing = false;
+		$count = 0;
+		foreach ($sets AS $item) {
+			if ($item::SPACE) {
+				$spacing = true;
+				$count = \count($item->data);
+				break;
+			}
+		}
+		return $spacing ? 100 / $count / 2 : 0;
+	}
+
 	protected function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : string {
 		$svg = '';
-		$width = 100;
-		$height = 100;
-		$graphs = [];
 		$extra = [];
+
+		$spacing = $this->getSpacing($sets);
 
 		// render x-axis
 		if ($labels->display) {
 
 			// render gridlines
 			if ($labels->grid['display'] ?? false) {
-				$svg .= $this->drawAxisGrid($labels);
+				$svg .= $this->drawAxisGrid($labels, $spacing);
 			}
 
 			// render ticks
 			if ($labels->ticks['display'] ?? false) {
-				$svg .= $this->drawAxisTicks($labels, $padding[$labels->position]);
+				$svg .= $this->drawAxisTicks($labels, $padding[$labels->position], $spacing);
 			}
 
 			// render labels
 			if ($labels->labels['display'] ?? false) {
-				$svg .= $this->drawAxisLabels($labels, $padding, $extra);
+				$svg .= $this->drawAxisLabels($labels, $padding, $extra, $spacing);
 			}
 
 			// render title
@@ -340,7 +377,7 @@ class cartesian extends graph {
 
 				// render ticks
 				if ($item->ticks['display'] ?? false) {
-					$svg .= $this->drawAxisTicks($item, $padding[$item->position]);
+					$svg .= $this->drawAxisTicks($item, $padding[$item->position], $spacing);
 				}
 
 				// render labels
@@ -363,19 +400,10 @@ class cartesian extends graph {
 		}
 
 		// render graph
-		foreach ($sets AS $item) {
-			$graphs[] = $item->drawGraph($labels, $width, $height, $this->defs);
-		}
-		$svg .= $this->tag('svg', [
-			'width' => '100%',
-			'height' => '105%', // allow extra so that the line of the graph doesn't get cut off by the bounding box
-			'y' => "-5%",
-			'viewBox' => '0 -5 '.\round($width, $this->config['precision']).' '.\round($height +5, $this->config['precision']),
-			'preserveAspectRatio' => 'none'
-		], \implode('', $graphs));
+		$svg .= $this->drawGraphs($labels, $sets, $spacing);
 
 		// render points
-		$svg .= $this->drawPoints($labels, $axes, $sets, $padding);
+		$svg .= $this->drawPoints($labels, $sets, $padding);
 
 		$svg = $this->tag('svg', [
 			'width' => '100%',

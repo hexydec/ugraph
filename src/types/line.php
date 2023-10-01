@@ -4,10 +4,8 @@ namespace hexydec\ugraph;
 
 class line extends dataset {
 
-	protected array $defs = [];
-
-	public function drawGraph(axis $labels, int $width, int $height, array &$defs = []) : ?string {
-		if (($points = $this->getPoints($labels, $width, $height)) !== false) {
+	public function drawGraph(axis $labels, array &$defs = []) : ?string {
+		if (($points = $this->getPoints($labels)) !== false) {
 			$prec = $this->config['precision'];
 			$low = [];
 			$high = [];
@@ -39,8 +37,8 @@ class line extends dataset {
 			if ($high) {
 				$low = \array_merge($low, \array_reverse($high));
 			} elseif ($this->background) {
-				$low[] = 'h10V'.($height + 10).'H-10Z';
-				$start[] = 'h10V'.($height + 10).'H-10Z';
+				$low[] = 'h10V110H-10Z';
+				$start[] = 'h10V110H-10Z';
 			}
 
 			// animate
@@ -73,7 +71,7 @@ class line extends dataset {
 		return null;
 	}
 
-	public function getPoints(axis $labels, int $width = 100, int $height = 100) : array {
+	public function getPoints(axis $labels) : array {
 		if (!$this->points) {
 			$config = $this->config['points'];
 
@@ -83,12 +81,12 @@ class line extends dataset {
 				if (\is_array($item)) {
 					$points = [];
 					foreach ($item AS $val) {
-						$pos = $this->getPosition($labels, $value, \floatval($val), $width, $height);
+						$pos = $this->getPosition($labels, $value, \floatval($val));
 						$points[] = new point($config, $val, $pos['x'], $pos['y']);
 					}
 					$this->points[] = $points;
 				} else {
-					$pos = $this->getPosition($labels, $value, \floatval($item), $width, $height);
+					$pos = $this->getPosition($labels, $value, \floatval($item));
 					$this->points[] = new point($config, $item, $pos['x'], $pos['y']);
 				}
 			}
@@ -96,9 +94,9 @@ class line extends dataset {
 		return $this->points;
 	}
 
-	protected function getPosition(axis $labels, float $x, float $y, int $width, int $height) : array {
-		$xdiv = (1 / ($labels->max - $labels->min)) * $width;
-		$ydiv = (1 / ($this->axisobj->max - $this->axisobj->min)) * $height;
+	protected function getPosition(axis $labels, float $x, float $y) : array {
+		$xdiv = (1 / ($labels->max - $labels->min)) * 100;
+		$ydiv = (1 / ($this->axisobj->max - $this->axisobj->min)) * 100;
 		return [
 			'x' => $xdiv * $x,
 			'y' => ($this->axisobj->max - $y) * $ydiv

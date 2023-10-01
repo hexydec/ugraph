@@ -45,12 +45,13 @@ class graph {
 		}
 	}
 
-	protected function getDatasets(array $config, array $data = null) : array {
+	protected function getDatasets(array $sets, array $data = null) : array {
 		$len = \count($this->config['colors']);
-		$sets = [];
+		$objects = [];
 		$i = 0;
-		$total = \count($config);
-		foreach ($config AS $item) {
+		$total = \count($sets);
+		foreach ($sets AS $item) {
+			$obj = '\\hexydec\\ugraph\\'.($item['type'] ?? 'dataset');
 			$colour = $this->config['colors'][$i % $len];
 
 			// set precision
@@ -69,18 +70,27 @@ class graph {
 
 			// set default background
 			if (!\array_key_exists('background', $item)) {
-				$item['background'] = [
-					[
-						'color' => \is_string($item['color']) ? $item['color'] : $colour,
-						'opacity' => 0.3,
-						'offset' => '0%'
-					],
-					[
-						'color' => \is_string($item['color']) ? $item['color'] : $colour,
-						'opacity' => 0,
-						'offset' => '100%'
-					]
-				];
+				if ($obj::FILL) {
+					$item['background'] = $item['color'];
+					if (empty($item['width'])) {
+						$item['width'] = 0; // no border
+					}
+
+				// set background to a default fade
+				} else {
+					$item['background'] = [
+						[
+							'color' => $item['color'],
+							'opacity' => 0.3,
+							'offset' => '0%'
+						],
+						[
+							'color' => $item['color'],
+							'opacity' => 0,
+							'offset' => '100%'
+						]
+					];
+				}
 			}
 
 			// set dataset info
@@ -88,11 +98,10 @@ class graph {
 			$item['datasets'] = $total; // the total number of datasets
 
 			// create dataset
-			$obj = '\\hexydec\\ugraph\\'.($item['type'] ?? 'dataset');
-			$sets[] = new $obj($this, $item, $data);
+			$objects[] = new $obj($this, $item, $data);
 			$i++;
 		}
-		return $sets;
+		return $objects;
 	}
 
 	protected function getAxes(array $axes, array $sets) : array {
@@ -106,7 +115,7 @@ class graph {
 					$axissets[] = $set;
 				}
 			}
-			if ($axissets) {
+			if (!empty($axissets)) {
 				$obj[$key] = new axis($item, $axissets);
 			}
 		}

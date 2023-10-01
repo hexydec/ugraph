@@ -12,7 +12,7 @@ class dataset {
 		'max' => null,
 		'field' => null, // the key in the data which contains the data for this dataset
 		'rangefield' => null, // the key in the data that contains a second set of data which forms a data range
-		'color' => 'blue',
+		'color' => null,
 		'width' => 3,
 		'dash' => null,
 		'background' => null,
@@ -33,7 +33,17 @@ class dataset {
 	protected array $points = [];
 	public ?axis $axisobj = null;
 
-	public function __construct(graph $graph, array $config, array $data = null, ?\Closure $calculate = null) {
+	/**
+	 * @var bool Whether the chart needs spacing left and right of the tick
+	 */
+	const SPACE = false;
+
+	/**
+	 * @var bool Whether the chart representation is filled by default
+	 */
+	const FILL = false;
+
+	public function __construct(graph $graph, array $config, array $data = null) {
 		$this->graph = $graph;
 
 		// decorator
@@ -53,15 +63,15 @@ class dataset {
 		};
 
 		// 
-		$this->config = \array_replace_recursive($this->config, $config);
+		$this->config = $config = \array_replace_recursive($this->config, $config);
 
 		// bind data
 		if ($data) {
 
 			// range data
-			if (isset($this->config['field'], $this->config['rangefield'])) {
-				$low = $this->config['field'];
-				$high = $this->config['rangefield'];
+			if (isset($config['field'], $config['rangefield'])) {
+				$low = $config['field'];
+				$high = $config['rangefield'];
 				foreach ($data AS $key => $item) {
 					$this->config['data'][$key] = [$item[$low], $item[$high]];
 				}
@@ -70,8 +80,8 @@ class dataset {
 				$this->config['max'] = \max($all);
 
 			// column within the data
-			} elseif (isset($this->config['field'])) {
-				$this->config['data'] = \array_column($data, $this->config['field']);
+			} elseif (isset($config['field'])) {
+				$this->config['data'] = \array_column($data, $config['field']);
 				$this->config['min'] = \min($this->config['data']);
 				$this->config['max'] = \max($this->config['data']);
 
