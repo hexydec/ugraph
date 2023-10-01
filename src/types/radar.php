@@ -209,7 +209,17 @@ class radar extends graph {
 		$points = [];
 		$pos = [];
 		foreach ($sets AS $i => $set) {
-			$config = $set->points;
+			$config = \array_merge([
+				'radius' => 6,
+				'duration' => '.3s',
+				'display' => true,
+				'type' => 'circle',
+				'radius' => 6,
+				'background' => null,
+				'duration' => '.3s',
+				'width' => 5, //  controls hit area
+				'color' => 'transparent'
+			], $set->points);
 
 			// generate CSS
 			$this->css('.p'.$i, [
@@ -217,18 +227,6 @@ class radar extends graph {
 				'stroke-width' => $config['width'],
 				'fill' => colour::getFill($config['background'], $opacity),
 				'fill-opacity' => $opacity,
-			]);
-
-			// build hover css
-			$this->css('.p svg', [
-				'overflow' => 'visible'
-			]);
-			$this->css('.p circle', [
-				'opacity' => '0',
-				'transition' => 'all '.$config['duration']
-			]);
-			$this->css('.p g:hover circle', [
-				'opacity' => '1'
 			]);
 
 			// add extra padding to compensate for point overflow
@@ -242,7 +240,11 @@ class radar extends graph {
 			// generate circle
 			$circle = $this->tag('circle', [
 				'r' => $config['radius'],
-				'class' => 'p'.$i
+				'class' => 'p'.$i,
+				'stroke' => $config['color'],
+				'stroke-width' => $config['width'],
+				'fill' => colour::getFill($config['background'], $opacity),
+				'fill-opacity' => $opacity
 			]);
 
 			// render points
@@ -252,7 +254,8 @@ class radar extends graph {
 				}
 				$points[$key][$i] = $this->tag('svg', [
 					'x' => $item['x'].'%',
-					'y' => $item['y'].'%'
+					'y' => $item['y'].'%',
+					'overflow' => 'visible'
 				], $circle);
 
 				// set min y position
@@ -280,7 +283,16 @@ class radar extends graph {
 			$groups[] = $this->tag('g', [], \implode('', $item));
 		}
 
-		// render SVG
+		// turn on an off on hover
+		$this->css('.p g', [
+			'opacity' => 0,
+			'transition' => 'all '.$this->config['tooltips']['duration']
+		]);
+		$this->css('.p g:hover', [
+			'opacity' => 1
+		]);
+
+		// redner outer SVG
 		return $this->tag('g', [
 			'class' => 'p',
 		], \implode('', $groups));

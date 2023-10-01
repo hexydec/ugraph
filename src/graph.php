@@ -31,7 +31,8 @@ class graph {
 		'axes' => null,
 		'datasets' => null,
 		'tooltips' => [
-			'display' => true
+			'display' => true,
+			'duration' => '.3s'
 		]
 	];
 	public array $defs = [];

@@ -18,15 +18,7 @@ class dataset {
 		'background' => null,
 		'precision' => 2, // to how many decimal places should the SVG positions be calculated to, makes the SVG smaller
 		'data' => [],
-		'points' => [
-			'display' => true,
-			'type' => 'circle',
-			'radius' => 6,
-			'background' => null,
-			'duration' => '.3s',
-			'width' => 5, //  controls hit area
-			'color' => 'transparent'
-		],
+		'points' => [],
 		'animation' => 0.5,
 		'decorator' => null
 	];
@@ -61,8 +53,8 @@ class dataset {
 			}
 			return $value;
 		};
-
-		// 
+		
+		// merge config
 		$this->config = $config = \array_replace_recursive($this->config, $config);
 
 		// bind data

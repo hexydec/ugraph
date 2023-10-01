@@ -71,7 +71,7 @@ class line extends dataset {
 	}
 
 	public function getPoints(axis $labels) : array {
-		if (!$this->points) {
+		if (empty($this->points)) {
 			$config = $this->config['points'];
 
 			// make point objects

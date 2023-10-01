@@ -95,7 +95,6 @@ class tooltip {
 		// add styles
 		$this->graph->css('.u', [
 			'visibility' => 'hidden',
-			'opacity' => 0,
 			'transition' => $config['duration'] ? 'all '.$config['duration'] : null,
 			'overflow' => 'visible',
 			'dominant-baseline' => 'middle',
@@ -103,8 +102,7 @@ class tooltip {
 			'font-size' => $config['size'].($config['size'] == \intval($config['size']) ? 'px' : ''),
 		]);
 		$this->graph->css('.p g:hover .u', [
-			'visibility' => 'visible',
-			'opacity' => 1
+			'visibility' => 'visible'
 		]);
 
 		// compile SVG

@@ -18,20 +18,14 @@ class bar extends line {
 		if (($points = $this->getPoints($labels)) !== false) {
 			$prec = $this->config['precision'];
 			$bars = [];
-			$count = \count($points);
-			$sets = \count($this->axisobj->sets);
-			$start = $this->axisobj->width / $count / 2;
-			$width = $this->axisobj->width / $sets / $count;
-			$offset = (\array_search($this, $this->axisobj->sets, true) * $width) - $start;
 
 			// render data points
 			foreach ($points AS $item) {
-				$isarr = \is_array($item);
-				$left = \round($item->x + $offset, $prec);
-				$right = \round($item->x + $width + $offset, $prec);
-				$top = \round($isarr ? $item[0]->y : $item->y, $prec);
-				$bottom = \round($isarr ? $item[1]->y : 105, $prec);
-				$bars[] = 'M'.$left.','.$bottom.' L'.$left.','.$top.' L'.$right.','.$top.' L'.$right.','.$bottom.($isarr ? 'Z' : '');
+				$left = \round($item->x + $item->offset, $prec);
+				$right = \round($item->x + $item->offset + $item->width, $prec);
+				$top = \round($item->y, $prec);
+				$bottom = \round($item->y + $item->height, $prec);
+				$bars[] = 'M'.$left.','.$bottom.' L'.$left.','.$top.' L'.$right.','.$top.' L'.$right.','.$bottom.($bottom !== 100 ? 'Z' : '');
 			}
 
 			// render path
@@ -43,10 +37,20 @@ class bar extends line {
 				'stroke-dasharray' => $this->width ? $this->dash : null,
 				'fill' => colour::getFill($this->background, $opacity, $defs),
 				'fill-opacity' => $opacity,
-				'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null
+				'vector-effect' => $this->config['responsive'] && $this->width ? 'non-scaling-stroke' : null
 			];
 			return graph::tag('path', $attr, $animation ?? null);
 		}
 		return null;
+	}
+
+	public function getPoints(axis $labels) : array {
+		if (empty($this->points)) {
+			foreach ($this->config['data'] AS $i => $item) {
+				$value = $labels->type === 'linear' && isset($labels->data[$i]) ? $labels->data[$i] - $labels->min : $i;
+				$this->points[] = new barpoint($this, $labels, $this->axisobj, $labels->data[$i], $value, $item[0] ?? $item, $item[1] ?? null);
+			}
+		}
+		return $this->points;
 	}
 }

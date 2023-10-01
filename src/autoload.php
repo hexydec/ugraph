@@ -6,6 +6,7 @@ declare(strict_types = 1);
 		'hexydec\\ugraph\\graph' => __DIR__.'/graph.php',
 		'hexydec\\ugraph\\dataset' => __DIR__.'/lib/dataset.php',
 		'hexydec\\ugraph\\axis' => __DIR__.'/lib/axis.php',
+		'hexydec\\ugraph\\barpoint' => __DIR__.'/lib/barpoint.php',
 		'hexydec\\ugraph\\point' => __DIR__.'/lib/point.php',
 		'hexydec\\ugraph\\colour' => __DIR__.'/lib/colour.php',
 		'hexydec\\ugraph\\legend' => __DIR__.'/lib/legend.php',

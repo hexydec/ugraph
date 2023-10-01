@@ -249,40 +249,28 @@ class cartesian extends graph {
 		], \implode('', $graphs));
 	}
 
-	protected function drawPoints(axis $labels, array $sets, &$padding = []) : ?string {
+	protected function drawPoints(axis $labels, array $sets, &$padding = [], float $spacing = 0) : ?string {
 		$groups = [];
 		$points = [];
 
 		// precalculate
 		foreach ($sets AS $i => $item) {
-			$config = $item->points;
-			if ($config['display'] && ($points[$i] = $item->getPoints($labels)) !== false) {
-
-				// base CSS
-				$this->css('.p'.$i, [
-					'stroke' => $config['color'],
-					'stroke-width' => $config['width'],
-					'fill' => colour::getFill($config['background'], $opacity, $this->defs),
-					'fill-opacity' => $opacity,
-				]);
-
-				// get specific point CSS
-				$point = \is_array($points[$i][0]) ? $points[$i][0][0] : $points[$i][0];
-				foreach ($point->getCss('.p') AS $selector => $props) {
-					$this->css($selector, $props);
-				}
+			if (($items = $item->getPoints($labels)) !== false && ($items[0]->display ?? $items[0][0]->display)) {
+				$points[$i] = $items;
+				$config = \is_array($items[0]) ? $items[0][0] : $items[0];
 
 				// add some padding
 				if (empty($padding['left'])) {
-					$padding['left'] = $config['radius'] + $config['width'];
+					$padding['left'] = ($config->radius ?? 0) + $config->width;
 				}
 				if (empty($padding['right'])) {
-					$padding['right'] = $config['radius'] + $config['width'];
+					$padding['right'] = ($config->radius ?? 0) + $config->width;
 				}
 			}
 		}
 
 		if ($points) {
+			$prec = $this->config['precision'];
 			$tooltip = new tooltip($this, \array_merge($this->config['config'], $this->config['tooltips']));
 
 			// render points
@@ -290,9 +278,9 @@ class cartesian extends graph {
 			for ($i = 0; $i < $count; $i++) {
 				$group = [];
 				$min = 100; // highest point to place to the tooltips
-				foreach ($points AS $key => $item) {
+				foreach ($points AS $item) {
 					foreach (\is_array($item[$i]) ? $item[$i] : [$item[$i]] AS $value) {
-						$group[] = $value->draw('p'.$key);
+						$group[] = $value->draw(null, $this->defs);
 
 						// save min height
 						if ($value->y < $min) {
@@ -307,8 +295,8 @@ class cartesian extends graph {
 						$sets,
 						$labels,
 						$i,
-						\round($value->x, $this->config['precision']).'%',
-						\round($min, $this->config['precision']).'%'
+						\round($value->x, $prec).'%',
+						\round($min, $prec).'%'
 					);
 				}
 
@@ -316,8 +304,24 @@ class cartesian extends graph {
 					$groups[] = $this->tag('g', [], \implode('', $group));
 				}
 			}
-			return $this->tag('g', [
+
+			// turn on an off on hover
+			$this->css('.p g', [
+				'opacity' => 0,
+				'transition' => 'all '.$this->config['tooltips']['duration']
+			]);
+			$this->css('.p g:hover', [
+				'opacity' => 1
+			]);
+
+			// redner outer SVG
+			return $this->tag('svg', [
 				'class' => 'p',
+				'width' => (100 - ($spacing * 2)).'%',
+				'height' => '100%',
+				'x' => $spacing.'%',
+				'y' => '0',
+				'overflow' => 'visible'
 			], \implode('', $groups));
 		}
 		return null;
@@ -403,7 +407,7 @@ class cartesian extends graph {
 		$svg .= $this->drawGraphs($labels, $sets, $spacing);
 
 		// render points
-		$svg .= $this->drawPoints($labels, $sets, $padding);
+		$svg .= $this->drawPoints($labels, $sets, $padding, $spacing);
 
 		$svg = $this->tag('svg', [
 			'width' => '100%',
