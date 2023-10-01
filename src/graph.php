@@ -36,7 +36,6 @@ class graph {
 	];
 	public array $defs = [];
 	protected array $css = [];
-	protected $calculate; // callback to calculate point positions
 
 	public function __construct(array $config) {
 		$this->config = \array_replace_recursive($this->config, $config);
@@ -46,13 +45,14 @@ class graph {
 	}
 
 	protected function getDatasets(array $sets, array $data = null) : array {
-		$len = \count($this->config['colors']);
+		$colours = $this->config['colors'];
+		$len = \count($colours);
 		$objects = [];
 		$i = 0;
 		$total = \count($sets);
 		foreach ($sets AS $item) {
 			$obj = '\\hexydec\\ugraph\\'.($item['type'] ?? 'dataset');
-			$colour = $this->config['colors'][$i % $len];
+			$colour = $colours[$i % $len];
 
 			// set precision
 			$item['responsive'] = $this->config['responsive'];
@@ -161,12 +161,12 @@ class graph {
 
 		// compile definitions
 		if ($this->defs) {
-			$svg = $this->tag('defs', [], \implode('', $this->defs)).$svg;
+			$svg .= $this->tag('defs', [], \implode('', $this->defs)).$svg;
 		}
 
 		// render CSS
 		if ($this->css) {
-			$svg = $this->tag('style', [], $this->drawCss($this->config['attr']['id']), true).$svg;
+			$svg .= $this->tag('style', [], $this->drawCss($this->config['attr']['id']), true).$svg;
 		}
 
 		// render container

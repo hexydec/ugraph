@@ -37,12 +37,11 @@ class line extends dataset {
 			if ($high) {
 				$low = \array_merge($low, \array_reverse($high));
 			} elseif ($this->background) {
-				$low[] = 'h10V110H-10Z';
-				$start[] = 'h10V110H-10Z';
+				$low[] = 'h10V110H0';
+				$start[] = 'h10V110H0';
 			}
 
 			// animate
-			$this->config['animation'] = null;
 			if ($this->config['animation']) {
 				$animation = graph::tag('animate', [
 					'attributeName' => 'd',
