@@ -6,19 +6,17 @@ class radar extends graph {
 
 	const RADIANS = 0.0174532925;
 
-	// public function __construct(array $config) {
+	public function __construct(array $config) {
 
-	// 	// if ($this->config['responsive']) {
-	// 	// 	$this->config['responsive'] = 700;
-	// 	// }
-
-	// 	parent::__construct($config);
-
-	// 	// set the responsive width to the same as the height
-	// 	// if ($this->config['responsive']) {
-	// 	// 	$this->config['responsive'] = [(int) $this->config['attr']['height']];
-	// 	// }
-	// }
+		// set dataset type to radial
+		foreach ($config['datasets'] AS &$item) {
+			if (empty($item['type'])) {
+				$item['type'] = 'radial';
+			}
+		}
+		unset($item);
+		parent::__construct($config);
+	}
 
 	protected function drawAxisCircles(axis $axis) : string {
 		$circles = [];
@@ -35,13 +33,6 @@ class radar extends graph {
 				'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null
 			]);
 		}
-
-		// add responsive CSS
-		// if ($this->config['responsive']) {
-		// 	$this->css('.gx circle:nth-child(2n)', [
-		// 		'display' => 'none'
-		// 	], $this->config['responsive'][0]);
-		// }
 
 		// render grid
 		return $this->tag('g', [
@@ -128,10 +119,7 @@ class radar extends graph {
 		// setup variables
 		$rad = 50;
 		$pad = $axis->ticks['padding'] + ($axis->ticks['display'] ? $axis->ticks['width'] : 0);
-		$min = $axis->min;
-		$range = $axis->max - $min; // range of the axis
 		$deg = 360 / \count($axis->data); // how many degrees per data item
-		// $step = $rad / $range; // divider to work out radius of each point
 		$prec = $this->config['precision']; // roudning precision
 		$height = $this->config['attr']['height'];
 
@@ -186,123 +174,11 @@ class radar extends graph {
 		return \implode('', $text);
 	}
 
-	protected function drawGraph(dataset $set) : string {
-		$points = [];
-		$pos = $set->positions;
-		foreach ($pos AS $item) {
-			$points[] = ($points ? 'L' : 'M').$item['x'].' '.$item['y'];
-		}
-
-		// render path
-	 	return $this->tag('path', [
-			'd' => \implode('', $points).'Z',
-			'stroke' => $set->color,
-			'stroke-width' => $set->width,
-			'stroke-dasharray' => \is_array($set->dash) ? \implode(' ', $set->dash) : $set->dash,
-			'fill' => colour::getFill($set->background, $opacity),
-			'fill-opacity' => $opacity,
-			'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null
-		]);
-	}
-
-	protected function drawPoints(array $axis, array $sets, axis $labels, array &$padding = []) : string {
-		$points = [];
-		$pos = [];
-		foreach ($sets AS $i => $set) {
-			$config = \array_merge([
-				'radius' => 6,
-				'duration' => '.3s',
-				'display' => true,
-				'type' => 'circle',
-				'radius' => 6,
-				'background' => null,
-				'duration' => '.3s',
-				'width' => 5, //  controls hit area
-				'color' => 'transparent'
-			], $set->points);
-
-			// generate CSS
-			$this->css('.p'.$i, [
-				'stroke' => $config['color'],
-				'stroke-width' => $config['width'],
-				'fill' => colour::getFill($config['background'], $opacity),
-				'fill-opacity' => $opacity,
-			]);
-
-			// add extra padding to compensate for point overflow
-			if (empty($padding['left'])) {
-				$padding['left'] = $config['radius'] + $config['width'];
-			}
-			if (empty($padding['right'])) {
-				$padding['right'] = $config['radius'] + $config['width'];
-			}
-
-			// generate circle
-			$circle = $this->tag('circle', [
-				'r' => $config['radius'],
-				'class' => 'p'.$i,
-				'stroke' => $config['color'],
-				'stroke-width' => $config['width'],
-				'fill' => colour::getFill($config['background'], $opacity),
-				'fill-opacity' => $opacity
-			]);
-
-			// render points
-			foreach ($set->positions AS $key => $item) {
-				if (!isset($points[$key])) {
-					$points[$key] = [];
-				}
-				$points[$key][$i] = $this->tag('svg', [
-					'x' => $item['x'].'%',
-					'y' => $item['y'].'%',
-					'overflow' => 'visible'
-				], $circle);
-
-				// set min y position
-				if (!isset($pos[$key]['y']) || $item['y'] < $pos[$key]['y']) {
-					$pos[$key] = $item;
-				}
-			}
-		}
-
-		// build groups
-		$tooltip = new tooltip($this, \array_merge($this->config['config'], $this->config['tooltips']));
-		$groups = [];
-		foreach ($points AS $key => $item) {
-
-			// render tooltips
-			if ($this->config['tooltips']['display']) {
-				$item[] = $tooltip->draw(
-					$sets,
-					$labels,
-					$key,
-					$pos[$key]['x'].'%',
-					$pos[$key]['y'].'%'
-				);
-			}
-			$groups[] = $this->tag('g', [], \implode('', $item));
-		}
-
-		// turn on an off on hover
-		$this->css('.p g', [
-			'opacity' => 0,
-			'transition' => 'all '.$this->config['tooltips']['duration']
-		]);
-		$this->css('.p g:hover', [
-			'opacity' => 1
-		]);
-
-		// redner outer SVG
-		return $this->tag('g', [
-			'class' => 'p',
-		], \implode('', $groups));
-	}
-
 	public function drawAxisLabels(axis $axis, array &$padding, array &$extra = []) : string {
 		$rad = 50;
 		$text = [];
 		$angle = ($axis->labels['angle'] - 90) * self::RADIANS; // work out the angle, rotate backwards 90deg
-		$prec = $this->config['precision']; // roudning precision
+		$prec = $this->config['precision']; // rounding precision
 		$min = $axis->min;
 		$max = $axis->max;
 		$reverse = $axis->reverse;
@@ -317,21 +193,12 @@ class radar extends graph {
 				'class' => 'ly'
 			];
 			$data = $axis->data[$i] ?? $i;
-			$content = $axis->labels['decorator'] ? \call_user_func($axis->labels['decorator'], $data) : $data;
+			$content = $axis->labels['decorator'] !== null ? \call_user_func($axis->labels['decorator'], $data) : $data;
 			$text[] = $this->tag('text', $attr, $content);
 		}
 
-		// add responsive CSS
-		// if ($this->config['responsive']) {
-		// 	$this->css('.ly', [
-		// 		'display' => 'none'
-		// 	], $this->config['responsive']);
-		// 	var_dump($this->config['responsive']);
-		// }
-
 		// render text
 		return $this->tag('g', [
-			// 'class' => 'l',
 			'text-anchor' => 'middle',
 			'dominant-baseline' => 'middle',
 			'font-size' => $axis->labels['size'],
@@ -356,32 +223,6 @@ class radar extends graph {
 				$rows = $count;
 			}
 		}
-
-		// pre-calculate parameters
-		$prec = $this->config['precision']; // roudning precision
-		$rad = 50;
-		foreach ($sets AS &$set) {
-
-			// setup variables
-			$min = $set->axisobj->min;
-			$max = $set->axisobj->max;
-			$range = $max - $min; // range of the axis
-			$deg = 360 / \count($set->data); // how many degrees per data item
-			$step = $rad / $range; // divider to work out radius of each point
-
-			// pre-calculate point positions
-			$offset = $set->axisobj->reverse ? $max : $min;
-			$set->positions = [];
-			foreach ($set->data AS $i => $item) {
-				$radius = $step * ($item - $offset); // work out the radius position
-				$angle = ($i * $deg + 90) * self::RADIANS; // work out the angle, rotate backwards 90deg
-				$set->positions[$i] = [ // calc point position
-					'x' => \round($rad + $radius * \cos($angle), $prec),
-					'y' => \round($rad + $radius * \sin($angle), $prec)
-				];
-			}
-		}
-		unset($set);
 
 		// render x-axis
 		if ($labels->display) {
@@ -426,12 +267,12 @@ class radar extends graph {
 		}
 
 		// render graph, bottom up
-		foreach (\array_reverse($sets) AS $i => $item) {
-			$graphs[] = $this->drawGraph($item);
+		foreach (\array_reverse($sets) AS $item) {
+			$graphs[] = $item->drawGraph($labels, $this->defs);
 		}
 
 		// render points
-		$svg .= $this->drawPoints($axes, $sets, $labels, $padding);
+		$svg .= $this->drawPoints($labels, $sets, $padding);
 
 		// svg for scaled px positioned
 		$container = $this->tag('svg', [

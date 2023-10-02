@@ -43,7 +43,8 @@ class legend {
 				$svg .= graph::tag('text', [
 					'x' => $x,
 					'y' => 0,
-					'dominant-baseline' => 'hanging'
+					'dominant-baseline' => 'hanging',
+					'role' => 'graphics-category'
 				], $item->title);
 				$x += \mb_strlen($item->title) * $size * $width;
 				$x += 10;
@@ -58,7 +59,8 @@ class legend {
 				'width' => '100%',
 				'height' => $h,
 				'viewBox' => '0 0 '.$x.' '.$h,
-				'preserveAspectRatio' => 'xMidYMid meet'
+				'preserveAspectRatio' => 'xMidYMid meet',
+				'role' => 'graphics-legend'
 			], $svg);
 		}
 		return null;

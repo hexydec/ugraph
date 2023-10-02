@@ -23,7 +23,7 @@ class barpoint {
 	public float $height;
 	public float $offset;
 
-	public function __construct(dataset $dataset, axis $labels, axis $axis, float|string $value, float $x, float $y, float $y2 = null) {
+	public function __construct(dataset $dataset, axis $labels, axis $axis, float $x, float $y, float $y2 = null) {
 		$this->config = \array_merge($this->config, $dataset->points);
 		$this->dataset = $dataset;
 		$this->labels = $labels;
@@ -41,9 +41,6 @@ class barpoint {
 		$this->height = (($axis->max - ($y2 ?? 0)) * $ydiv) - $this->y;
 		$start = $this->axis->width / $count / 2;
 		$this->offset = (\array_search($dataset, $this->axis->sets, true) * $this->width) - $start;
-
-		// save value
-		$this->value = $value;
 	}
 
 	public function draw(string $class = null, array &$defs = []) : string {

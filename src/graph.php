@@ -18,6 +18,7 @@ class graph {
 			'overflow' => 'visible',
 			'height' => 400,
 			'width' => '100%',
+			'role' => 'graphics-datachart',
 			'id' => null // will be set automatically if not set here, to prevent CSS leakage
 		],
 		'legend' => [
@@ -53,7 +54,6 @@ class graph {
 		$total = \count($sets);
 		foreach ($sets AS $item) {
 			$obj = '\\hexydec\\ugraph\\'.($item['type'] ?? 'dataset');
-			$colour = $colours[$i % $len];
 
 			// set precision
 			$item['responsive'] = $this->config['responsive'];
@@ -61,37 +61,7 @@ class graph {
 
 			// set default colour
 			if (empty($item['color'])) {
-				$item['color'] = $colour;
-			}
-
-			// set default point color
-			if (empty($item['points']['background'])) {
-				$item['points']['background'] = $item['color'];
-			}
-
-			// set default background
-			if (!\array_key_exists('background', $item)) {
-				if ($obj::FILL) {
-					$item['background'] = $item['color'];
-					if (empty($item['width'])) {
-						$item['width'] = 0; // no border
-					}
-
-				// set background to a default fade
-				} else {
-					$item['background'] = [
-						[
-							'color' => $item['color'],
-							'opacity' => 0.3,
-							'offset' => '0%'
-						],
-						[
-							'color' => $item['color'],
-							'opacity' => 0,
-							'offset' => '100%'
-						]
-					];
-				}
+				$item['color'] = $colours[$i % $len];
 			}
 
 			// set dataset info
@@ -139,6 +109,88 @@ class graph {
 		return '';
 	}
 
+	protected function drawPoints(axis $labels, array $sets, &$padding = [], float $spacing = 0) : ?string {
+		$groups = [];
+		$points = [];
+
+		// precalculate
+		foreach ($sets AS $i => $item) {
+			if (($items = $item->getPoints($labels)) !== false && ($items[0]->display ?? $items[0][0]->display)) {
+				$points[$i] = $items;
+				$config = \is_array($items[0]) ? $items[0][0] : $items[0];
+
+				// add some padding
+				if (empty($padding['left'])) {
+					$padding['left'] = ($config->radius ?? 0) + $config->width;
+				}
+				if (empty($padding['right'])) {
+					$padding['right'] = ($config->radius ?? 0) + $config->width;
+				}
+			}
+		}
+
+		if ($points) {
+			$prec = $this->config['precision'];
+			$tooltip = new tooltip($this, \array_merge($this->config['config'], $this->config['tooltips']));
+
+			// render points
+			$count = \count($points[\key($points)]);
+			for ($i = 0; $i < $count; $i++) {
+				$group = [];
+				$min = 100; // highest point to place to the tooltips
+				foreach ($points AS $item) {
+					foreach (\is_array($item[$i]) ? $item[$i] : [$item[$i]] AS $value) {
+						$group[] = $value->draw(null, $this->defs);
+
+						// save min height
+						if ($value->y < $min) {
+							$min = $value->y;
+						}
+					}
+				}
+
+				// render tooltips
+				if ($this->config['tooltips']['display'] && $labels->data) {
+					$group[] = $tooltip->draw(
+						$sets,
+						$labels,
+						$i,
+						\round($value->x, $prec).'%',
+						\round($min, $prec).'%'
+					);
+				}
+
+				if ($group) {
+					$groups[] = $this->tag('g', [
+						'tabindex' => 0,
+						'role' => 'graphics-datagroup'
+					], \implode('', $group));
+				}
+			}
+
+			// turn on an off on hover
+			$this->css('.p g', [
+				'opacity' => 0,
+				'transition' => 'all '.$this->config['tooltips']['duration']
+			]);
+			$this->css('.p g:hover,.p g:focus', [
+				'opacity' => 1,
+				'outline' => 0
+			]);
+
+			// render outer SVG
+			return $this->tag('svg', [
+				'class' => 'p',
+				'width' => (100 - ($spacing * 2)).'%',
+				'height' => '100%',
+				'x' => $spacing.'%',
+				'y' => '0',
+				'overflow' => 'visible'
+			], \implode('', $groups));
+		}
+		return null;
+	}
+
 	public function draw(array $data) : string {
 		$padding = [
 			'top' => 0,
@@ -162,12 +214,12 @@ class graph {
 
 		// compile definitions
 		if ($this->defs) {
-			$svg .= $this->tag('defs', [], \implode('', $this->defs)).$svg;
+			$svg = $this->tag('defs', [], \implode('', $this->defs)).$svg;
 		}
 
 		// render CSS
 		if ($this->css) {
-			$svg .= $this->tag('style', [], $this->drawCss($this->config['attr']['id']), true).$svg;
+			$svg = $this->tag('style', [], $this->drawCss($this->config['attr']['id']), true).$svg;
 		}
 
 		// render container
@@ -241,7 +293,7 @@ class graph {
 
 				// prefix with ID
 				if (!\is_string($at)) {
-					$selector = '#'.$id.' '.$selector;
+					$selector = '#'.$id.' '.(\str_contains($selector, ',') ? \implode(',#'.$id.' ', \explode(',', $selector)) : $selector);
 				}
 
 				// copy into property groups

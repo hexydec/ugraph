@@ -101,7 +101,7 @@ class tooltip {
 			'font-family' => $config['font'],
 			'font-size' => $config['size'].($config['size'] == \intval($config['size']) ? 'px' : ''),
 		]);
-		$this->graph->css('.p g:hover .u', [
+		$this->graph->css('.p g:hover .u,.p g:focus .u', [
 			'visibility' => 'visible'
 		]);
 

@@ -14,6 +14,24 @@ class bar extends line {
 	 */
 	const FILL = true;
 
+	public function __construct(graph $graph, array $config, array $data = null) {
+
+		// set background
+		if (!\array_key_exists('background', $config)) {
+			$config['background'] = $config['color'];
+			if (empty($config['width'])) {
+				$config['width'] = 0; // no border
+			}
+		}
+		
+		// set default point color
+		if (empty($config['points']['background'])) {
+			$colour = \is_string($config['background']) ? $config['background'] : $config['color'];
+			$config['points']['background'] = colour::brightness($colour, colour::isDark($colour) ? 30 : -30);
+		}
+		parent::__construct($graph, $config, $data);
+	}
+
 	public function drawGraph(axis $labels, array &$defs = []) : ?string {
 		if (($points = $this->getPoints($labels)) !== false) {
 			$prec = $this->config['precision'];
@@ -47,8 +65,7 @@ class bar extends line {
 	public function getPoints(axis $labels) : array {
 		if (empty($this->points)) {
 			foreach ($this->config['data'] AS $i => $item) {
-				$value = $labels->type === 'linear' && isset($labels->data[$i]) ? $labels->data[$i] - $labels->min : $i;
-				$this->points[] = new barpoint($this, $labels, $this->axisobj, $labels->data[$i], $value, $item[0] ?? $item, $item[1] ?? null);
+				$this->points[] = new barpoint($this, $labels, $this->axisobj, $i, $item[0] ?? $item, $item[1] ?? null);
 			}
 		}
 		return $this->points;

@@ -11,6 +11,7 @@ declare(strict_types = 1);
 		'hexydec\\ugraph\\colour' => __DIR__.'/lib/colour.php',
 		'hexydec\\ugraph\\legend' => __DIR__.'/lib/legend.php',
 		'hexydec\\ugraph\\tooltip' => __DIR__.'/lib/tooltip.php',
+		'hexydec\\ugraph\\radial' => __DIR__.'/lib/radial.php',
 		'hexydec\\ugraph\\cartesian' => __DIR__.'/types/cartesian.php',
 		'hexydec\\ugraph\\line' => __DIR__.'/types/line.php',
 		'hexydec\\ugraph\\bar' => __DIR__.'/types/bar.php',

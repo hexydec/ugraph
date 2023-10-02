@@ -20,9 +20,8 @@ class point {
 	public float $x;
 	public float $y;
 
-	public function __construct(array $config, $value, float $x, float $y) {
+	public function __construct(array $config, float $x, float $y) {
 		$this->config = \array_merge($this->config, $config);
-		$this->value = $value;
 		$this->x = $x;
 		$this->y = $y;
 	}

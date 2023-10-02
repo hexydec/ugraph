@@ -4,7 +4,7 @@ namespace hexydec\ugraph;
 
 class colour {
 
-	public static function getFill($config, float &$opacity = null, array &$defs = []) : ?string {
+	public static function getFill(string|array|null $config, float &$opacity = null, array &$defs = []) : ?string {
 
 		// default fill
 		if (\is_null($config)) {
@@ -53,5 +53,30 @@ class colour {
 			return 'url(#'.$id[$key].')';
 		}
 		return null;
+	}
+
+	public static function brightness(string $hex, int $brightness) : string {
+		$hex = self::normalise($hex);
+		$values = \array_map('hexdec', \str_split(\ltrim($hex, '#'), 2));
+		foreach ($values AS &$item) {
+			$limit = $brightness < 0 ? $item : 255 - $item;
+			$diff = \intval(\ceil($limit * $brightness / 100));
+			$item = \str_pad(\dechex($item + $diff), 2, '0', STR_PAD_LEFT);
+		}
+		unset($item);
+		return '#'.\implode($values);
+	}
+
+	public static function isDark(string $hex) : bool {
+		$hex = self::normalise($hex);
+		$values = \array_map('hexdec', \str_split(\ltrim($hex, '#'), 2));
+		return \array_sum($values) < 255 * 3;
+	}
+
+	protected static function normalise(string $hex) : string {
+		if (\strlen($hex) === 4) {
+			return $hex[0].$hex[1].$hex[1].$hex[2].$hex[2].$hex[3].$hex[3];
+		}
+		return $hex;
 	}
 }

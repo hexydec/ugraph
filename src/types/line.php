@@ -4,6 +4,31 @@ namespace hexydec\ugraph;
 
 class line extends dataset {
 
+	public function __construct(graph $graph, array $config, array $data = null) {
+		
+		// set default point color
+		if (empty($config['points']['background'])) {
+			$config['points']['background'] = $config['color'];
+		}
+
+		// set background to a default fade
+		if (!\array_key_exists('background', $config)) {
+			$config['background'] = [
+				[
+					'color' => $config['color'],
+					'opacity' => 0.3,
+					'offset' => '0%'
+				],
+				[
+					'color' => $config['color'],
+					'opacity' => 0,
+					'offset' => '100%'
+				]
+			];
+		}
+		parent::__construct($graph, $config, $data);
+	}
+
 	public function drawGraph(axis $labels, array &$defs = []) : ?string {
 		if (($points = $this->getPoints($labels)) !== false) {
 			$prec = $this->config['precision'];
@@ -81,12 +106,12 @@ class line extends dataset {
 					$points = [];
 					foreach ($item AS $val) {
 						$pos = $this->getPosition($labels, $value, \floatval($val));
-						$points[] = new point($config, $val, $pos['x'], $pos['y']);
+						$points[] = new point($config, $pos['x'], $pos['y']);
 					}
 					$this->points[] = $points;
 				} else {
 					$pos = $this->getPosition($labels, $value, \floatval($item));
-					$this->points[] = new point($config, $item, $pos['x'], $pos['y']);
+					$this->points[] = new point($config, $pos['x'], $pos['y']);
 				}
 			}
 		}
