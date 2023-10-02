@@ -19,6 +19,9 @@ class graph {
 			'height' => 400,
 			'width' => '100%',
 			'role' => 'graphics-datachart',
+			'style' => [
+				'container-type' => 'inline-size'
+			],
 			'id' => null // will be set automatically if not set here, to prevent CSS leakage
 		],
 		'legend' => [
@@ -308,7 +311,7 @@ class graph {
 			if (\is_string($at)) {
 				$css .= '@'.$at.'{';
 			} elseif ($at) {
-				$css .= '@media(max-width:'.$at.'px){';
+				$css .= '@container(max-width:'.$at.'px){';
 			}
 
 			// compile CSS
