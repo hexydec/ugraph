@@ -1,0 +1,26 @@
+{
+    "name": "hexydec/ugraph",
+    "description": "A responsive SVG chart generator",
+    "type": "library",
+    "license": "MIT",
+	"homepage": "https://github.com/hexydec/agentzero",
+    "authors": [
+        {
+            "name": "Will Earp",
+            "email": "will@hexydec.com",
+			"homepage": "https://github.com/hexydec"
+        }
+    ],
+	"keywords": ["php", "charts", "graph", "line-chart", "bar-chart", "pie-chart"],
+    "minimum-stability": "beta",
+    "require": {
+        "php": ">=8.1"
+	},
+	"autoload": {
+		"classmap": ["src/"]
+	},
+    "require-dev": {
+        "phpunit/phpunit": "10.1.2",
+        "phpstan/phpstan": "^1.10"
+    }
+}

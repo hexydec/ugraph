@@ -43,7 +43,31 @@ exit($svg);
 
 With zero config `$data` should be a single dimensional array containing a sequence of values.
 
-To use a multi-dimensional array, and to have multiple axes, you will need to specify some datasets/axes and set the `field` option to the ley in `$data` to extract the data from.
+To use a multi-dimensional array, and to have multiple axes, you will need to specify some datasets/axes and set the `field` option to the key in `$data` to extract the data from, like this:
+
+```php
+$config = [
+	'labels': {
+		'field': 'date'
+	},
+	'datasets': [
+		{
+			'title': 'Views',
+			'field': 'views'
+		},
+		{
+			'title': 'Unique Views',
+			'field': 'unique'
+		}
+	]
+];
+$obj = new \hexydec\ugraph\ugraph($config);
+$svg = $obj->draw($data);
+
+header('Content-Type: image/svg+xml; charset=UTF-8');
+exit($svg);
+```
+
 
 There is currently no documentation, so you will have to look at the source code to find the options.
 

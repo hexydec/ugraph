@@ -4,24 +4,23 @@ namespace hexydec\ugraph;
 
 class point {
 
-	protected array $config = [
-		'precision' => 2, // to how many decimal places should the SVG positions be calculated to, makes the SVG smaller
-		'radius' => 6,
-		'duration' => '.3s',
-		'display' => true,
-		'type' => 'circle',
-		'radius' => 6,
-		'background' => null,
-		'duration' => '.3s',
-		'width' => 5, //  controls hit area
-		'color' => 'transparent'
-	];
-	protected $value = null;
+	protected int $precision = 2; // to how many decimal places should the SVG positions be calculated to, makes the SVG smaller
+	public bool $display = true; // whther to display the point on hover
+	protected string $type = 'circle'; // type of point
+	protected int $radius = 6; // the raduis of the circle
+	protected string $duration = '.3s'; // the hover speed
+	protected ?string $background = null;  // background colour of the point
+	protected int $width = 5; // controls hit area
+	protected ?string $color = null;
 	public float $x;
 	public float $y;
 
 	public function __construct(array $config, float $x, float $y) {
-		$this->config = \array_merge($this->config, $config);
+		foreach (\get_class_vars(__CLASS__) AS $key => $item) {
+			if (\array_key_exists($key, $config)) {
+				$this->{$key} = $config[$key];
+			}
+		}
 		$this->x = $x;
 		$this->y = $y;
 	}
@@ -30,17 +29,17 @@ class point {
 
 		// render circle
 		$opacity = null;
-		$svg = graph::tag('circle', [
-			'r' => $this->config['radius'],
-			'stroke' => $this->config['color'],
-			'stroke-width' => $this->config['width'],
-			'fill' => colour::getFill($this->config['background'], $opacity, $defs),
+		$svg = graph::tag($this->type, [
+			'r' => $this->radius,
+			'stroke' => $this->color,
+			'stroke-width' => $this->width,
+			'fill' => colour::getFill($this->background, $opacity, $defs),
 			'fill-opacity' => $opacity,
 		]);
 		return graph::tag('svg', [
 			'class' => 'c',
-			'x' => \round($this->x, $this->config['precision']).'%',
-			'y' => \round($this->y, $this->config['precision']).'%',
+			'x' => \round($this->x, $this->precision).'%',
+			'y' => \round($this->y, $this->precision).'%',
 			'overflow' => 'visible'
 		], $svg);
 	}
