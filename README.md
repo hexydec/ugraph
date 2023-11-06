@@ -37,7 +37,7 @@ To create an SVG chart:
 $obj = new \hexydec\ugraph\ugraph();
 $svg = $obj->draw($data);
 
-header('Content-Type: image/svg+xml; charset=UTF-8');
+\header('Content-Type: image/svg+xml; charset=UTF-8');
 exit($svg);
 ```
 
@@ -68,7 +68,6 @@ header('Content-Type: image/svg+xml; charset=UTF-8');
 exit($svg);
 ```
 
-
 There is currently no documentation, so you will have to look at the source code to find the options.
 
 ## Project Aims
@@ -78,19 +77,19 @@ There is currently no documentation, so you will have to look at the source code
 - To render a number of different chart types, such as:
     - line
 	- bar
-	- pie
 	- radar
-	- treemap
+	- pie*
+	- doughnut*
 - To integrate easily with a multi-dimensional datasource such as from a database
 - To be able to produce charts with near zero configuration
 - To be easy to configure, with sensible defaults, global options, and finite control
 - To have enough configuration options to customise charts to the desired layout/style/brand
 
+*Not working yet
+
 ## Status
 
 **Currently this software is in Alpha**, there will be bugs, unimplemented featured, and untested ways of using it, but it will render a chart.
-
-Currently the only chart type supported is a line chart, but more types will be implemented in future versions.
 
 ## Contributing
 
