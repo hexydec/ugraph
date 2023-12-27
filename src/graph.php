@@ -327,7 +327,7 @@ class graph {
 		return $css;
 	}
 
-	public function decorate(int|float|array $value, \Closure $decorator = null) {
+	public function decorate(int|float|array|null $value, \Closure $decorator = null) {
 		return $decorator ? $decorator($value) : $value;
 	}
 }

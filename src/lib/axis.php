@@ -113,7 +113,7 @@ class axis {
 		return 'number';
 	}
 
-	protected function getMin(?array $sets, string $type, bool $nice = false) : float|int|null {
+	protected function getMin(?array $sets, string $type, bool $nice = false) : float|int {
 		$min = null;
 		foreach ($sets AS $item) {
 			$setmin = $type === 'labels' ? 0 : $item->min;
@@ -121,10 +121,10 @@ class axis {
 				$min = $setmin;
 			}
 		}
-		return $nice ? $this->getNiceNumber($min, false) : $min;
+		return $nice && $min !== null ? $this->getNiceNumber($min, false) : ($min ?? 0);
 	}
 
-	protected function getMax(?array $sets, string $type, bool $nice = false) : float|int|null {
+	protected function getMax(?array $sets, string $type, bool $nice = false) : float|int {
 		$max = null;
 		foreach ($sets AS $item) {
 			$setmax = $type === 'labels' ? \count($item->data)-1 : $item->max;
@@ -132,7 +132,7 @@ class axis {
 				$max = $setmax;
 			}
 		}
-		return $nice ? $this->getNiceNumber($max, true) : $max;
+		return $nice && $max !== null ? $this->getNiceNumber($max, true) : ($max ?? 0);
 	}
 
 	protected function getSteps(float $min, float $max, int $lines = 10, bool $round = false, bool $nice = false) : float {
