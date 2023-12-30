@@ -5,6 +5,12 @@
 		"type": "pie",
 		"attr": {
 			"height": 200
+		},
+		"labels": {
+			"display": false
+		},
+		"tooltips": {
+			"display": false
 		}
 	}
 }

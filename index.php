@@ -115,12 +115,17 @@ $config = [
 	],
 	'datasets' => [
 		[
-			'title' => 'Categories',
-			'field' => 'value',
-			'radius' => 50,
+			'title' => 'Bytes',
+			'field' => 'bytes',
+			'spacing' => 2
+		],
+		[
+			'title' => 'Assets',
+			'field' => 'assets',
 			'spacing' => 0
 		]
 	],
+	'radius' => 50,
 	'labels' => [
 		'field' => 'category'
 	]
@@ -128,23 +133,28 @@ $config = [
 $data = [
 	[
 		'category' => 'HTML',
-		'value' => 7342
+		'bytes' => 7342,
+		'assets' => 1
 	],
 	[
 		'category' => 'CSS',
-		'value' => 30975
+		'bytes' => 30975,
+		'assets' => 3
 	],
 	[
 		'category' => 'Javascript',
-		'value' => 13674
+		'bytes' => 13674,
+		'assets' => 5
 	],
 	[
 		'category' => 'Images',
-		'value' => 27463
+		'bytes' => 27463,
+		'assets' => 15
 	],
 	[
 		'category' => 'Other',
-		'value' => 3755
+		'bytes' => 3755,
+		'assets' => 2
 	],
 ];
 

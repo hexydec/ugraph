@@ -1,0 +1,43 @@
+{
+	"config": {
+		"type": "pie",
+		"attr": {
+			"width": "100%",
+			"height": 300
+		},
+		"datasets": [
+			{
+				"title": "Bytes",
+				"field": "bytes",
+				"spacing": 2
+			}
+		],
+		"radius": 50,
+		"labels": {
+			"field": "category"
+		}
+	},
+	"class": "ugraph-examples__item--third",
+	"data": [
+		{
+			"category": "HTML",
+			"bytes": 7342
+		},
+		{
+			"category": "CSS",
+			"bytes": 30975
+		},
+		{
+			"category": "Javascript",
+			"bytes": 13674
+		},
+		{
+			"category": "Images",
+			"bytes": 27463
+		},
+		{
+			"category": "Other",
+			"bytes": 3755
+		}
+	]
+}

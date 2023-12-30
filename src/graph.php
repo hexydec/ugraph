@@ -34,6 +34,7 @@ class graph {
 		],
 		'axes' => null,
 		'datasets' => null,
+		'radius' => 0,  // for pie charts, how big the doughnut hole is in the middle, in %
 		'tooltips' => [
 			'display' => true,
 			'duration' => '.3s'

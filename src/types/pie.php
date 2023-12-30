@@ -11,34 +11,36 @@ class pie extends graph {
 		// set dataset type to radial
 		if (empty($config['datasets'])) {
 			$config['datasets'] = [[
-				'type' => 'slice',
-				'width' => 0
+				'type' => 'piedata',
+				'width' => 0,
+				'radius' => $config['radius'] ?? 0,
+				'spacing' => 0
 			]];
 		} else {
 			foreach ($config['datasets'] AS &$item) {
-				$item['type'] = 'slice';
+				$item['type'] = 'piedata';
 				if (!isset($item['width'])) {
 					$item['width'] = 0;
+				}
+				$item['radius'] = $config['radius'] ?? 0;
+				if (!isset($item['spacing'])) {
+					$item['spacing'] = 0;
 				}
 			}
 			unset($item);
 		}
 
-		// set background
-		if (!\array_key_exists('background', $config)) {
-			if (empty($config['width'])) {
-				$config['width'] = 0; // no border
-			}
-		}
-
-		// set default radius
-		if (!isset($config['radius'])) {
-			$config['radius'] = 0; // for doughnuts, how big the hole in the middle is, in %
-		}
+		// set defaults
+		$config = \array_replace_recursive([
+			'legend' => [
+				'display' => false
+			],
+			'radius' => 0 // for doughnuts, how big the hole in the middle is, in %
+		], $config);
 		parent::__construct($config);
 	}
 
-	protected function drawLabels(axis $axis, slice $set, array &$padding, array &$extra = []) : string {
+	protected function drawLabels(axis $axis, piedata $set, array &$padding, array &$extra = []) : string {
 		$size = $axis->ticks['size'] ?? $this->config['config']['size'];
 		$width = $axis->ticks['font-width'] ?? $this->config['config']['font-width'];
 
@@ -117,6 +119,9 @@ class pie extends graph {
 		foreach ($sets AS $item) {
 			$graphs[] = $item->drawGraph($this->defs);
 		}
+
+		// render points
+		$svg .= $this->drawPoints($labels, $sets, $padding);
 
 		// svg for scaled px positioned
 		$container = $this->tag('svg', [

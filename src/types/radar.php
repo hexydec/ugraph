@@ -112,7 +112,7 @@ class radar extends graph {
 		], \implode('', $ticks));
 	}
 
-	protected function drawLabels(axis $axis, array &$padding, array &$extra = []) : string {
+	protected function drawLabels(axis $axis, array &$padding) : string {
 		$size = $axis->ticks['size'] ?? $this->config['config']['size'];
 		$width = $axis->ticks['font-width'] ?? $this->config['config']['font-width'];
 
