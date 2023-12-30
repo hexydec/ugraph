@@ -1,0 +1,202 @@
+<?php
+declare(strict_types = 1);
+namespace hexydec\ugraph;
+
+class pie extends graph {
+
+	const RADIANS = 0.0174532925;
+
+	public function __construct(array $config) {
+
+		// set dataset type to radial
+		if (empty($config['datasets'])) {
+			$config['datasets'] = [[
+				'type' => 'slice',
+				'width' => 0
+			]];
+		} else {
+			foreach ($config['datasets'] AS &$item) {
+				$item['type'] = 'slice';
+				if (!isset($item['width'])) {
+					$item['width'] = 0;
+				}
+			}
+			unset($item);
+		}
+
+		// set background
+		if (!\array_key_exists('background', $config)) {
+			if (empty($config['width'])) {
+				$config['width'] = 0; // no border
+			}
+		}
+
+		// set default radius
+		if (!isset($config['radius'])) {
+			$config['radius'] = 0; // for doughnuts, how big the hole in the middle is, in %
+		}
+		parent::__construct($config);
+	}
+
+	protected function drawLabels(axis $axis, slice $set, array &$padding, array &$extra = []) : string {
+		$size = $axis->ticks['size'] ?? $this->config['config']['size'];
+		$width = $axis->ticks['font-width'] ?? $this->config['config']['font-width'];
+
+		// setup variables
+		$rad = 50;
+		$pad = $axis->ticks['padding'] + ($axis->ticks['display'] ? $axis->ticks['width'] : 0);
+		$deg = 360 / \array_sum($set->data); // how many degrees per data item
+		$prec = $this->config['precision']; // roudning precision
+		$height = $this->config['attr']['height'];
+
+		// loop through each step
+		$text = [];
+		$padding['top'] += $size;
+		$padding['bottom'] += $size;
+		$max = 0;
+		$cumulative = 0;
+		foreach ($set->data AS $i => $item) {
+			$cumulative += $item;
+			$angle = ($cumulative - $item / 2) * $deg - 90; // work out the angle, rotate backwards 90deg
+			$rotate = $angle > 180 ? $angle - 270 : $angle + 90; // rotate forward 90deg, still between -90 and 270
+
+			// percentage position of wrapping SVG
+			$x = \round($rad + $rad * \cos($angle * self::RADIANS), $prec);
+			$y = \round($rad + $rad * \sin($angle * self::RADIANS), $prec);
+
+			// render text
+			$content = $axis->labels['decorator'] ? \call_user_func($axis->labels['decorator'], $axis->data[$i]) : $axis->data[$i];
+			$obj = $this->tag('text', [ // calc point position
+				'x' => ($pad / 90) * ($rotate > 90 ? 180 - $rotate : $rotate),
+				'y' => ($pad / 90) * ($angle > 90 ? 180 - $angle : $angle) + ($y ? 0 : $size / -2) + ($y < 100 ? 0 : $size / 2), // raise top item, lower bottom
+				'text-anchor' => \in_array($angle, [-90, 90]) ? 'middle' : ($angle > 90 ? 'end' : null),
+				'dominant-baseline' => \in_array($angle, [0, 180]) ? 'middle' : ($angle < 180 && $angle > 0 ? 'hanging' : 'text-top')
+			], $content);
+
+			// position in an SVG
+			$text[] = $this->tag('svg', [
+				'class' => 'lx',
+				'overflow' => 'visible',
+				'x' => $x.'%',
+				'y' => $y.'%',
+			], $obj);
+
+			// work out max padding
+			$textwidth = \mb_strlen((string) $content) * $size * $width;
+			$len = $textwidth - (($height / 2) * ((\intval($x) % 50) / 100));
+			if ($len > $max) {
+				$max = $len;
+			}
+		}
+
+		// add padding
+		$padding['left'] += $max + $pad;
+		$padding['right'] += $max + $pad;
+
+		// add responsive CSS
+		if (isset($this->config['responsive'][1])) {
+			$this->css('.lx', [
+				'display' => 'none'
+			], $this->config['responsive'][1]);
+		}
+		return \implode('', $text);
+	}
+
+	protected function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : string {
+		$svg = '';
+		$graphs = [];
+		$extra = [];
+		$legend = $padding['top'];
+
+		// render labels
+		if ($labels->display && $labels->labels['display'] ?? false) {
+			$svg .= $this->drawLabels($labels, $sets[0], $padding, $extra);
+		}
+
+		// render graph, bottom up
+		foreach ($sets AS $item) {
+			$graphs[] = $item->drawGraph($this->defs);
+		}
+
+		// svg for scaled px positioned
+		$container = $this->tag('svg', [
+			'style' => [
+				'position' => 'absolute',
+				'width' => '100%',
+				'height' => '100%',
+				'top' => 0,
+				'left' => 0
+			],
+			'overflow' => 'visible',
+			'viewBox' => '-100 -100 200 200'
+		], \implode('', $graphs));
+
+		// svg for non-scaled percentage positioned items
+		$container .= $this->tag('svg', [
+			'class' => 'ns',
+			'overflow' => 'visible',
+		], $svg);
+		$this->css('.ns', [
+			'position' => 'absolute',
+			'width' => '100%',
+			'height' => '100%',
+			'top' => 0,
+			'left' => 0
+		]);
+		if (isset($this->config['responsive'][1])) {
+			$this->css('.ns', [
+				'width' => 'auto',
+				'right' => 0,
+				'margin' => 'auto'
+			], $this->config['responsive'][1]);
+		}
+
+		// set the width and height of the outer container
+		$height = $this->config['attr']['height'] - ($padding['top'] ?? 0) - ($padding['bottom'] ?? 0);
+		$this->config['attr']['width'] = $height + ($padding['left'] ?? 0) + ($padding['right'] ?? 0);
+		$this->config['attr']['style'] = [
+			'max-width' => '100%',
+			'height' => 'auto'
+		];
+
+		// make the container 1:1
+		$this->css('.w::before', [
+			'content' => '""',
+			'display' => 'block',
+			'padding-top' => '100%',
+			'box-sizing' => 'border-box',
+			'max-height' => '100%'
+		]);
+
+		// set padding of inner
+		$this->css('.i', [
+			'padding' => [
+				empty($padding['top']) ? '0' : $padding['top'].'px',
+				empty($padding['right']) ? '0' : $padding['right'].'px',
+				empty($padding['bottom']) ? '0' : $padding['bottom'].'px',
+				empty($padding['left']) ? '0' : $padding['left'].'px'
+			]
+		]);
+
+		// add responsive CSS
+		if (isset($this->config['responsive'][1])) {
+			$this->css('.w', [
+				'height' => '100%'
+			], $this->config['responsive'][1]);
+			$this->css('.i', [
+				'padding' => [$legend.'px', '0', '0', '0', '!important'],
+				'height' => '100%'
+			], $this->config['responsive'][1]);
+		}
+
+		return $this->tag('div', [
+			'class' => 'i',
+			'xmlns' => 'http://www.w3.org/1999/xhtml'
+		], $this->tag('div', [
+			'class' => 'w',
+			'style' => [
+				'position' => 'relative'
+			]
+		], $container));
+	}
+}

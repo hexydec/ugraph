@@ -20,7 +20,8 @@ class dataset {
 		'data' => [],
 		'points' => [],
 		'animation' => 0.5,
-		'decorator' => null
+		'decorator' => null,
+		'spacing' => 0, // how far apart items should be spaced
 	];
 	protected array $points = [];
 	public ?axis $axisobj = null;
@@ -61,6 +62,7 @@ class dataset {
 
 		// bind data
 		if ($data) {
+			$this->config['source'] = $data;
 
 			// range data
 			if (isset($config['field'], $config['rangefield'])) {

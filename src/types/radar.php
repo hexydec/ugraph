@@ -287,7 +287,7 @@ class radar extends graph {
 			'viewBox' => '0 0 100 100'
 		], \implode('', $graphs));
 
-		// svg for non-scaled percetage positioned items
+		// svg for non-scaled percentage positioned items
 		$container .= $this->tag('svg', [
 			'class' => 'ns',
 			'overflow' => 'visible',

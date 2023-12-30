@@ -43,7 +43,7 @@ class bar extends line {
 				$right = \round($item->x + $item->offset + $item->width, $prec);
 				$top = \round($item->y, $prec);
 				$bottom = \round($item->y + $item->height, $prec);
-				$bars[] = 'M'.$left.','.$bottom.' L'.$left.','.$top.' L'.$right.','.$top.' L'.$right.','.$bottom.($bottom !== 100 ? 'Z' : '');
+				$bars[] = 'M'.$left.','.$bottom.' L'.$left.','.$top.'L'.$right.','.$top.'L'.$right.','.$bottom.($bottom !== 100 ? 'Z' : '');
 			}
 
 			// render path

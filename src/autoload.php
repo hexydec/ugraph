@@ -1,5 +1,6 @@
 <?php
 declare(strict_types = 1);
+
 \spl_autoload_register(function (string $class) : void {
 	$classes = [
 		'hexydec\\ugraph\\ugraph' => __DIR__.'/ugraph.php',
@@ -12,10 +13,12 @@ declare(strict_types = 1);
 		'hexydec\\ugraph\\legend' => __DIR__.'/lib/legend.php',
 		'hexydec\\ugraph\\tooltip' => __DIR__.'/lib/tooltip.php',
 		'hexydec\\ugraph\\radial' => __DIR__.'/lib/radial.php',
+		'hexydec\\ugraph\\slice' => __DIR__.'/lib/slice.php',
 		'hexydec\\ugraph\\cartesian' => __DIR__.'/types/cartesian.php',
 		'hexydec\\ugraph\\line' => __DIR__.'/types/line.php',
 		'hexydec\\ugraph\\bar' => __DIR__.'/types/bar.php',
-		'hexydec\\ugraph\\radar' => __DIR__.'/types/radar.php'
+		'hexydec\\ugraph\\radar' => __DIR__.'/types/radar.php',
+		'hexydec\\ugraph\\pie' => __DIR__.'/types/pie.php'
 	];
 	if (isset($classes[$class])) {
 		require $classes[$class];

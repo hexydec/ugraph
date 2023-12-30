@@ -4,10 +4,6 @@ namespace hexydec\ugraph;
 
 class cartesian extends graph {
 
-	public function __construct(array $config) {
-		parent::__construct($config);
-	}
-
 	protected function getDatasets(array $config, array $data = null) : array {
 
 		// copy the outer type to the datasets

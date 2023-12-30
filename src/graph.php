@@ -44,13 +44,15 @@ class graph {
 
 	public function __construct(array $config) {
 		$this->config = \array_replace_recursive($this->config, $config);
-		if (!$this->config['attr']['id']) {
+		if ($this->config['attr']['id'] === null) {
 			$this->config['attr']['id'] = \uniqid('ugraph');
 		}
 	}
 
 	protected function getDatasets(array $sets, array $data = null) : array {
 		$colours = $this->config['colors'];
+		$responsive = $this->config['responsive'];
+		$prec = $this->config['precision'];
 		$len = \count($colours);
 		$objects = [];
 		$i = 0;
@@ -59,8 +61,9 @@ class graph {
 			$obj = '\\hexydec\\ugraph\\'.($item['type'] ?? 'dataset');
 
 			// set precision
-			$item['responsive'] = $this->config['responsive'];
-			$item['precision'] = $this->config['precision'];
+			$item['responsive'] = $responsive;
+			$item['precision'] = $prec;
+			$item['colors'] = $colours;
 
 			// set default colour
 			if (empty($item['color'])) {
