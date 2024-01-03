@@ -13,7 +13,7 @@ class graph {
 			'size' => 16,
 			'font-width' => 0.50
 		],
-		'colors' => ['#1f396f', '#00713d', '#d62330', '#fb5d36', '#6b4598', '#f9bc5b', '#00b9ea'], // default colour pool, pick from here when no colours are explicitly set
+		'colors' => [], // default colour pool, pick from here when no colours are explicitly set
 		'attr' => [
 			'overflow' => 'visible',
 			'height' => 400,
@@ -100,7 +100,7 @@ class graph {
 		return $obj;
 	}
 
-	protected function getLabels(array $axis = null, array $data = []) : ?axis {
+	protected function getLabels(array $axis = null, array $data = []) : axis {
 
 		// create a dataset object to hold the label data
 		$set = new dataset($this, [

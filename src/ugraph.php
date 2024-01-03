@@ -10,6 +10,11 @@ class ugraph {
 	protected graph $obj;
 
 	/**
+	 * @var array Default colours, spelt the english (correct) way of course
+	 */
+	protected static array $colours = ['#1f396f', '#00713d', '#d62330', '#fb5d36', '#6b4598', '#f9bc5b', '#00b9ea'];
+
+	/**
 	 * Constructs a uGraph object
 	 * 
 	 * @param array $config A configuration array of uGraph settings
@@ -19,7 +24,12 @@ class ugraph {
 
 		// create chart object
 		$type = __NAMESPACE__.'\\'.$type;
-		$this->obj = new $type($config);
+		$this->obj = new $type(\array_merge(['colors' => self::$colours], $config));
+	}
+
+	public static function color(int $i) : mixed {
+		$count = \count(self::$colours);
+		return self::$colours[$i % $count];
 	}
 
 	public function draw(array $data = null) : string {

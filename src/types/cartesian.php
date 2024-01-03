@@ -76,7 +76,7 @@ class cartesian extends graph {
 			];
 
 			// render text
-			$data = $axis->type == 'labels' ? ($axis->data[\intval($i)] ?? $i) : $i;
+			$data = $axis->type === 'labels' ? ($axis->data[\intval($i)] ?? $i) : $i;
 			$content = $axis->labels['decorator'] ? \call_user_func($axis->labels['decorator'], $data) : $data;
 			$len = \mb_strlen((string) $content);
 			if ($len > $max) {
