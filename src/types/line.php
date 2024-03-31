@@ -119,8 +119,10 @@ class line extends dataset {
 	}
 
 	protected function getPosition(axis $labels, float $x, float $y) : array {
-		$xdiv = (1 / ($labels->max - $labels->min)) * 100;
-		$ydiv = (1 / ($this->axisobj->max - $this->axisobj->min)) * 100;
+		$xdiv = $labels->max - $labels->min === 0.0 ? 0 : (1 / ($labels->max - $labels->min)) * 100;
+		$min = $this->axisobj->min;
+		$max = $this->axisobj->max;
+		$ydiv = $max - $min === 0.0 ? 0 : (1 / ($max - $min)) * 100;
 		return [
 			'x' => $xdiv * $x,
 			'y' => ($this->axisobj->max - $y) * $ydiv

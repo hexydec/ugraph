@@ -62,7 +62,8 @@ class axis {
 		$nice = $config['type'] === 'number';
 		$min = $config['min'] ?? $this->{$config['reverse'] ? 'getMax' : 'getMin'}($sets, $config['type'], $nice);
 		$max = $config['max'] ?? $this->{$config['reverse'] ? 'getMin' : 'getMax'}($sets, $config['type']);
-		$steps = $config['steps'] ?? $this->getSteps($min, $max, \min($config['lines'] ?? 5, \count($sets[0]->data)), $config['type'] !== 'number', $nice);
+		$lines = \min($config['lines'] ?? 5, \count($sets[0]->data));
+		$steps = $config['steps'] ?? $this->getSteps($min, $max, $lines, $config['type'] !== 'number', $nice);
 
 		// add up to next step to top
 		if ($config['max'] === null && $nice && ($remain = \fmod($max - $min, $steps)) > 0) {
@@ -138,7 +139,7 @@ class axis {
 	protected function getSteps(float $min, float $max, int $lines = 10, bool $round = false, bool $nice = false) : float {
 		$reverse = $min > $max;
 		$range = $max - $min;
-		$steps = $range / ($lines - 1);
+		$steps = $range / \max($lines - 1, 1); // where there is only one row of data, $lines may be 1
 
 		// where the labels are fixed, steps canot be fractional
 		if ($round) {
