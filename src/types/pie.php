@@ -32,6 +32,12 @@ class pie extends graph {
 
 		// set defaults
 		$config = \array_replace_recursive([
+			'attr' => [
+				'style' => [
+					'margin-left' => 'auto',
+					'margin-right' => 'auto'
+				]
+			],
 			'legend' => [
 				'display' => false
 			],
@@ -159,10 +165,8 @@ class pie extends graph {
 		// set the width and height of the outer container
 		$height = $this->config['attr']['height'] - ($padding['top'] ?? 0) - ($padding['bottom'] ?? 0);
 		$this->config['attr']['width'] = $height + ($padding['left'] ?? 0) + ($padding['right'] ?? 0);
-		$this->config['attr']['style'] = [
-			'max-width' => '100%',
-			'height' => 'auto'
-		];
+		$this->config['attr']['style']['max-width'] = '100%';
+		$this->config['attr']['style']['height'] = 'auto';
 
 		// make the container 1:1
 		$this->css('.w::before', [

@@ -20,7 +20,7 @@ class graph {
 			'width' => '100%',
 			'role' => 'graphics-datachart',
 			'style' => [
-				'container-type' => 'inline-size'
+				'display' => 'block'
 			],
 			'id' => null // will be set automatically if not set here, to prevent CSS leakage
 		],
@@ -244,18 +244,6 @@ class graph {
 			'font-size' => $this->config['config']['size']
 		], $this->config['attr']), $svg);
 	}
-
-	protected function compile(array $content, string $template) : string { // Compiles an Array with a PHP file
-	   ${'ugraph-template'} = $template;
-	   foreach ($content AS ${'ugraph-key'} => ${'ugraph-value'}) {
-		   $${'ugraph-key'} = ${'ugraph-value'}; // manual extract to allow for vars with dashes
-	   }
-	   \ob_start();
-	   require ${'ugraph-template'};
-	   $html = \ob_get_contents();
-	   \ob_end_clean();
-	   return $html;
-   }
 
 	public static function tag(string $tag, array $attr = [], $content = null, $cdata = false) {
 		$xml = '<'.$tag;
