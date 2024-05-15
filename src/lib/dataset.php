@@ -5,25 +5,25 @@ namespace hexydec\ugraph;
 class dataset {
 
 	protected graph $graph;
-	protected array $config = [
-		'title' => null,
-		'axis' => 0,
-		'min' => null,
-		'max' => null,
-		'field' => null, // the key in the data which contains the data for this dataset
-		'rangefield' => null, // the key in the data that contains a second set of data which forms a data range
-		'color' => null,
-		'width' => 3,
-		'dash' => null,
-		'background' => null,
-		'precision' => 2, // to how many decimal places should the SVG positions be calculated to, makes the SVG smaller
-		'data' => [],
-		'points' => [],
-		'animation' => 0.5,
-		'decorator' => null,
-		'spacing' => 0, // how far apart items should be spaced
-	];
+	protected array $config = [];
+	protected int $index = 0;
+	protected ?string $title = null;
+	protected int|string $axis = 0;
+	protected float|int|null $min = null;
+	protected float|int|null $max = null;
+	protected string|int|null $field = null; // the key in the data which contains the data for this dataset
+	protected string|int|null $rangefield = null; // the key in the data that contains a second set of data which forms a data range
+	protected ?colour $color = null;
+	protected ?int $width = 3;
+	protected array|int|float|null $dash = null;
+	protected ?colour $background = null;
+	protected int $precision = 2; // to how many decimal places should the SVG positions be calculated to; makes the SVG smaller
+	protected data $data;
 	protected array $points = [];
+	protected ?array $responsive = null;
+	protected ?float $animation = 0.5;
+	protected ?\Closure $decorator = null;
+	protected int $spacing = 0; // how far apart items should be spaced
 	public ?axis $axisobj = null;
 
 	/**
@@ -36,61 +36,60 @@ class dataset {
 	 */
 	const FILL = false;
 
-	public function __construct(graph $graph, array $config, array $data = null) {
+	public function __construct(graph $graph, array $config, data $data) {
 		$this->graph = $graph;
+		$this->data = $data;
+		$this->config = $config;
 
-		// decorator
-		$this->config['decorator'] = function (array|int|float|null $value) : string|int|float|array|null {
-			if ($value !== null) {
-				$isarr = \is_array($value);
-				foreach ($isarr ? $value : [$value] AS $key => $item) {
-					if (\is_numeric($item)) {
-						$item = \number_format($item, ($dec = \strpos(\strrev(\strval($item)), '.')) !== false ? $dec : 0);
-					}
-					if ($isarr) {
-						$value[$key] = $item;
-					} else {
-						return $item;
+		// set default decorator
+		if (!\array_key_exists('decorator', $config)) {
+			$config['decorator'] = function (array|int|float|null $value) : string|int|float|array|null {
+				if ($value !== null) {
+					$isarr = \is_array($value);
+					foreach ($isarr ? $value : [$value] AS $key => $item) {
+						if (\is_numeric($item)) {
+							$item = \number_format($item, ($dec = \strpos(\strrev(\strval($item)), '.')) !== false ? $dec : 0);
+						}
+						if ($isarr) {
+							$value[$key] = $item;
+						} else {
+							return $item;
+						}
 					}
 				}
+				return \implode(' - ', \array_reverse($value));
+			};
+		}
+
+		// copy config to properties
+		$colours = ['color', 'background'];
+		foreach (\array_keys(\get_object_vars($this)) AS $key) {
+			if ($key !== 'points' && \array_key_exists($key, $config)) {
+				if (\in_array($key, $colours)) {
+					$colour = $config[$key];
+					$config[$key] = new colour($colour['color'] ?? $colour, $colour['opacity'] ?? null, $colour['offset'] ?? null);
+				}
+				$this->{$key} = $config[$key];
 			}
-			return $value;
-		};
-		
-		// merge config
-		$this->config = $config = \array_replace_recursive($this->config, $config);
+		}
 
 		// bind data
 		if ($data) {
-			$this->config['source'] = $data;
-
-			// range data
-			if (isset($config['field'], $config['rangefield'])) {
-				$low = $config['field'];
-				$high = $config['rangefield'];
-				foreach ($data AS $key => $item) {
-					$this->config['data'][$key] = [$item[$low], $item[$high]];
-				}
-				$all = \array_merge(\array_column($data, $low), \array_column($data, $high));
-				$this->config['min'] = \min($all);
-				$this->config['max'] = \max($all);
-
-			// column within the data
-			} elseif (isset($config['field'])) {
-				$this->config['data'] = \array_column($data, $config['field']);
-				$this->config['min'] = \min($this->config['data']);
-				$this->config['max'] = \max($this->config['data']);
-
-			// single dimensional data
-			} else {
-				$this->config['data'] = $data;
-				$this->config['min'] = \min($data);
-				$this->config['max'] = \max($data);
-			}
+			$this->min = $data->min($this->field, $this->rangefield);
+			$this->max = $data->max($this->field, $this->rangefield);
 		}
 	}
 
 	public function __get(string $var) {
-		return $this->config[$var] ?? null;
+		return $this->{$var};
+	}
+
+	public function get(?int $i = null) {
+		return $this->data->get($this->field, $this->rangefield, $i);
+	}
+
+	public function decorate(?int $i = null, ?\Closure $decorator = null) : string {
+		$label = $this->data->get($this->field, $this->rangefield, $i);
+		return $this->graph->decorate($label, $decorator ?? $this->decorator);
 	}
 }

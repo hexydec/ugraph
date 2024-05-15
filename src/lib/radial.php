@@ -6,7 +6,7 @@ class radial extends dataset {
 
 	const RADIANS = 0.0174532925;
 
-	public function __construct(graph $graph, array $config, array $data = null) {
+	public function __construct(graph $graph, array $config, data $data) {
 		
 		// set default point color
 		if (empty($config['points']['background'])) {
@@ -33,7 +33,7 @@ class radial extends dataset {
 
 	public function drawGraph(axis $labels, array &$defs = []) : ?string {
 		if (($points = $this->getPoints($labels)) !== false) {
-			$prec = $this->config['precision'];
+			$prec = $this->precision;
 			$lines = [];
 			foreach ($points AS $item) {
 				$lines[] = \round($item->x, $prec).','.\round($item->y, $prec);
@@ -42,12 +42,12 @@ class radial extends dataset {
 			// render path
 			 return graph::tag('path', [
 				'd' => 'M'.\implode('L', $lines).'Z',
-				'stroke' => $this->config['color'],
-				'stroke-width' => $this->config['width'],
-				'stroke-dasharray' => \is_array($this->config['dash']) ? \implode(' ', $this->config['dash']) : $this->config['dash'],
-				'fill' => colour::getFill($this->config['background'], $opacity, $defs),
-				'fill-opacity' => $opacity,
-				'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null
+				'stroke' => $this->color !== null ? $this->color->getFill($defs) : null,
+				'stroke-width' => $this->width,
+				'stroke-dasharray' => \is_array($this->dash) ? \implode(' ', $this->dash) : $this->dash,
+				'fill' => $this->background->getFill($defs),
+				'fill-opacity' => $this->background->opacity,
+				'vector-effect' => $this->responsive ? 'non-scaling-stroke' : null
 			]);
 		}
 		return null;
@@ -62,15 +62,17 @@ class radial extends dataset {
 			$min = $this->axisobj->min;
 			$max = $this->axisobj->max;
 			$range = $max - $min; // range of the axis
-			$deg = 360 / \count($this->data); // how many degrees per data item
+			$deg = 360 / $labels->data->length; // how many degrees per data item
 			$step = $rad / $range; // divider to work out radius of each point
 			$reverse = $this->axisobj->reverse;
 
 			// pre-calculate point positions
-			foreach ($this->config['data'] AS $i => $item) {
+			$i = 0;
+			while (($item = $this->data->get($this->field, $this->rangefield, $i)) !== false) {
 				$radius = $step * ($reverse ? $max - $item : $item - $min); // work out the radius position
 				$angle = ($i * $deg - 90) * self::RADIANS; // work out the angle, rotate backwards 90deg
 				$this->points[] = new point($config, $rad + $radius * \cos($angle), $rad + $radius * \sin($angle));
+				$i++;
 			}
 		}
 		return $this->points;

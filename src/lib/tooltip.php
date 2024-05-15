@@ -5,31 +5,46 @@ namespace hexydec\ugraph;
 class tooltip {
 
 	protected graph $graph;
-	protected array $config = [
-		'font' => null,
-		'size' => null,
-		'font-width' => null,
-		'background' => '#FFF',
-		'width' => 2,
-		'radius' => 3,
-		'color' => '#1f396f',
-		'spacing' => 5,
-		'padding' => 10,
-		'duration' => '0.3s'
-	];
+	protected ?string $font = null;
+	protected ?int $size = null;
+	protected int|float|null $fontwidth = null;
+	protected ?colour $background = null;
+	protected ?int $width = 2;
+	protected ?int $radius = 3;
+	protected ?colour $color = null;
+	protected ?int $spacing = 5;
+	protected ?int $padding = 10;
+	protected ?string $duration = '0.3s';
 
 	public function __construct(graph $graph, array $config) {
 		$this->graph = $graph;
-		$this->config = \array_merge($this->config, $config);
+
+		// copy config to properties
+		$map = ['fontwidth' => 'font-width'];
+		foreach (\array_keys(\get_object_vars($this)) AS $key) {
+			if (\array_key_exists($map[$key] ?? $key, $config)) {
+				$this->{$key} = $config[$map[$key] ?? $key];
+			}
+		}
+
+		// set defaults
+		if ($this->color === null) {
+			$this->color = new colour('#000');
+		}
+		if ($this->background === null) {
+			$this->background = new colour('#FFF');
+		}
 	}
 
 	public function draw(array $sets, axis $labels, int $i, string $x, string $y) : string {
-		$config = $this->config;
-		$max = \mb_strlen((string) $labels->data[$i]);
-		$size = $config['size'];
-		$fontwidth = $config['font-width'];
-		$height = $config['width'] + $config['padding'] + ($size / 2);
-		$left = $config['width'] + $config['padding'];
+		$label = $labels->getlabel($i);
+		$max = \mb_strlen((string) $label);
+		$size = $this->size;
+		$fontwidth = $this->fontwidth;
+		$padding = $this->padding;
+		$spacing = $this->spacing;
+		$height = $this->width + $padding + ($size / 2);
+		$left = $this->width + $padding;
 
 		// add title
 		$svg = [
@@ -37,9 +52,9 @@ class tooltip {
 				'x' => $left,
 				'y' => $height,
 				'font-weight' => 'bold'
-			], $labels->data[$i])
+			], $label)
 		];
-		$height += $size + $config['padding'];
+		$height += $size + $padding;
 
 		// add each value to tooltip
 		foreach ($sets AS $item) {
@@ -50,20 +65,20 @@ class tooltip {
 				'y' => $height - ($size / 2),
 				'width' => $size - $item->width,
 				'height' => $size - $item->width,
-				'stroke' => $item->color,
+				'stroke' => $item->color !== null ? $item->color->getFill($this->graph->defs) : null,
 				'stroke-width' => $item->width,
 				'stroke-dasharray' => \is_null($item->dash) ? null : \implode(' ', \array_map(function ($item) : float {
 					return $item / 2;
 				}, \is_array($item->dash) ? $item->dash : [$item->dash])),
-				'fill' => colour::getFill($item->background, $opacity, $this->graph->defs),
-				'fill-opacity' => $opacity
+				'fill' => $item->background !== null ? $item->background->getFill($this->graph->defs) : null,
+				'fill-opacity' => $item->background !== null ? $item->background->opacity : null
 			]);
 
 			// render set name and value
-			$value = $this->graph->decorate($item->data[$i] ?? null, $item->decorator);
+			$value = $item->decorate($i); //$this->graph->decorate($item->data[$i] ?? null, $item->decorator);
 			$text = $item->title.': '.(\is_array($value) ? $value[0].' - '.$value[1] : $value);
 			$svg[] = $this->graph->tag('text', [
-				'x' => $left + $size + $config['spacing'],
+				'x' => $left + $size + $spacing,
 				'y' => $height
 			], $text);
 
@@ -72,22 +87,22 @@ class tooltip {
 			if ($len > $max) {
 				$max = $len;
 			}
-			$height += $size + $config['padding'];
+			$height += $size + $padding;
 		}
 
 		// calculate box width
 		$width = $max * $size * $fontwidth; // max chars * font-size * font-width
-		$width += $config['padding'] + $size; // add on icon size
-		$width += $config['padding'] * 2; // add on padding
+		$width += $padding + $size; // add on icon size
+		$width += $padding * 2; // add on padding
 		$height -= ($size / 2); // take off half the height to compensate for text position
 
 		// add background
 		\array_unshift($svg, $this->graph->tag('rect', [
-			'fill' => colour::getFill($config['background'], $opacity, $this->graph->defs),
-			'opacity' => $opacity,
-			'stroke' => $config['color'],
-			'stroke-width' => $config['width'],
-			'rx' => $config['radius'],
+			'fill' => $this->background !== null ? $this->background->getFill($this->graph->defs) : null,
+			'opacity' => $this->background !== null ? $this->background->opacity : null,
+			'stroke' => $this->color !== null ? $this->color->getFill($this->graph->defs) : null,
+			'stroke-width' => $this->width,
+			'rx' => $this->radius,
 			'width' => $width,
 			'height' => $height
 		]));
@@ -95,11 +110,11 @@ class tooltip {
 		// add styles
 		$this->graph->css('.u', [
 			'visibility' => 'hidden',
-			'transition' => $config['duration'] ? 'all '.$config['duration'] : null,
+			'transition' => $this->duration ? 'all '.$this->duration : null,
 			'overflow' => 'visible',
 			'dominant-baseline' => 'middle',
-			'font-family' => $config['font'],
-			'font-size' => $config['size'].($config['size'] == \intval($config['size']) ? 'px' : ''),
+			'font-family' => $this->font,
+			'font-size' => $size.($size == \intval($size) ? 'px' : ''),
 		]);
 		$this->graph->css('.p g:hover .u,.p g:focus .u', [
 			'visibility' => 'visible'

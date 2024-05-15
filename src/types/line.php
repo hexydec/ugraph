@@ -4,12 +4,20 @@ namespace hexydec\ugraph;
 
 class line extends dataset {
 
-	public function __construct(graph $graph, array $config, array $data = null) {
-		
-		// set default point color
-		if (empty($config['points']['background'])) {
-			$config['points']['background'] = $config['color'];
-		}
+	protected graph $graph;
+	public ?axis $axisobj = null;
+
+	/**
+	 * @var bool Whether the chart needs spacing left and right of the tick
+	 */
+	const SPACE = false;
+
+	/**
+	 * @var bool Whether the chart representation is filled by default
+	 */
+	const FILL = false;
+
+	public function __construct(graph $graph, array $config, data $data) {
 
 		// set background to a default fade
 		if (!\array_key_exists('background', $config)) {
@@ -26,18 +34,27 @@ class line extends dataset {
 				]
 			];
 		}
+		
+		// set default point color
+		if (empty($config['points']['background'])) {
+			$config['points']['background'] = $config['color'];
+		}
 		parent::__construct($graph, $config, $data);
+	}
+
+	public function __get(string $var) {
+		return $this->{$var};
 	}
 
 	public function drawGraph(axis $labels, array &$defs = []) : ?string {
 		if (($points = $this->getPoints($labels)) !== false) {
-			$prec = $this->config['precision'];
+			$prec = $this->precision;
 			$low = [];
 			$high = [];
 			$start = [];
 
 			// render first part of onpage box
-			if (!\is_array($points[0]) && $this->background) {
+			if (!\is_array($points[0]) && $this->background !== null) {
 				$low[] = 'M-10,'.\round($points[0]->y, $prec);
 				$cmd = 'L';
 				$start[] = 'M-10,100';
@@ -61,34 +78,34 @@ class line extends dataset {
 			// render rest of the box
 			if ($high) {
 				$low = \array_merge($low, \array_reverse($high));
-			} elseif ($this->background) {
+			} elseif ($this->background !== null) {
 				$low[] = 'h10V110H0';
 				$start[] = 'h10V110H0';
 			}
 
 			// animate
-			if ($this->config['animation']) {
+			if ($this->animation !== null) {
 				$animation = graph::tag('animate', [
 					'attributeName' => 'd',
-					'dur' => $this->config['animation'].'s',
+					'dur' => $this->animation.'s',
 					'values' => \implode('', $start).';'.\implode('', $low),
 					'fill' => 'freeze',
 					'calcMode' => 'spline',
 					'keySplines' => '0 0.25 0.25 1',
-					'begin' => $this->config['index'] ? ($this->config['index'] * $this->config['animation']).'s' : null
+					'begin' => $this->index ? ($this->index * $this->animation).'s' : null
 				]);
 			}
 
 			// render path
 			$attr = [
 				'class' => 'l',
-				'd' => $this->config['animation'] ? null : \implode('', $low),
-				'stroke' => $this->color,
+				'd' => $this->animation ? null : \implode('', $low),
+				'stroke' => $this->color !== null ? $this->color->getFill($defs) : null,
 				'stroke-width' => $this->width,
 				'stroke-dasharray' => $this->dash,
-				'fill' => colour::getFill($this->background, $opacity, $defs),
-				'fill-opacity' => $opacity,
-				'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null
+				'fill' => $this->background !== null ? $this->background->getFill($defs) : null,
+				'fill-opacity' => $this->background->opacity,
+				'vector-effect' => $this->responsive ? 'non-scaling-stroke' : null
 			];
 			return graph::tag('path', $attr, $animation ?? null);
 		}
@@ -100,8 +117,9 @@ class line extends dataset {
 			$config = $this->config['points'];
 
 			// make point objects
-			foreach ($this->config['data'] AS $i => $item) {
-				$value = $labels->type === 'linear' && isset($labels->data[$i]) ? $labels->data[$i] - $labels->min : $i;
+			$i = 0;
+			while (($item = $this->data->get($this->field, $this->rangefield, $i)) !== false) {
+				$value = $labels->type === 'number' ? $labels->sets[0]->get($i) - $labels->min : $i;
 				if (\is_array($item)) {
 					$points = [];
 					foreach ($item AS $val) {
@@ -113,6 +131,7 @@ class line extends dataset {
 					$pos = $this->getPosition($labels, $value, \floatval($item));
 					$this->points[] = new point($config, $pos['x'], $pos['y']);
 				}
+				$i++;
 			}
 		}
 		return $this->points;

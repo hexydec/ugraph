@@ -53,7 +53,7 @@ class pie extends graph {
 		// setup variables
 		$rad = 50;
 		$pad = $axis->ticks['padding'] + ($axis->ticks['display'] ? $axis->ticks['width'] : 0);
-		$deg = 360 / \array_sum($set->data); // how many degrees per data item
+		$deg = 360 / \array_sum($set->get()); // how many degrees per data item
 		$prec = $this->config['precision']; // roudning precision
 		$height = $this->config['attr']['height'];
 
@@ -62,8 +62,9 @@ class pie extends graph {
 		$padding['top'] += $size;
 		$padding['bottom'] += $size;
 		$max = 0;
+		$i = 0;
 		$cumulative = 0;
-		foreach ($set->data AS $i => $item) {
+		while (($item = $set->get($i)) !== false) {
 			$cumulative += $item;
 			$angle = ($cumulative - $item / 2) * $deg - 90; // work out the angle, rotate backwards 90deg
 			$rotate = $angle > 180 ? $angle - 270 : $angle + 90; // rotate forward 90deg, still between -90 and 270
@@ -73,7 +74,7 @@ class pie extends graph {
 			$y = \round($rad + $rad * \sin($angle * self::RADIANS), $prec);
 
 			// render text
-			$content = $axis->labels['decorator'] ? \call_user_func($axis->labels['decorator'], $axis->data[$i]) : $axis->data[$i];
+			$content = $axis->getLabel($i);
 			$obj = $this->tag('text', [ // calc point position
 				'x' => ($pad / 90) * ($rotate > 90 ? 180 - $rotate : $rotate),
 				'y' => ($pad / 90) * ($angle > 90 ? 180 - $angle : $angle) + ($y ? 0 : $size / -2) + ($y < 100 ? 0 : $size / 2), // raise top item, lower bottom
@@ -95,6 +96,7 @@ class pie extends graph {
 			if ($len > $max) {
 				$max = $len;
 			}
+			$i++;
 		}
 
 		// add padding

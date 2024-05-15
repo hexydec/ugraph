@@ -5,6 +5,7 @@ declare(strict_types = 1);
 	$classes = [
 		'hexydec\\ugraph\\ugraph' => __DIR__.'/ugraph.php',
 		'hexydec\\ugraph\\graph' => __DIR__.'/graph.php',
+		'hexydec\\ugraph\\data' => __DIR__.'/lib/data.php',
 		'hexydec\\ugraph\\dataset' => __DIR__.'/lib/dataset.php',
 		'hexydec\\ugraph\\axis' => __DIR__.'/lib/axis.php',
 		'hexydec\\ugraph\\barpoint' => __DIR__.'/lib/barpoint.php',

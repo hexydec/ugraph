@@ -4,7 +4,9 @@ namespace hexydec\ugraph;
 
 class piedata extends dataset {
 
-	public function __construct(graph $graph, array $config, array $data = null) {
+	protected ?int $radius = null;
+
+	public function __construct(graph $graph, array $config, data $data) {
 		if (!\array_key_exists('background', $config)) {
 			$config['background'] = $config['color'];
 		}
@@ -20,13 +22,13 @@ class piedata extends dataset {
 
 			// define constant values
 			$count = $config['datasets'];
-			$index = $config['index'];
-			$prec = $config['precision'];
+			$index = $this->index;
+			$prec = $this->precision;
 			$radius = 100;
 			$div = ($radius - $this->width - $this->radius) / $count; // minus off width so the stroke doesn't overflow
 			$top = $div * ($count - $index) + $this->radius;
 			$bottom = $count === 1 && $this->radius === 0 ? null : ($div * ($count - ($index + 1))) + $this->radius + $this->spacing;
-			$data = $this->config['data'];
+			$data = $this->data->get($this->field);
 			$max = \array_sum($data);
 			$pi = \pi();
 	
@@ -87,20 +89,20 @@ class piedata extends dataset {
 
 	public function drawGraph(array &$defs = []) : ?string {
 		if (($points = $this->getPoints()) !== null) {
-			$source = $this->config['source'];
 			$colours = $this->config['colors'];
 			$len = \count($colours);
 			$svg = '';
 			$c = 0;
 			foreach ($points AS $i => $item) {
+				$colour = new colour($source[$i]['background'] ?? $colours[$c++ % $len]);
 				$attr = [
 					'class' => 'l',
 					'd' => $item->path,
 					'stroke' => $this->width ? $this->color : null,
 					'stroke-width' => $this->width ?: null,
 					'stroke-dasharray' => $this->width ? $this->dash : null,
-					'fill' => colour::getFill($source[$i]['background'] ?? $colours[$c++ % $len], $opacity, $defs),
-					'fill-opacity' => $opacity,
+					'fill' => $colour->getFill($defs),
+					// 'fill-opacity' => $opacity : null,
 					'vector-effect' => $this->responsive && $this->width ? 'non-scaling-stroke' : null
 				];
 				$svg .= graph::tag('path', $attr);

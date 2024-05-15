@@ -4,7 +4,7 @@ namespace hexydec\ugraph;
 
 class cartesian extends graph {
 
-	protected function getDatasets(array $config, array $data = null) : array {
+	protected function getDatasets(array $config, data $data) : array {
 
 		// copy the outer type to the datasets
 		foreach ($config AS &$item) {
@@ -69,24 +69,24 @@ class cartesian extends graph {
 
 		// generate labels
 		for ($i = $axis->min; \round($i) <= $axis->max; $i += $axis->labels['steps']) {
-			$pos = $percent * ($i - $axis->min) + $spacing;
-			$attr = [
-				$x ? 'y' : 'x' => \round(($padding[$axis->position] + ($x ? $size / 2 : 0)) * ($end ? 1 : -1), $this->config['precision']),
-				$x ? 'x' : 'y' => \round($x ? $pos : 100 - $pos, $this->config['precision']).'%'
-			];
+			if (($content = $axis->getLabel(\intval($i))) !== false) {
+				$pos = $percent * ($i - $axis->min) + $spacing;
+				$attr = [
+					$x ? 'y' : 'x' => \round(($padding[$axis->position] + ($x ? $size / 2 : 0)) * ($end ? 1 : -1), $this->config['precision']),
+					$x ? 'x' : 'y' => \round($x ? $pos : 100 - $pos, $this->config['precision']).'%'
+				];
 
-			// render text
-			$data = $axis->type === 'labels' ? ($axis->data[\intval($i)] ?? $i) : $i;
-			$content = $axis->labels['decorator'] ? \call_user_func($axis->labels['decorator'], $data) : $data;
-			$len = \mb_strlen((string) $content);
-			if ($len > $max) {
-				$max = $len;
-			}
-			if ($x) {
-				$attr['overflow'] = 'visible';
-				$text[] = $this->tag('svg', $attr, $this->tag('text', ['x' => 0, 'y' => 0], $content));
-			} else {
-				$text[] = $this->tag('text', $attr, $content);
+				// render text
+				$len = \mb_strlen((string) $content);
+				if ($len > $max) {
+					$max = $len;
+				}
+				if ($x) {
+					$attr['overflow'] = 'visible';
+					$text[] = $this->tag('svg', $attr, $this->tag('text', ['x' => 0, 'y' => 0], $content));
+				} else {
+					$text[] = $this->tag('text', $attr, $content);
+				}
 			}
 		}
 		$rotate = $axis->labels['angle'] ?? ($x && $max > 3 ? 30 : null);
@@ -208,8 +208,6 @@ class cartesian extends graph {
 			]);
 		}
 
-		// css
-
 		// add responsive CSS
 		if ($x && $resp) {
 			foreach ($resp AS $i => $item) {
@@ -251,11 +249,11 @@ class cartesian extends graph {
 		foreach ($sets AS $item) {
 			if ($item::SPACE) {
 				$spacing = true;
-				$count = \count($item->data);
+				$count = $item->data->length;
 				break;
 			}
 		}
-		return $spacing ? 100 / $count / 2 : 0;
+		return $spacing && $count ? 100 / $count / 2 : 0;
 	}
 
 	protected function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : string {

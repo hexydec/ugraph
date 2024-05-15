@@ -4,89 +4,100 @@ namespace hexydec\ugraph;
 
 class axis {
 
-	protected array $config = [
-		'position' => 'left',
-		'type' => null, // type of axis - labels|date|time|number, null to autodetect
-		'data' => null, // for labels, stores the values
-		'display' => true, // whether to display the axis
-		'min' => null, // minimum value, null for auto
-		'max' => null, // maximum value, null for auto
-		'steps' => null, // map over the lower values if not set
-		'lines' => 11, // calculate the number of lines from this value
-		'width' => 80, // width of available space to use when rendering for example bars
-		'reverse' => false, // flip the axis
-		'space' => false, // specifies whether to give space on either site of the chart to allow for data points that fill the availble space
-		'title' => [
-			'font' => null,
-			'size' => null,
-			'text' => null,
-			'padding' => 10,
-			'display' => true
-		],
-		'labels' => [
-			'font' => null,
-			'size' => null,
-			'decorator' => null, // callable
-			'color' => null,
-			'steps' => null,
-			'display' => true,
-			'angle' => null // what angle the labels display at
-		],
-		'ticks' => [
-			'width' => 5,
-			'stroke' => 1,
-			'padding' => 5,
-			'steps' => null,
-			'color' => '#999',
-			'display' => true
-		],
-		'grid' => [
-			'stroke' => 1,
-			'steps' => null,
-			'color' => '#DDD',
-			'display' => true
-		]
+	protected string $position = 'left'; // axis position (cartesian)
+	protected ?string $type = null; // type of axis - labels|date|time|number, null to autodetect
+	protected bool $display = true; // whether to display the axis
+	protected ?float $min = null; // minimum value, null for auto
+	protected ?float $max = null; // maximum value, null for auto
+	protected ?float $steps = null; // map over the lower values if not set
+	protected int $lines = 11; // calculate the number of lines from this value
+	protected int $width = 80; // width of available space to use when rendering for example bars
+	protected bool $reverse = false; // flip the axis
+	protected bool $space = false;  // specifies whether to give space on either site of the chart to allow for data points that fill the availble space
+	protected data $data;
+	protected array|string $title = [
+		'font' => null,
+		'size' => null,
+		'text' => null,
+		'padding' => 10,
+		'display' => true
 	];
 
-	public array $sets;
+	protected array $labels = [
+		'font' => null,
+		'size' => null,
+		'decorator' => null, // callable
+		'color' => null,
+		'steps' => null,
+		'display' => true,
+		'angle' => null // what angle the labels display at
+	];
+	protected array $ticks = [
+		'width' => 5,
+		'stroke' => 1,
+		'padding' => 5,
+		'steps' => null,
+		'color' => '#999',
+		'display' => true
+	];
+	protected array $grid = [
+		'stroke' => 1,
+		'steps' => null,
+		'color' => '#DDD',
+		'display' => true
+	];
+
+	protected array $sets;
 
 	public function __construct(array $config, array $sets = []) {
-		$config = \array_replace_recursive($this->config, $config);
+		$this->data = $sets[0]->data;
+
+		// copy config to properties
+		$colours = ['color', 'background'];
+		foreach (\array_keys(\get_object_vars($this)) AS $key) {
+			if (\array_key_exists($key, $config)) {
+				if (\in_array($key, $colours)) {
+					$config[$key] = new colour($config[$key]['color'] ?? $config[$key], $config[$key]['opacity'] ?? null);
+				}
+				$this->{$key} = \is_array($this->{$key}) && \is_array($config[$key]) ? \array_merge($this->{$key}, $config[$key]) : $config[$key];
+			}
+		}
 
 		// work out type
-		if ($config['type'] === null) {
-			$config['type'] = $this->getType($config['data']);
+		if (empty($this->type)) {
+			$this->type = $this->getType($sets[0]);
 		}
 
 		// work out min and max and steps
-		$nice = $config['type'] === 'number';
-		$min = $config['min'] ?? $this->{$config['reverse'] ? 'getMax' : 'getMin'}($sets, $config['type'], $nice);
-		$max = $config['max'] ?? $this->{$config['reverse'] ? 'getMin' : 'getMax'}($sets, $config['type']);
-		$lines = \min($config['lines'] ?? 5, \count($sets[0]->data));
-		$steps = $config['steps'] ?? $this->getSteps($min, $max, $lines, $config['type'] !== 'number', $nice);
+		$nice = $this->type === 'number';
+		$reverse = $this->reverse;
+		$min = $this->min ?? $this->{$reverse ? 'getMax' : 'getMin'}($sets, $this->type, $nice);
+		$max = $this->max ?? $this->{$reverse ? 'getMin' : 'getMax'}($sets, $this->type);
+		$lines = \min($this->lines ?? 5, $sets[0]->data->length);
+		$steps = $this->steps ?? $this->getSteps($min, $max, $lines, !$nice, $nice);
 
 		// add up to next step to top
-		if ($config['max'] === null && $nice && ($remain = \fmod($max - $min, $steps)) > 0) {
+		if ($this->max === null && $nice && ($remain = \fmod($max - $min, $steps)) > 0) {
 			$max += $steps - $remain;
 		}
 
 		// set the axis min and max
 		if ($min === $max) {
-			if ($config['min'] === null) {
-				${$config['reverse'] ? 'max' : 'min'}--;
+			if ($this->min === null) {
+				${$reverse ? 'max' : 'min'}--;
 			}
-			if ($config['max'] === null) {
-				${$config['reverse'] ? 'min' : 'max'}++;
+			if ($this->max === null) {
+				${$reverse ? 'min' : 'max'}++;
 			}
 		}
-		$config['min'] = $min;
-		$config['max'] = $max;
-		$config['steps'] = $steps;
+		$this->min = $min;
+		$this->max = $max;
+		$this->steps = $steps;
 
 		// sort out steps
 		foreach (['grid', 'ticks', 'labels'] AS $item) {
-			if ($config[$item]['steps'] === null) {
-				$config[$item]['steps'] = $steps;
+			if ($this->{$item}['steps'] === null) {
+				$this->{$item}['steps'] = $steps;
 			}
 		}
 
@@ -94,20 +105,19 @@ class axis {
 		foreach ($sets AS $item) {
 
 			// does the dataset take up space left and right of the centrepoint
-			if ($item->space) {
-				$this->config['space'] = true;
+			if ($item::SPACE) {
+				$this->space = true;
 			}
 			$item->axisobj = $this;
 		}
-		$this->config = $config;
 		$this->sets = $sets;
 	}
 
-	protected function getType(?array $data) {
-		if (isset($data[0])) {
-			if (\is_string($data[0])) {
+	protected function getType(dataset $set) {
+		if (($value = $set->get(0)) !== false) {
+			if (\is_string($value)) {
 				return 'labels';
-			} elseif ($data[0] instanceof \DateTime) {
+			} elseif ($value instanceof \DateTime) {
 				return 'date';
 			}
 		}
@@ -128,7 +138,7 @@ class axis {
 	protected function getMax(?array $sets, string $type, bool $nice = false) : float|int {
 		$max = null;
 		foreach ($sets AS $item) {
-			$setmax = $type === 'labels' ? \count($item->data)-1 : $item->max;
+			$setmax = $type === 'labels' ? $item->data->length-1 : $item->max;
 			if ($max === null || $max < $setmax) {
 				$max = $setmax;
 			}
@@ -163,7 +173,14 @@ class axis {
 		return $value;
 	}
 
+	public function getLabel(int $i) {
+		if ($this->type !== 'labels' || ($label = $this->sets[0]->get($i)) !== false) {
+			return graph::decorate($label ?? $i, $this->labels['decorator']);
+		}
+		return false;
+	}
+
 	public function __get(string $var) {
-		return $this->config[$var] ?? null;
+		return $this->{$var};
 	}
 }

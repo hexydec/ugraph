@@ -5,47 +5,63 @@ namespace hexydec\ugraph;
 class legend {
 
 	protected graph $graph;
-	protected array $config = [
-		'font' => null,
-		'size' => null,
-		'font-width' => null,
-		'decorator' => null,
-		'spacing' => 5
-	];
+	protected ?string $font = null;
+	protected ?int $size = null;
+	protected ?float $fontwidth = null;
+	protected ?int $spacing = 5;
+	protected ?\Closure $decorator= null;
 
 	public function __construct(graph $graph, array $config) {
 		$this->graph = $graph;
-		$this->config = \array_merge($this->config, $config);
+
+		// copy config to properties
+		$map = ['fontwidth' => 'font-width'];
+		foreach (\array_keys(\get_object_vars($this)) AS $key) {
+			if (\array_key_exists($map[$key] ?? $key, $config)) {
+				$this->{$key} = $config[$map[$key] ?? $key];
+			}
+		}
 	}
 
 	public function draw(array $sets, int &$height = null) : ?string {
-		$config = $this->config;
+
+		// make class props local
+		$size = $this->size;
+		$spacing = $this->spacing;
+		$width = $this->fontwidth;
+
+		// go through each dataset and render
 		$svg = '';
 		$x = 0;
-		$size = $config['size'];
-		$width = $config['font-width'];
 		foreach ($sets AS $item) {
-			if ($item->title) {
+			if ($item->title !== null) {
+
+				// render box
 				$svg .= graph::tag('rect', [
 					'x' => $x,
 					'y' => $item->width,
 					'width' => $size - $item->width,
 					'height' => $size - $item->width,
-					'stroke' => $item->color,
+					'stroke' => $item->color !== null ? $item->color->getFill($this->graph->defs) : null,
 					'stroke-width' => $item->width,
-					'stroke-dasharray' => \is_null($item->dash) ? null : \implode(' ', \array_map(function ($item) : float {
-						return $item / 2;
-					}, \is_array($item->dash) ? $item->dash : [$item->dash])),
-					'fill' => colour::getFill($item->background, $opacity, $this->graph->defs),
-					'fill-opacity' => $opacity,
+					'stroke-dasharray' => \is_null($item->dash) ? null : \implode(' ', \array_map(
+						fn ($item) : float => $item / 2,
+						\is_array($item->dash) ? $item->dash : [$item->dash]
+					)),
+					'fill' => $item->background !== null ? $item->background->getFill($this->graph->defs) : null,
+					'fill-opacity' => $item->background !== null ? $item->background->opacity : null,
 				]);
-				$x += $size + $config['spacing'];
-				$svg .= graph::tag('text', [
+				$x += $size + $spacing;
+
+				// render text
+				$svg .= graph::tag($this->decorator !== null ? 'svg' : 'text', [
 					'x' => $x,
 					'y' => 0,
 					'dominant-baseline' => 'hanging',
-					'role' => 'graphics-category'
-				], $item->title);
+					'role' => 'graphics-category',
+					'font-family' => $this->font,
+					'font-size' => $this->size
+				], $this->graph->decorate($item->title, $this->decorator));
 				$x += \mb_strlen($item->title) * $size * $width;
 				$x += 10;
 			}
