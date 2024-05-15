@@ -44,7 +44,7 @@ class barpoint {
 		$this->y = ($axis->max - $y) * $ydiv;
 
 		// calculate height
-		$count = $this->labels->sets[0]->data->length;
+		$count = $this->labels->data->length;
 		$this->width = $this->axis->width / \count($this->axis->sets) / $count;
 		$this->height = (($axis->max - ($y2 ?? 0)) * $ydiv) - $this->y;
 		$start = $this->axis->width / $count / 2;
