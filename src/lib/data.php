@@ -28,7 +28,7 @@ class data implements \ArrayAccess {
 		unset($this->data[$i]);
 	}
 
-	public function get(string|int|null $field, string|int|null $range = null, ?int $i = null) : int|float|string|array|false {
+	public function get(string|int|null $field, string|int|null $range = null, ?int $i = null) : mixed {
 
 		// sort out arguments
 		if (\is_int($range)) {
@@ -41,7 +41,7 @@ class data implements \ArrayAccess {
 
 			// if specific value requested, return the low and high values
 			if ($i !== null) {
-				return isset($this->data[$i][$field], $this->data[$i][$range]) ? [$this->data[$i][$field], $this->data[$i][$range]] : false;
+				return isset($this->data[$i]) && \array_key_exists($field, $this->data[$i]) && \array_key_exists($range, $this->data[$i]) ? [$this->data[$i][$field], $this->data[$i][$range]] : false;
 
 			// otherwise, merge the data and return as is for getting the min and max
 			} else {
@@ -56,18 +56,18 @@ class data implements \ArrayAccess {
 		} else {
 			$data = $this->data;
 		}
-		return $i !== null ? ($data[$i] ?? false) : $data;
+		return $i !== null ? (\array_key_exists($i, $data) ? $data[$i] : false) : $data;
 	}
 
-	public function min(string|int|null $field = null, ?string $range = null) : int {
-		$data = $this->get($field, $range);
-		$values = \in_array(\gettype(\reset($data)), ['float', 'integer']) ? $data : \array_keys($data);
+	public function min(string|int|null $field = null, ?string $range = null) : int|float {
+		$data = \array_filter($this->get($field, $range), fn (int|string|float|null $value) : bool => $value !== null);
+		$values = \in_array(\gettype(\reset($data)), ['double', 'integer']) ? $data : \array_keys($data);
 		return \min($values);
 	}
 
-	public function max(string|int|null $field = null, ?string $range = null) : int {
-		$data = $this->get($field, $range);
-		$values = \in_array(\gettype(\reset($data)), ['float', 'integer']) ? $data : \array_keys($data);
+	public function max(string|int|null $field = null, ?string $range = null) : int|float {
+		$data = \array_filter($this->get($field, $range), fn (int|string|float|null $value) : bool => $value !== null);
+		$values = \in_array(\gettype(\reset($data)), ['double', 'integer']) ? $data : \array_keys($data);
 		return \max($values);
 	}
 }

@@ -232,7 +232,14 @@ class cartesian extends graph {
 
 		// render graph
 		foreach ($sets AS $item) {
+
+			// draw main
 			$graphs[] = $item->drawGraph($labels, $this->defs);
+
+			// draw comparison graph
+			if ($item->comparefield !== null) {
+				$graphs[] = $item->drawGraph($labels, $this->defs, true);
+			}
 		}
 		return $this->tag('svg', [
 			'width' => '100%',

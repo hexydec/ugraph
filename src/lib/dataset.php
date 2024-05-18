@@ -9,10 +9,12 @@ class dataset {
 	protected int $index = 0;
 	protected ?string $title = null;
 	protected int|string $axis = 0;
-	protected float|int|null $min = null;
-	protected float|int|null $max = null;
 	protected string|int|null $field = null; // the key in the data which contains the data for this dataset
 	protected string|int|null $rangefield = null; // the key in the data that contains a second set of data which forms a data range
+	protected float|int|null $min = null;
+	protected float|int|null $max = null;
+	protected string|int|null $comparefield = null; // the key in the data which contains the data for this dataset
+	protected string|int|null $comparerangefield = null; // the key in the data that contains a second set of data which forms a data range
 	protected ?colour $color = null;
 	protected ?int $width = 3;
 	protected array|int|float|null $dash = null;
@@ -20,6 +22,7 @@ class dataset {
 	protected int $precision = 2; // to how many decimal places should the SVG positions be calculated to; makes the SVG smaller
 	protected data $data;
 	protected array $points = [];
+	protected array $comparepoints = [];
 	protected ?array $responsive = null;
 	protected ?float $animation = 0.5;
 	protected ?\Closure $decorator = null;
@@ -56,8 +59,9 @@ class dataset {
 							return $item;
 						}
 					}
+					return \implode(' - ', \array_reverse($value));
 				}
-				return \implode(' - ', \array_reverse($value));
+				return $value;
 			};
 		}
 
@@ -75,8 +79,13 @@ class dataset {
 
 		// bind data
 		if ($data) {
-			$this->min = $data->min($this->field, $this->rangefield);
-			$this->max = $data->max($this->field, $this->rangefield);
+			if ($this->comparefield !== null) {
+				$this->min = \min($data->min($this->field, $this->rangefield), $data->min($this->comparefield, $this->comparerangefield));
+				$this->max = \max($data->max($this->field, $this->rangefield), $data->max($this->comparefield, $this->comparerangefield));
+			} else {
+				$this->min = $data->min($this->field, $this->rangefield);
+				$this->max = $data->max($this->field, $this->rangefield);
+			}
 		}
 	}
 
@@ -84,12 +93,12 @@ class dataset {
 		return $this->{$var};
 	}
 
-	public function get(?int $i = null) {
-		return $this->data->get($this->field, $this->rangefield, $i);
+	public function get(?int $i = null, bool $compare = false) : mixed {
+		return $this->data->get($compare ? $this->comparefield : $this->field, $compare ? $this->comparerangefield : $this->rangefield, $i);
 	}
 
-	public function decorate(?int $i = null, ?\Closure $decorator = null) : string {
-		$label = $this->data->get($this->field, $this->rangefield, $i);
-		return $this->graph->decorate($label, $decorator ?? $this->decorator);
+	public function decorate(?int $i = null, ?\Closure $decorator = null, bool $compare = false) : ?string {
+		$label = $this->data->get($compare ? $this->comparefield : $this->field, $compare ? $this->comparerangefield : $this->rangefield, $i);
+		return $this->graph->decorate($label, $decorator ?? $this->decorator, $this->data, $i);
 	}
 }

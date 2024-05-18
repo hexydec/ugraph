@@ -267,7 +267,14 @@ class radar extends graph {
 
 		// render graph, bottom up
 		foreach (\array_reverse($sets) AS $item) {
+
+			// draw main
 			$graphs[] = $item->drawGraph($labels, $this->defs);
+
+			// draw comparison graph
+			if ($item->comparefield !== null) {
+				$graphs[] = $item->drawGraph($labels, $this->defs, true);
+			}
 		}
 
 		// render points

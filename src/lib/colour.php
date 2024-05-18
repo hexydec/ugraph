@@ -5,7 +5,7 @@ namespace hexydec\ugraph;
 class colour {
 
 	protected string|array|null $colour = null;
-	protected ?float $opacity = null;
+	public ?float $opacity = null;
 	protected ?string $offset = null;
 
 	public function __construct(string|array|null $colour, ?float $opacity = null, ?string $offset = null) {
@@ -24,6 +24,17 @@ class colour {
 	public function __get(string $var) {
 		return $this->{$var};
 	}
+	
+	protected function getHexOpacity(float $opacity): string {
+	  // Scale the float by 255
+	  $scaled = \intval($opacity * 255);
+	
+	  // Convert to hex string
+	  $hex = \dechex($scaled);
+	
+	  // Ensure two digits with leading zero padding
+	  return \str_pad($hex, 2, '0', STR_PAD_LEFT);
+	}
 
 	public function getFill(array &$defs = []) : ?string {
 
@@ -33,7 +44,7 @@ class colour {
 
 		// string colour name
 		} elseif (\is_string($this->colour)) {
-		 	return $this->colour;
+		 	return $this->colour.($this->opacity !== null ? $this->getHexOpacity($this->opacity) : '');
 
 		// array of gradient colours
 		} else {
@@ -47,7 +58,7 @@ class colour {
 				$svg = '';
 				foreach ($this->colour AS $item) {
 					$svg .= graph::tag('stop', [
-						'stop-color' => $item->colour,
+						'stop-color' => $item->colour.($this->opacity !== null ? $this->getHexOpacity($this->opacity) : ''), // add overall opacity as hex
 						'stop-opacity' => $item->opacity,
 						'offset' => $item->offset
 					]);

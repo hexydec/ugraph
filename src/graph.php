@@ -107,8 +107,10 @@ class graph {
 			'field' => $axis['field'] ?? null
 		], $data);
 
+		$axis['labels'] = $axis; // must merge config as axis labels also
+
 		// get the axis
-		return new axis($axis ?? [], [$set]);
+		return new axis($axis, [$set]);
 	}
 
 	protected function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : string {
@@ -319,7 +321,7 @@ class graph {
 		return $css;
 	}
 
-	public static function decorate(int|float|string|array|null $value, \Closure $decorator = null) : ?string {
-		return $decorator ? $decorator($value) : (\is_array($value) ? \implode(' - ', $value) : \strval($value));
+	public static function decorate(int|float|string|array|null $value, \Closure|string|null $decorator, ?data $data = null, ?int $i = null) : ?string {
+		return $decorator !== null ? $decorator($value, $data, $i) : (\is_array($value) ? \implode(' - ', $value) : \strval($value));
 	}
 }

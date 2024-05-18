@@ -75,7 +75,7 @@ class tooltip {
 			]);
 
 			// render set name and value
-			$value = $item->decorate($i); //$this->graph->decorate($item->data[$i] ?? null, $item->decorator);
+			$value = $item->decorate($i);
 			$text = $item->title.': '.(\is_array($value) ? $value[0].' - '.$value[1] : $value);
 			$svg[] = $this->graph->tag('text', [
 				'x' => $left + $size + $spacing,

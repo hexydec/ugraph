@@ -32,8 +32,8 @@ class bar extends line {
 		parent::__construct($graph, $config, $data);
 	}
 
-	public function drawGraph(axis $labels, array &$defs = []) : ?string {
-		if (($points = $this->getPoints($labels)) !== false) {
+	public function drawGraph(axis $labels, array &$defs = [], bool $compare = false) : ?string {
+		if (($points = $this->getPoints($labels, $compare)) !== false) {
 			$prec = $this->precision;
 			$bars = [];
 
@@ -62,14 +62,17 @@ class bar extends line {
 		return null;
 	}
 
-	public function getPoints(axis $labels) : array {
-		if (empty($this->points)) {
+	public function getPoints(axis $labels, bool $compare = false) : array {
+		$key = $compare ? 'points' : 'comparepoints';
+		if (empty($this->{$key})) {
 			$i = 0;
-			while (($item = $this->data->get($this->field, $this->rangefield, $i)) !== false) {
-				$this->points[] = new barpoint($this, $labels, $this->axisobj, $i, $item[0] ?? $item, $item[1] ?? null);
+			$field = $compare ? $this->comparefield : $this->field;
+			$range= $compare ? $this->comparerangefield : $this->rangefield;
+			while (($item = $this->data->get($field, $range, $i)) !== false) {
+				$this->{$key}[] = new barpoint($this, $labels, $this->axisobj, $i, $item[0] ?? $item, $item[1] ?? null);
 				$i++;
 			}
 		}
-		return $this->points;
+		return $this->{$key};
 	}
 }

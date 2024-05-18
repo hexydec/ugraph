@@ -175,7 +175,7 @@ class axis {
 
 	public function getLabel(int $i) {
 		if ($this->type !== 'labels' || ($label = $this->sets[0]->get($i)) !== false) {
-			return graph::decorate($label ?? $i, $this->labels['decorator']);
+			return graph::decorate($label ?? $i, $this->labels['decorator'], $this->sets[0]->data, $i);
 		}
 		return false;
 	}

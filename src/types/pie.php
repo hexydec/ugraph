@@ -8,27 +8,23 @@ class pie extends graph {
 
 	public function __construct(array $config) {
 
-		// set dataset type to radial
+		// create default dataset
 		if (empty($config['datasets'])) {
-			$config['datasets'] = [[
-				'type' => 'piedata',
-				'width' => 0,
-				'radius' => $config['radius'] ?? 0,
-				'spacing' => 0
-			]];
-		} else {
-			foreach ($config['datasets'] AS &$item) {
-				$item['type'] = 'piedata';
-				if (!isset($item['width'])) {
-					$item['width'] = 0;
-				}
-				$item['radius'] = $config['radius'] ?? 0;
-				if (!isset($item['spacing'])) {
-					$item['spacing'] = 0;
-				}
-			}
-			unset($item);
+			$config['datasets'] = [[]];
 		}
+		
+		// set defaults
+		foreach ($config['datasets'] AS &$item) {
+			$item['type'] = 'piedata';
+			if (!isset($item['width'])) {
+				$item['width'] = 0;
+			}
+			$item['radius'] = $config['radius'] ?? 0;
+			if (!isset($item['spacing'])) {
+				$item['spacing'] = 0;
+			}
+		}
+		unset($item);
 
 		// set defaults
 		$config = \array_replace_recursive([
@@ -40,6 +36,14 @@ class pie extends graph {
 			],
 			'legend' => [
 				'display' => false
+			],
+			'labels' => [ //  adds percentage onto the label
+				'decorator' => function (string $value, data $data, int $i) use ($config) : string {
+					$column = $data->get($config['datasets'][0]['field']);
+					$total = \array_sum($column);
+					$percent = 100 / $total * $column[$i];
+					return $value.' ('.\round($percent).'%)';
+				}
 			],
 			'radius' => 0 // for doughnuts, how big the hole in the middle is, in %
 		], $config);

@@ -46,8 +46,8 @@ class line extends dataset {
 		return $this->{$var};
 	}
 
-	public function drawGraph(axis $labels, array &$defs = []) : ?string {
-		if (($points = $this->getPoints($labels)) !== false) {
+	public function drawGraph(axis $labels, array &$defs = [], bool $compare = false) : ?string {
+		if (($points = $this->getPoints($labels, $compare)) !== false) {
 			$prec = $this->precision;
 			$low = [];
 			$high = [];
@@ -96,15 +96,30 @@ class line extends dataset {
 				]);
 			}
 
+			// get colour
+			if ($compare && $this->color !== null) {
+				$stroke = clone $this->color;
+				$stroke->opacity = 0.4;
+			} else {
+				$stroke = $this->color;
+			}
+
+			// get background
+			if ($compare && $this->background !== null) {
+				$background = clone $this->background;
+				$background->opacity = 0.4;
+			} else {
+				$background = $this->color;
+			}
+
 			// render path
 			$attr = [
 				'class' => 'l',
 				'd' => $this->animation ? null : \implode('', $low),
-				'stroke' => $this->color !== null ? $this->color->getFill($defs) : null,
-				'stroke-width' => $this->width,
+				'stroke' => $stroke !== null ? $stroke->getFill($defs) : null,
+				'stroke-width' => $stroke !== null ? $this->width : null,
 				'stroke-dasharray' => $this->dash,
-				'fill' => $this->background !== null ? $this->background->getFill($defs) : null,
-				'fill-opacity' => $this->background->opacity,
+				'fill' => $background !== null ? $background->getFill($defs) : 'none',
 				'vector-effect' => $this->responsive ? 'non-scaling-stroke' : null
 			];
 			return graph::tag('path', $attr, $animation ?? null);
@@ -112,13 +127,14 @@ class line extends dataset {
 		return null;
 	}
 
-	public function getPoints(axis $labels) : array {
-		if (empty($this->points)) {
+	public function getPoints(axis $labels, bool $compare = false) : array|false {
+		$key = $compare ? 'comparepoints' : 'points';
+		if (empty($this->{$key})) {
 			$config = $this->config['points'];
 
 			// make point objects
 			$i = 0;
-			while (($item = $this->data->get($this->field, $this->rangefield, $i)) !== false) {
+			while (($item = $this->get($i, $compare)) !== false) {
 				$value = $labels->type === 'number' ? $labels->sets[0]->get($i) - $labels->min : $i;
 				if (\is_array($item)) {
 					$points = [];
@@ -126,15 +142,15 @@ class line extends dataset {
 						$pos = $this->getPosition($labels, $value, \floatval($val));
 						$points[] = new point($config, $pos['x'], $pos['y']);
 					}
-					$this->points[] = $points;
+					$this->{$key}[] = $points;
 				} else {
 					$pos = $this->getPosition($labels, $value, \floatval($item));
-					$this->points[] = new point($config, $pos['x'], $pos['y']);
+					$this->{$key}[] = new point($config, $pos['x'], $pos['y']);
 				}
 				$i++;
 			}
 		}
-		return $this->points;
+		return $this->{$key} ?: false;
 	}
 
 	protected function getPosition(axis $labels, float $x, float $y) : array {
