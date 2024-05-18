@@ -322,6 +322,12 @@ class graph {
 	}
 
 	public static function decorate(int|float|string|array|null $value, \Closure|string|null $decorator, ?data $data = null, ?int $i = null) : ?string {
-		return $decorator !== null ? $decorator($value, $data, $i) : (\is_array($value) ? \implode(' - ', $value) : \strval($value));
+		if ($decorator === null) {
+			return \is_array($value) ? \implode(' - ', $value) : \strval($value);
+		} elseif (\is_string($decorator)) {
+			return $decorator($value);
+		} else {
+			return $decorator($value, $data, $i);
+		}
 	}
 }
