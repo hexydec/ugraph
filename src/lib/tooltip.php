@@ -37,57 +37,66 @@ class tooltip {
 	}
 
 	public function draw(array $sets, axis $labels, int $i, string $x, string $y) : string {
-		$label = $labels->getlabel($i);
+
+		// render title
+		$config = $labels->tooltip;
+		$label = $labels->getlabel($i, $config['decorator'] ?? fn (string $value) : string => $value); // don't use default decorator
 		$max = \mb_strlen((string) $label);
-		$size = $this->size;
-		$fontwidth = $this->fontwidth;
 		$padding = $this->padding;
-		$spacing = $this->spacing;
+		$size = $config['size'] ?? $this->size;
 		$height = $this->width + $padding + ($size / 2);
 		$left = $this->width + $padding;
-
-		// add title
 		$svg = [
 			$this->graph->tag('text', [
 				'x' => $left,
 				'y' => $height,
-				'font-weight' => 'bold'
+				'font-family' => $config['font'],
+				'font-weight' => $config['weight'],
+				'font-style' => $config['style'],
+				'font-size' => $config['size'],
+				'color' => $config['color']
 			], $label)
 		];
 		$height += $size + $padding;
 
+		// config
+		$size = $this->size;
+		$fontwidth = $this->fontwidth;
+		$spacing = $this->spacing;
+
 		// add each value to tooltip
 		foreach ($sets AS $item) {
+			if (($value = $item->decorate($i)) !== null) {
 
-			// render icon
-			$svg[] = $this->graph->tag('rect', [
-				'x' => $item->width + $left,
-				'y' => $height - ($size / 2),
-				'width' => $size - $item->width,
-				'height' => $size - $item->width,
-				'stroke' => $item->color !== null ? $item->color->getFill($this->graph->defs) : null,
-				'stroke-width' => $item->width,
-				'stroke-dasharray' => \is_null($item->dash) ? null : \implode(' ', \array_map(function ($item) : float {
-					return $item / 2;
-				}, \is_array($item->dash) ? $item->dash : [$item->dash])),
-				'fill' => $item->background !== null ? $item->background->getFill($this->graph->defs) : null,
-				'fill-opacity' => $item->background !== null ? $item->background->opacity : null
-			]);
+				// render icon
+				$svg[] = $this->graph->tag('rect', [
+					'x' => $item->width + $left,
+					'y' => $height - ($size / 2),
+					'width' => $size - $item->width,
+					'height' => $size - $item->width,
+					'stroke' => $item->color !== null ? $item->color->getFill($this->graph->defs) : null,
+					'stroke-width' => $item->width,
+					'stroke-dasharray' => \is_null($item->dash) ? null : \implode(' ', \array_map(function ($item) : float {
+						return $item / 2;
+					}, \is_array($item->dash) ? $item->dash : [$item->dash])),
+					'fill' => $item->background !== null ? $item->background->getFill($this->graph->defs) : null,
+					'fill-opacity' => $item->background !== null ? $item->background->opacity : null
+				]);
 
-			// render set name and value
-			$value = $item->decorate($i);
-			$text = $item->title.': '.(\is_array($value) ? $value[0].' - '.$value[1] : $value);
-			$svg[] = $this->graph->tag('text', [
-				'x' => $left + $size + $spacing,
-				'y' => $height
-			], $text);
+				// render set name and value
+				$text = $item->title.': '.(\is_array($value) ? $value[0].' - '.$value[1] : $value);
+				$svg[] = $this->graph->tag('text', [
+					'x' => $left + $size + $spacing,
+					'y' => $height
+				], $text);
 
-			// update tracking numbers
-			$len = \mb_strlen($text);
-			if ($len > $max) {
-				$max = $len;
+				// update tracking numbers
+				$len = \mb_strlen($text);
+				if ($len > $max) {
+					$max = $len;
+				}
+				$height += $size + $padding;
 			}
-			$height += $size + $padding;
 		}
 
 		// calculate box width

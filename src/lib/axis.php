@@ -18,19 +18,32 @@ class axis {
 	protected array|string $title = [
 		'font' => null,
 		'size' => null,
-		'text' => null,
+		'weight' => null,
+		'style' => null,
+		'color' => null,
+		'decorator' => null, // callable
 		'padding' => 10,
 		'display' => true
 	];
-
 	protected array $labels = [
 		'font' => null,
 		'size' => null,
-		'decorator' => null, // callable
+		'weight' => null,
+		'style' => null,
 		'color' => null,
+		'decorator' => null, // callable
 		'steps' => null,
 		'display' => true,
 		'angle' => null // what angle the labels display at
+	];
+	protected array $tooltip = [
+		'font' => null,
+		'size' => null,
+		'weight' => 'bold',
+		'style' => null,
+		'color' => null,
+		'decorator' => null, // callable
+		'display' => true,
 	];
 	protected array $ticks = [
 		'width' => 5,
@@ -173,11 +186,11 @@ class axis {
 		return $value;
 	}
 
-	public function getLabel(int $i) {
+	public function getLabel(int $i, string|\Closure|null $decorator = null) : ?string {
 		if ($this->type !== 'labels' || ($label = $this->sets[0]->get($i)) !== false) {
-			return graph::decorate($label ?? $i, $this->labels['decorator'], $this->sets[0]->data, $i);
+			return graph::decorate($label ?? $i, $decorator ?? $this->labels['decorator'], $this->sets[0]->data, $i);
 		}
-		return false;
+		return null;
 	}
 
 	public function __get(string $var) {

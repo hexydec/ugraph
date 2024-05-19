@@ -123,7 +123,7 @@ class graph {
 
 		// precalculate
 		foreach ($sets AS $i => $item) {
-			if (($items = $item->getPoints($labels)) !== false && ($items[0]->display ?? $items[0][0]->display)) {
+			if ($item->min !== null && ($items = $item->getPoints($labels)) !== false && ($items[0]->display ?? $items[0][0]->display)) {
 				$points[$i] = $items;
 				$config = \is_array($items[0]) ? $items[0][0] : $items[0];
 

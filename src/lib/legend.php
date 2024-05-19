@@ -34,7 +34,7 @@ class legend {
 		$svg = '';
 		$x = 0;
 		foreach ($sets AS $item) {
-			if ($item->title !== null) {
+			if ($item->title !== null && $item->min !== null) {
 
 				// render box
 				$svg .= graph::tag('rect', [

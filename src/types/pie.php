@@ -38,11 +38,13 @@ class pie extends graph {
 				'display' => false
 			],
 			'labels' => [ //  adds percentage onto the label
-				'decorator' => function (string $value, data $data, int $i) use ($config) : string {
-					$column = $data->get($config['datasets'][0]['field']);
-					$total = \array_sum($column);
-					$percent = 100 / $total * $column[$i];
-					return $value.' ('.\round($percent).'%)';
+				'decorator' => function (string $value, data $data, int $i) use ($config) : ?string {
+					if (($column = $data->get($config['datasets'][0]['field'])) !== null) {
+						$total = \array_sum($column);
+						$percent = 100 / $total * $column[$i];
+						return $percent >= 2 ? $value.' ('.\round($percent).'%)' : null;
+					}
+					return null;
 				}
 			],
 			'radius' => 0 // for doughnuts, how big the hole in the middle is, in %
@@ -69,36 +71,42 @@ class pie extends graph {
 		$i = 0;
 		$cumulative = 0;
 		while (($item = $set->get($i)) !== false) {
-			$cumulative += $item;
-			$angle = ($cumulative - $item / 2) * $deg - 90; // work out the angle, rotate backwards 90deg
-			$rotate = $angle > 180 ? $angle - 270 : $angle + 90; // rotate forward 90deg, still between -90 and 270
+			if (($content = $axis->getLabel($i)) !== null) {
+				$cumulative += $item;
+				$angle = ($cumulative - $item / 2) * $deg - 90; // work out the angle, rotate backwards 90deg
+				$rotate = $angle > 180 ? $angle - 270 : $angle + 90; // rotate forward 90deg, still between -90 and 270
 
-			// percentage position of wrapping SVG
-			$x = \round($rad + $rad * \cos($angle * self::RADIANS), $prec);
-			$y = \round($rad + $rad * \sin($angle * self::RADIANS), $prec);
+				// percentage position of wrapping SVG
+				$x = \round($rad + $rad * \cos($angle * self::RADIANS), $prec);
+				$y = \round($rad + $rad * \sin($angle * self::RADIANS), $prec);
 
-			// render text
-			$content = $axis->getLabel($i);
-			$obj = $this->tag('text', [ // calc point position
-				'x' => ($pad / 90) * ($rotate > 90 ? 180 - $rotate : $rotate),
-				'y' => ($pad / 90) * ($angle > 90 ? 180 - $angle : $angle) + ($y ? 0 : $size / -2) + ($y < 100 ? 0 : $size / 2), // raise top item, lower bottom
-				'text-anchor' => \in_array($angle, [-90, 90]) ? 'middle' : ($angle > 90 ? 'end' : null),
-				'dominant-baseline' => \in_array($angle, [0, 180]) ? 'middle' : ($angle < 180 && $angle > 0 ? 'hanging' : 'text-top')
-			], $content);
+				// render text
+				$obj = $this->tag('text', [ // calc point position
+					'x' => ($pad / 90) * ($rotate > 90 ? 180 - $rotate : $rotate),
+					'y' => ($pad / 90) * ($angle > 90 ? 180 - $angle : $angle) + ($y ? 0 : $size / -2) + ($y < 100 ? 0 : $size / 2), // raise top item, lower bottom
+					'text-anchor' => \in_array($angle, [-90, 90]) ? 'middle' : ($angle > 90 ? 'end' : null),
+					'dominant-baseline' => \in_array($angle, [0, 180]) ? 'middle' : ($angle < 180 && $angle > 0 ? 'hanging' : 'text-top'),
+					'font-family' => $axis->labels['font'],
+					'font-weight' => $axis->labels['weight'],
+					'font-style' => $axis->labels['style'],
+					'font-size' => $axis->labels['size'],
+					'color' => $axis->labels['color']
+				], $content);
 
-			// position in an SVG
-			$text[] = $this->tag('svg', [
-				'class' => 'lx',
-				'overflow' => 'visible',
-				'x' => $x.'%',
-				'y' => $y.'%',
-			], $obj);
+				// position in an SVG
+				$text[] = $this->tag('svg', [
+					'class' => 'lx',
+					'overflow' => 'visible',
+					'x' => $x.'%',
+					'y' => $y.'%',
+				], $obj);
 
-			// work out max padding
-			$textwidth = \mb_strlen((string) $content) * $size * $width;
-			$len = $textwidth - (($height / 2) * ((\intval($x) % 50) / 100));
-			if ($len > $max) {
-				$max = $len;
+				// work out max padding
+				$textwidth = \mb_strlen((string) $content) * $size * $width;
+				$len = $textwidth - (($height / 2) * ((\intval($x) % 50) / 100));
+				if ($len > $max) {
+					$max = $len;
+				}
 			}
 			$i++;
 		}

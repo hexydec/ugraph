@@ -59,15 +59,15 @@ class data implements \ArrayAccess {
 		return $i !== null ? (\array_key_exists($i, $data) ? $data[$i] : false) : $data;
 	}
 
-	public function min(string|int|null $field = null, ?string $range = null) : int|float {
+	public function min(string|int|null $field = null, ?string $range = null) : int|float|null {
 		$data = \array_filter($this->get($field, $range), fn (int|string|float|null $value) : bool => $value !== null);
 		$values = \in_array(\gettype(\reset($data)), ['double', 'integer']) ? $data : \array_keys($data);
-		return \min($values);
+		return $values ? \min($values) : null;
 	}
 
-	public function max(string|int|null $field = null, ?string $range = null) : int|float {
+	public function max(string|int|null $field = null, ?string $range = null) : int|float|null {
 		$data = \array_filter($this->get($field, $range), fn (int|string|float|null $value) : bool => $value !== null);
 		$values = \in_array(\gettype(\reset($data)), ['double', 'integer']) ? $data : \array_keys($data);
-		return \max($values);
+		return $values ? \max($values) : null;
 	}
 }

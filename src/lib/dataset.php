@@ -78,7 +78,7 @@ class dataset {
 		}
 
 		// bind data
-		if ($data) {
+		if ($data->length) {
 			if ($this->comparefield !== null) {
 				$this->min = \min($data->min($this->field, $this->rangefield), $data->min($this->comparefield, $this->comparerangefield));
 				$this->max = \max($data->max($this->field, $this->rangefield), $data->max($this->comparefield, $this->comparerangefield));

@@ -129,7 +129,7 @@ class radar extends graph {
 		$padding['bottom'] += $size;
 		$max = 0;
 		$i = 0;
-		while (($item = $axis->getLabel($i)) !== false) {
+		while (($item = $axis->getLabel($i)) !== null) {
 			$angle = $i * $deg - 90; // work out the angle, rotate backwards 90deg
 			$rotate = $angle > 180 ? $angle - 270 : $angle + 90; // rotate forward 90deg, still between -90 and 270
 
@@ -142,7 +142,12 @@ class radar extends graph {
 				'x' => ($pad / 90) * ($rotate > 90 ? 180 - $rotate : $rotate),
 				'y' => ($pad / 90) * ($angle > 90 ? 180 - $angle : $angle) + ($y ? 0 : $size / -2) + ($y < 100 ? 0 : $size / 2), // raise top item, lower bottom
 				'text-anchor' => \in_array($angle, [-90, 90]) ? 'middle' : ($angle > 90 ? 'end' : null),
-				'dominant-baseline' => \in_array($angle, [0, 180]) ? 'middle' : ($angle < 180 && $angle > 0 ? 'hanging' : 'text-top')
+				'dominant-baseline' => \in_array($angle, [0, 180]) ? 'middle' : ($angle < 180 && $angle > 0 ? 'hanging' : 'text-top'),
+				'font-family' => $axis->labels['font'],
+				'font-weight' => $axis->labels['weight'],
+				'font-style' => $axis->labels['style'],
+				'font-size' => $axis->labels['size'],
+				'color' => $axis->labels['color']
 			], $item);
 
 			// position in an SVG

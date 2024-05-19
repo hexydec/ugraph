@@ -69,7 +69,7 @@ class cartesian extends graph {
 
 		// generate labels
 		for ($i = $axis->min; \round($i) <= $axis->max; $i += $axis->labels['steps']) {
-			if (($content = $axis->getLabel(\intval($i))) !== false) {
+			if (($content = $axis->getLabel(\intval($i))) !== null) {
 				$pos = $percent * ($i - $axis->min) + $spacing;
 				$attr = [
 					$x ? 'y' : 'x' => \round(($padding[$axis->position] + ($x ? $size / 2 : 0)) * ($end ? 1 : -1), $this->config['precision']),
@@ -112,6 +112,9 @@ class cartesian extends graph {
 			'class' => 'l'.($x ? 'x' : 'y'),
 			'text-anchor' => $x ? ($rotate ? 'end' : 'middle') : ($axis->position === 'right' ? 'start' : 'end'),
 			'dominant-baseline' => $rotate ? null : 'middle',
+			'font-family' => $axis->labels['font'],
+			'font-weight' => $axis->labels['weight'],
+			'font-style' => $axis->labels['style'],
 			'font-size' => $axis->labels['size'],
 			'color' => $axis->labels['color']
 		], \implode('', $text));
@@ -232,13 +235,15 @@ class cartesian extends graph {
 
 		// render graph
 		foreach ($sets AS $item) {
+			if ($item->min !== null) {
 
-			// draw main
-			$graphs[] = $item->drawGraph($labels, $this->defs);
+				// draw main
+				$graphs[] = $item->drawGraph($labels, $this->defs);
 
-			// draw comparison graph
-			if ($item->comparefield !== null) {
-				$graphs[] = $item->drawGraph($labels, $this->defs, true);
+				// draw comparison graph
+				if ($item->comparefield !== null) {
+					$graphs[] = $item->drawGraph($labels, $this->defs, true);
+				}
 			}
 		}
 		return $this->tag('svg', [

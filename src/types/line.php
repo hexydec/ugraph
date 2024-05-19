@@ -109,7 +109,7 @@ class line extends dataset {
 				$background = clone $this->background;
 				$background->opacity = 0.4;
 			} else {
-				$background = $this->color;
+				$background = $this->background;
 			}
 
 			// render path
@@ -135,17 +135,23 @@ class line extends dataset {
 			// make point objects
 			$i = 0;
 			while (($item = $this->get($i, $compare)) !== false) {
-				$value = $labels->type === 'number' ? $labels->sets[0]->get($i) - $labels->min : $i;
-				if (\is_array($item)) {
-					$points = [];
-					foreach ($item AS $val) {
-						$pos = $this->getPosition($labels, $value, \floatval($val));
-						$points[] = new point($config, $pos['x'], $pos['y']);
+				if ($labels->type !== 'number') {
+					$value = $i;
+				} elseif (($value = $labels->sets[0]->get($i)) !== null) {
+					$value -= $labels->min;
+				}
+				if ($value !== null) {
+					if (\is_array($item)) {
+						$points = [];
+						foreach ($item AS $val) {
+							$pos = $this->getPosition($labels, $value, \floatval($val));
+							$points[] = new point($config, $pos['x'], $pos['y']);
+						}
+						$this->{$key}[] = $points;
+					} else {
+						$pos = $this->getPosition($labels, $value, \floatval($item));
+						$this->{$key}[] = new point($config, $pos['x'], $pos['y']);
 					}
-					$this->{$key}[] = $points;
-				} else {
-					$pos = $this->getPosition($labels, $value, \floatval($item));
-					$this->{$key}[] = new point($config, $pos['x'], $pos['y']);
 				}
 				$i++;
 			}

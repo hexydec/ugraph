@@ -50,8 +50,11 @@ class colour {
 		} else {
 			static $id = [];
 			static $i = 0;
-			$colours = \array_map(fn (colour $value) : string => $value->colour, \is_array($this->colour) ? $this->colour : [$this->colour]);
-			$key = \json_encode($colours);
+			$colours = \array_map(
+				fn (colour $value) : array => [$value->colour, $value->opacity, $value->offset],
+				\is_array($this->colour) ? $this->colour : [$this->colour]
+			);
+			$key = \json_encode([$colours, $this->opacity]);
 			if (!isset($id[$key])) {
 
 				// render gradient points
