@@ -61,7 +61,7 @@ class legend {
 					'role' => 'graphics-category',
 					'font-family' => $this->font,
 					'font-size' => $this->size
-				], $this->graph->decorate($item->title, $this->decorator));
+				], $this->graph->decorate($item->title, $this->decorator, ['position' => 'legend']));
 				$x += \mb_strlen($item->title) * $size * $width;
 				$x += 10;
 			}

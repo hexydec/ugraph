@@ -186,9 +186,9 @@ class axis {
 		return $value;
 	}
 
-	public function getLabel(int $i, string|\Closure|null $decorator = null) : ?string {
+	public function getLabel(int $i, string|\Closure|null $decorator = null, array $options = []) : ?string {
 		if ($this->type !== 'labels' || ($label = $this->sets[0]->get($i)) !== false) {
-			return graph::decorate($label ?? $i, $decorator ?? $this->labels['decorator'], $this->sets[0]->data, $i);
+			return graph::decorate($label ?? $i, $decorator ?? $this->labels['decorator'], \array_merge(['data' => $this->sets[0]->data, 'index' => $i], $options));
 		}
 		return null;
 	}

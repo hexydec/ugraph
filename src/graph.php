@@ -321,13 +321,15 @@ class graph {
 		return $css;
 	}
 
-	public static function decorate(int|float|string|array|null $value, \Closure|string|null $decorator, ?data $data = null, ?int $i = null) : ?string {
-		if ($decorator === null) {
-			return \is_array($value) ? \implode(' - ', $value) : \strval($value);
-		} elseif (\is_string($decorator)) {
-			return $decorator($value);
+	public static function decorate(int|float|string|array|null $value, \Closure|string|null $decorator = null, array $config = []) : ?string {
+		if (\is_array($value)) {
+			$value = [];
+			foreach (\array_filter($value) AS $item) {
+				$value[] = $decorator === null ? \strval($item) : $decorator($item, [], $config);
+			}
+			return \implode(' - ', $value);
 		} else {
-			return $decorator($value, $data, $i);
+			return $decorator !== null ? $decorator($value, [], $config) : \strval($value);
 		}
 	}
 }

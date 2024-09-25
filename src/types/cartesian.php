@@ -69,7 +69,7 @@ class cartesian extends graph {
 
 		// generate labels
 		for ($i = $axis->min; \round($i) <= $axis->max; $i += $axis->labels['steps']) {
-			if (($content = $axis->getLabel(\intval($i))) !== null) {
+			if (($content = $axis->getLabel(\intval($i), $axis->labels['decorator'], ['position' => 'axis'])) !== null) {
 				$pos = $percent * ($i - $axis->min) + $spacing;
 				$attr = [
 					$x ? 'y' : 'x' => \round(($padding[$axis->position] + ($x ? $size / 2 : 0)) * ($end ? 1 : -1), $this->config['precision']),

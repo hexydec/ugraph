@@ -40,7 +40,7 @@ class tooltip {
 
 		// render title
 		$config = $labels->tooltip;
-		$label = $labels->getlabel($i, $config['decorator'] ?? fn (string $value) : string => $value); // don't use default decorator
+		$label = $labels->getlabel($i, $config['decorator'], ['position' => 'tooltip']);
 		$max = \mb_strlen((string) $label);
 		$padding = $this->padding;
 		$size = $config['size'] ?? $this->size;

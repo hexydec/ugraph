@@ -129,7 +129,7 @@ class radar extends graph {
 		$padding['bottom'] += $size;
 		$max = 0;
 		$i = 0;
-		while (($item = $axis->getLabel($i)) !== null) {
+		while (($item = $axis->getLabel($i, $axis->labels['decorator'], ['position' => 'axis'])) !== null) {
 			$angle = $i * $deg - 90; // work out the angle, rotate backwards 90deg
 			$rotate = $angle > 180 ? $angle - 270 : $angle + 90; // rotate forward 90deg, still between -90 and 270
 
@@ -198,7 +198,7 @@ class radar extends graph {
 				'y' => \round($rad + $radius * \sin($angle), $prec).'%',
 				'class' => 'ly'
 			];
-			$text[] = $this->tag('text', $attr, $axis->getLabel(\intval($i)));
+			$text[] = $this->tag('text', $attr, $axis->getLabel(\intval($i), $axis->labels['decorator'], ['position' => 'axis']));
 		}
 
 		// render text

@@ -7,11 +7,6 @@ class radial extends dataset {
 	const RADIANS = 0.0174532925;
 
 	public function __construct(graph $graph, array $config, data $data) {
-		
-		// set default point color
-		if (empty($config['points']['background'])) {
-			$config['points']['background'] = $config['color'];
-		}
 
 		// set background to a default fade
 		if (!\array_key_exists('background', $config)) {
@@ -27,6 +22,11 @@ class radial extends dataset {
 					'offset' => '100%'
 				]
 			];
+		}
+		
+		// set default point color
+		if (empty($config['points']['background'])) {
+			$config['points']['background'] = $config['color'];
 		}
 		parent::__construct($graph, $config, $data);
 	}
@@ -52,7 +52,7 @@ class radial extends dataset {
 				$background = clone $this->background;
 				$background->opacity = 0.4;
 			} else {
-				$background = $this->color;
+				$background = $this->background;
 			}
 	
 			// render path

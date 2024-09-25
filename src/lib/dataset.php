@@ -25,7 +25,7 @@ class dataset {
 	protected array $comparepoints = [];
 	protected ?array $responsive = null;
 	protected ?float $animation = 0.5;
-	protected ?\Closure $decorator = null;
+	protected \Closure|string|null $decorator = null;
 	protected int $spacing = 0; // how far apart items should be spaced
 	public ?axis $axisobj = null;
 
@@ -99,6 +99,6 @@ class dataset {
 
 	public function decorate(?int $i = null, ?\Closure $decorator = null, bool $compare = false) : ?string {
 		$label = $this->data->get($compare ? $this->comparefield : $this->field, $compare ? $this->comparerangefield : $this->rangefield, $i);
-		return $this->graph->decorate($label, $decorator ?? $this->decorator, $this->data, $i);
+		return $this->graph->decorate($label, $decorator ?? $this->decorator, ['data' => $this->data, 'index' => $i]);
 	}
 }

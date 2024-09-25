@@ -38,11 +38,12 @@ class pie extends graph {
 				'display' => false
 			],
 			'labels' => [ //  adds percentage onto the label
-				'decorator' => function (string $value, data $data, int $i) use ($config) : ?string {
-					if (($column = $data->get($config['datasets'][0]['field'])) !== null) {
+				'decorator' => function (string $key, array $data, array $options) use ($config) : ?string {
+					$field = $config['datasets'][0]['field'];
+					if (($column = $options['data']->get($field)) !== null) {
 						$total = \array_sum($column);
-						$percent = 100 / $total * $column[$i];
-						return $percent >= 2 ? $value.' ('.\round($percent).'%)' : null;
+						$percent = 100 / $total * $column[$options['index']];
+						return $percent >= 2 || $options['position'] !== 'axis' ? ($data[$key] ?? $key).' ('.\round($percent).'%)' : null;
 					}
 					return null;
 				}
@@ -71,7 +72,7 @@ class pie extends graph {
 		$i = 0;
 		$cumulative = 0;
 		while (($item = $set->get($i)) !== false) {
-			if (($content = $axis->getLabel($i)) !== null) {
+			if (($content = $axis->getLabel($i, $axis->labels['decorator'], ['position' => 'axis'])) !== null) {
 				$cumulative += $item;
 				$angle = ($cumulative - $item / 2) * $deg - 90; // work out the angle, rotate backwards 90deg
 				$rotate = $angle > 180 ? $angle - 270 : $angle + 90; // rotate forward 90deg, still between -90 and 270
