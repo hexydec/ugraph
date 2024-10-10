@@ -99,8 +99,8 @@ class line extends dataset {
 			// get colour
 			if ($compare && $this->color !== null) {
 				$stroke = clone $this->color;
-				$stroke->opacity = 0.4;
-				$dash = $this->width;
+				$stroke->opacity = 0.8;
+				$dash = ($this->width * 2).' '.$this->width;
 			} else {
 				$stroke = $this->color;
 				$dash = $this->dash;
@@ -108,7 +108,8 @@ class line extends dataset {
 
 			// get background
 			if ($compare) {
-				$background = null;
+				$background = clone $this->background;
+				$background->opacity = 0.4;
 			} else {
 				$background = $this->background;
 			}
