@@ -99,13 +99,15 @@ class line extends dataset {
 			// get colour
 			if ($compare && $this->color !== null) {
 				$stroke = clone $this->color;
-				$stroke->opacity = 0.4;
+				$stroke->opacity = 0.8;
+				$dash = ($this->width * 2).' '.$this->width;
 			} else {
 				$stroke = $this->color;
+				$dash = $this->dash;
 			}
 
 			// get background
-			if ($compare && $this->background !== null) {
+			if ($compare) {
 				$background = clone $this->background;
 				$background->opacity = 0.4;
 			} else {
@@ -118,7 +120,7 @@ class line extends dataset {
 				'd' => $this->animation ? null : \implode('', $low),
 				'stroke' => $stroke !== null ? $stroke->getFill($defs) : null,
 				'stroke-width' => $stroke !== null ? $this->width : null,
-				'stroke-dasharray' => $this->dash,
+				'stroke-dasharray' => $stroke !== null ? $dash : null,
 				'fill' => $background !== null ? $background->getFill($defs) : 'none',
 				'vector-effect' => $this->responsive ? 'non-scaling-stroke' : null
 			];
