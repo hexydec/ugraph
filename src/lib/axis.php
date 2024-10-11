@@ -62,7 +62,7 @@ class axis {
 
 	protected array $sets;
 
-	public function __construct(array $config, array $sets = []) {
+	public function __construct(array $config, array $sets) {
 		$this->data = $sets[0]->data;
 
 		// copy config to properties
