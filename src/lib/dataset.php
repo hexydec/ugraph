@@ -6,28 +6,38 @@ class dataset {
 
 	protected graph $graph;
 	protected array $config = [];
-	protected int $index = 0;
 	protected ?string $title = null;
+	protected ?array $responsive = null;
+
+	// mapping
+	protected int $index = 0;
 	protected int|string $axis = 0;
+	public ?axis $axisobj = null;
 	protected string|int|null $field = null; // the key in the data which contains the data for this dataset
 	protected string|int|null $rangefield = null; // the key in the data that contains a second set of data which forms a data range
 	protected float|int|null $min = null;
 	protected float|int|null $max = null;
 	protected string|int|null $comparefield = null; // the key in the data which contains the data for this dataset
 	protected string|int|null $comparerangefield = null; // the key in the data that contains a second set of data which forms a data range
+
+	// data
+	protected data $data;
+	protected array $points = [];
+	protected array $comparepoints = [];
+
+	// display
 	protected ?colour $color = null;
 	protected ?int $width = 3;
 	protected array|int|float|null $dash = null;
 	protected ?colour $background = null;
-	protected int $precision = 2; // to how many decimal places should the SVG positions be calculated to; makes the SVG smaller
-	protected data $data;
-	protected array $points = [];
-	protected array $comparepoints = [];
-	protected ?array $responsive = null;
+	protected ?colour $comparecolor = null;
+	protected ?int $comparewidth = 2;
+	protected array|int|float|null $comparedash = [6, 3];
+	protected ?colour $comparebackground = null;
 	protected ?float $animation = 0.5;
 	protected \Closure|string|null $decorator = null;
 	protected int $spacing = 0; // how far apart items should be spaced
-	public ?axis $axisobj = null;
+	protected int $precision = 2; // to how many decimal places should the SVG positions be calculated to; makes the SVG smaller
 
 	/**
 	 * @var bool Whether the chart needs spacing left and right of the tick
@@ -66,7 +76,7 @@ class dataset {
 		}
 
 		// copy config to properties
-		$colours = ['color', 'background'];
+		$colours = ['color', 'background', 'comparecolor', 'comparebackground'];
 		foreach (\array_keys(\get_object_vars($this)) AS $key) {
 			if ($key !== 'points' && \array_key_exists($key, $config)) {
 				if (\in_array($key, $colours)) {

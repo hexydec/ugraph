@@ -252,10 +252,12 @@ class graph {
 		foreach ($attr AS $key => $item) {
 			if ($item !== null) {
 				$xml .= ' '.$key.'="';
-				if (\is_array($item)) {
-					foreach ($item AS $key => $value) {
-						$xml .= \htmlspecialchars($key.':'.$value.';');
+				if ($key === 'style') {
+					foreach ($item AS $index => $value) {
+						$xml .= \htmlspecialchars($index.':'.$value.';');
 					}
+				} elseif (\is_array($item)) {
+					$xml .= \htmlspecialchars(\implode(' ', $item));
 				} else {
 					$xml .= \is_string($item) ? \htmlspecialchars($item) : $item;
 				}
