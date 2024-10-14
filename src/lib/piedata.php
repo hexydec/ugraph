@@ -40,45 +40,47 @@ class piedata extends dataset {
 	
 			// build pie slices
 			foreach ($data AS $item) {
+				if ($item !== null) {
 	
-				// calculate arc position
-				$cumulative += $item;
-				$percent = ((1 / $max) * $cumulative) - 0.25; // rotate back to 0
-				$arc = 2 * $pi * $percent;
-				$x = \cos($arc);
-				$y = \sin($arc);
-	
-				// render top arc
-				$x1 = \round($top * $x, $prec);
-				$y1 = \round($top * $y, $prec);
-				$largearc = $percent - $prevpercent > 0.5 ? '1' : '0';
-				$path = 'M'.$prevx1.','.$prevy1.'A'.$top.','.$top.' 0,'.$largearc.',1 '.$x1.','.$y1;
-	
-				// render bottom arc
-				if ($bottom !== null) {
-					$x2 = \round($bottom * $x, $prec);
-					$y2 = \round($bottom * $y, $prec);
-					$path .= 'L'.$x2.','.$y2.'A'.$bottom.','.$bottom.' 0,'.$largearc.',0 '.$prevx2.','.$prevy2.'Z';
-				} else {
-					$path .= 'L0,0Z';
-				}
+					// calculate arc position
+					$cumulative += $item;
+					$percent = ((1 / $max) * $cumulative) - 0.25; // rotate back to 0
+					$arc = 2 * $pi * $percent;
+					$x = \cos($arc);
+					$y = \sin($arc);
+		
+					// render top arc
+					$x1 = \round($top * $x, $prec);
+					$y1 = \round($top * $y, $prec);
+					$largearc = $percent - $prevpercent > 0.5 ? '1' : '0';
+					$path = 'M'.$prevx1.','.$prevy1.'A'.$top.','.$top.' 0,'.$largearc.',1 '.$x1.','.$y1;
+		
+					// render bottom arc
+					if ($bottom !== null) {
+						$x2 = \round($bottom * $x, $prec);
+						$y2 = \round($bottom * $y, $prec);
+						$path .= 'L'.$x2.','.$y2.'A'.$bottom.','.$bottom.' 0,'.$largearc.',0 '.$prevx2.','.$prevy2.'Z';
+					} else {
+						$path .= 'L0,0Z';
+					}
 
-				// work out tooltip positions
-				$ty = \min($prevy1, $y1, $prevy2, $y2 ?? 0);
-				$left = \min($prevx1, $x1, $prevx2, $x2 ?? 0);
-				$right = \max($prevx1, $x1, $prevx2, $x2 ?? 0);
-				$tx = $left + ($right / 2);
+					// work out tooltip positions
+					$ty = \min($prevy1, $y1, $prevy2, $y2 ?? 0);
+					$left = \min($prevx1, $x1, $prevx2, $x2 ?? 0);
+					$right = \max($prevx1, $x1, $prevx2, $x2 ?? 0);
+					$tx = $left + ($right / 2);
 
-				// create slice
-				$this->points[] = new slice($config, $tx / 2 + 50, $ty / 2 + 50, $path);
+					// create slice
+					$this->points[] = new slice($config, $tx / 2 + 50, $ty / 2 + 50, $path);
 
-				// remember values for next item
-				$prevpercent = $percent;
-				$prevx1 = $x1;
-				$prevy1 = $y1;
-				if ($bottom !== null) {
-					$prevx2 = $x2;
-					$prevy2 = $y2;
+					// remember values for next item
+					$prevpercent = $percent;
+					$prevx1 = $x1;
+					$prevy1 = $y1;
+					if ($bottom !== null) {
+						$prevx2 = $x2;
+						$prevy2 = $y2;
+					}
 				}
 			}
 		}
