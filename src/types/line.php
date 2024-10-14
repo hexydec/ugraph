@@ -4,12 +4,20 @@ namespace hexydec\ugraph;
 
 class line extends dataset {
 
-	public function __construct(graph $graph, array $config, array $data = null) {
-		
-		// set default point color
-		if (empty($config['points']['background'])) {
-			$config['points']['background'] = $config['color'];
-		}
+	protected graph $graph;
+	public ?axis $axisobj = null;
+
+	/**
+	 * @var bool Whether the chart needs spacing left and right of the tick
+	 */
+	const SPACE = false;
+
+	/**
+	 * @var bool Whether the chart representation is filled by default
+	 */
+	const FILL = false;
+
+	public function __construct(graph $graph, array $config, data $data) {
 
 		// set background to a default fade
 		if (!\array_key_exists('background', $config)) {
@@ -26,18 +34,27 @@ class line extends dataset {
 				]
 			];
 		}
+		
+		// set default point color
+		if (empty($config['points']['background'])) {
+			$config['points']['background'] = $config['color'];
+		}
 		parent::__construct($graph, $config, $data);
 	}
 
-	public function drawGraph(axis $labels, array &$defs = []) : ?string {
-		if (($points = $this->getPoints($labels)) !== false) {
-			$prec = $this->config['precision'];
+	public function __get(string $var) {
+		return $this->{$var};
+	}
+
+	public function drawGraph(axis $labels, array &$defs = [], bool $compare = false) : ?string {
+		if (($points = $this->getPoints($labels, $compare)) !== false) {
+			$prec = $this->precision;
 			$low = [];
 			$high = [];
 			$start = [];
 
 			// render first part of onpage box
-			if (!\is_array($points[0]) && $this->background) {
+			if (!\is_array($points[0]) && $this->background !== null) {
 				$low[] = 'M-10,'.\round($points[0]->y, $prec);
 				$cmd = 'L';
 				$start[] = 'M-10,100';
@@ -61,66 +78,94 @@ class line extends dataset {
 			// render rest of the box
 			if ($high) {
 				$low = \array_merge($low, \array_reverse($high));
-			} elseif ($this->background) {
+			} elseif ($this->background !== null) {
 				$low[] = 'h10V110H0';
 				$start[] = 'h10V110H0';
 			}
 
 			// animate
-			if ($this->config['animation']) {
+			if ($this->animation !== null) {
 				$animation = graph::tag('animate', [
 					'attributeName' => 'd',
-					'dur' => $this->config['animation'].'s',
+					'dur' => $this->animation.'s',
 					'values' => \implode('', $start).';'.\implode('', $low),
 					'fill' => 'freeze',
 					'calcMode' => 'spline',
 					'keySplines' => '0 0.25 0.25 1',
-					'begin' => $this->config['index'] ? ($this->config['index'] * $this->config['animation']).'s' : null
+					'begin' => $this->index ? ($this->index * $this->animation).'s' : null
 				]);
+			}
+
+			// get colour
+			if ($compare && $this->color !== null) {
+				$stroke = clone $this->color;
+				$stroke->opacity = 0.8;
+				$dash = ($this->width * 2).' '.$this->width;
+			} else {
+				$stroke = $this->color;
+				$dash = $this->dash;
+			}
+
+			// get background
+			if ($compare) {
+				$background = clone $this->background;
+				$background->opacity = 0.4;
+			} else {
+				$background = $this->background;
 			}
 
 			// render path
 			$attr = [
 				'class' => 'l',
-				'd' => $this->config['animation'] ? null : \implode('', $low),
-				'stroke' => $this->color,
-				'stroke-width' => $this->width,
-				'stroke-dasharray' => $this->dash,
-				'fill' => colour::getFill($this->background, $opacity, $defs),
-				'fill-opacity' => $opacity,
-				'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null
+				'd' => $this->animation ? null : \implode('', $low),
+				'stroke' => $stroke !== null ? $stroke->getFill($defs) : null,
+				'stroke-width' => $stroke !== null ? $this->width : null,
+				'stroke-dasharray' => $stroke !== null ? $dash : null,
+				'fill' => $background !== null ? $background->getFill($defs) : 'none',
+				'vector-effect' => $this->responsive ? 'non-scaling-stroke' : null
 			];
 			return graph::tag('path', $attr, $animation ?? null);
 		}
 		return null;
 	}
 
-	public function getPoints(axis $labels) : array {
-		if (empty($this->points)) {
+	public function getPoints(axis $labels, bool $compare = false) : array|false {
+		$key = $compare ? 'comparepoints' : 'points';
+		if (empty($this->{$key})) {
 			$config = $this->config['points'];
 
 			// make point objects
-			foreach ($this->config['data'] AS $i => $item) {
-				$value = $labels->type === 'linear' && isset($labels->data[$i]) ? $labels->data[$i] - $labels->min : $i;
-				if (\is_array($item)) {
-					$points = [];
-					foreach ($item AS $val) {
-						$pos = $this->getPosition($labels, $value, \floatval($val));
-						$points[] = new point($config, $pos['x'], $pos['y']);
-					}
-					$this->points[] = $points;
-				} else {
-					$pos = $this->getPosition($labels, $value, \floatval($item));
-					$this->points[] = new point($config, $pos['x'], $pos['y']);
+			$i = 0;
+			while (($item = $this->get($i, $compare)) !== false) {
+				if ($labels->type !== 'number') {
+					$value = $i;
+				} elseif (($value = $labels->sets[0]->get($i)) !== null) {
+					$value -= $labels->min;
 				}
+				if ($value !== null) {
+					if (\is_array($item)) {
+						$points = [];
+						foreach ($item AS $val) {
+							$pos = $this->getPosition($labels, $value, \floatval($val));
+							$points[] = new point($config, $pos['x'], $pos['y']);
+						}
+						$this->{$key}[] = $points;
+					} else {
+						$pos = $this->getPosition($labels, $value, \floatval($item));
+						$this->{$key}[] = new point($config, $pos['x'], $pos['y']);
+					}
+				}
+				$i++;
 			}
 		}
-		return $this->points;
+		return $this->{$key} ?: false;
 	}
 
 	protected function getPosition(axis $labels, float $x, float $y) : array {
-		$xdiv = (1 / ($labels->max - $labels->min)) * 100;
-		$ydiv = (1 / ($this->axisobj->max - $this->axisobj->min)) * 100;
+		$xdiv = $labels->max - $labels->min === 0.0 ? 0 : (1 / ($labels->max - $labels->min)) * 100;
+		$min = $this->axisobj->min;
+		$max = $this->axisobj->max;
+		$ydiv = $max - $min === 0.0 ? 0 : (1 / ($max - $min)) * 100;
 		return [
 			'x' => $xdiv * $x,
 			'y' => ($this->axisobj->max - $y) * $ydiv

@@ -13,7 +13,7 @@ class slice {
 	public string $path;
 
 	public function __construct(array $config, float $x, float $y, string $path) {
-		foreach (\get_class_vars(__CLASS__) AS $key => $item) {
+		foreach (\array_keys(\get_object_vars($this)) AS $key) {
 			if (\array_key_exists($key, $config)) {
 				$this->{$key} = $config[$key];
 			}
@@ -31,10 +31,11 @@ class slice {
 			'd' => $this->path
 		];
 		$path = graph::tag('path', $attr);
+		$colour = new colour('#FFFFFF33');
 		return graph::tag('svg', [
 			'viewBox' => '-100 -100 200 200',
-			'fill' => colour::getFill('#FFFFFF33', $opacity, $defs),
-			'fill-opacity' => $opacity,
+			'fill' => $colour->getFill($defs),
+			'fill-opacity' => $colour->opacity,
 		], $path);
 	}
 }

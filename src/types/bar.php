@@ -14,7 +14,7 @@ class bar extends line {
 	 */
 	const FILL = true;
 
-	public function __construct(graph $graph, array $config, array $data = null) {
+	public function __construct(graph $graph, array $config, data $data = null) {
 
 		// set background
 		if (!\array_key_exists('background', $config)) {
@@ -32,9 +32,9 @@ class bar extends line {
 		parent::__construct($graph, $config, $data);
 	}
 
-	public function drawGraph(axis $labels, array &$defs = []) : ?string {
-		if (($points = $this->getPoints($labels)) !== false) {
-			$prec = $this->config['precision'];
+	public function drawGraph(axis $labels, array &$defs = [], bool $compare = false) : ?string {
+		if (($points = $this->getPoints($labels, $compare)) !== false) {
+			$prec = $this->precision;
 			$bars = [];
 
 			// render data points
@@ -53,21 +53,26 @@ class bar extends line {
 				'stroke' => $this->width ? $this->color : null,
 				'stroke-width' => $this->width ?: null,
 				'stroke-dasharray' => $this->width ? $this->dash : null,
-				'fill' => colour::getFill($this->background, $opacity, $defs),
-				'fill-opacity' => $opacity,
-				'vector-effect' => $this->config['responsive'] && $this->width ? 'non-scaling-stroke' : null
+				'fill' => $this->background->getFill($defs),
+				'fill-opacity' => $this->background->opacity,
+				'vector-effect' => $this->responsive && $this->width ? 'non-scaling-stroke' : null
 			];
 			return graph::tag('path', $attr, $animation ?? null);
 		}
 		return null;
 	}
 
-	public function getPoints(axis $labels) : array {
-		if (empty($this->points)) {
-			foreach ($this->config['data'] AS $i => $item) {
-				$this->points[] = new barpoint($this, $labels, $this->axisobj, $i, $item[0] ?? $item, $item[1] ?? null);
+	public function getPoints(axis $labels, bool $compare = false) : array {
+		$key = $compare ? 'points' : 'comparepoints';
+		if (empty($this->{$key})) {
+			$i = 0;
+			$field = $compare ? $this->comparefield : $this->field;
+			$range= $compare ? $this->comparerangefield : $this->rangefield;
+			while (($item = $this->data->get($field, $range, $i)) !== false) {
+				$this->{$key}[] = new barpoint($this, $labels, $this->axisobj, $i, $item[0] ?? $item, $item[1] ?? null);
+				$i++;
 			}
 		}
-		return $this->points;
+		return $this->{$key};
 	}
 }

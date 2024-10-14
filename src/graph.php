@@ -20,7 +20,7 @@ class graph {
 			'width' => '100%',
 			'role' => 'graphics-datachart',
 			'style' => [
-				'container-type' => 'inline-size'
+				'display' => 'block'
 			],
 			'id' => null // will be set automatically if not set here, to prevent CSS leakage
 		],
@@ -50,7 +50,7 @@ class graph {
 		}
 	}
 
-	protected function getDatasets(array $sets, array $data = null) : array {
+	protected function getDatasets(array $sets, data $data) : array {
 		$colours = $this->config['colors'];
 		$responsive = $this->config['responsive'];
 		$prec = $this->config['precision'];
@@ -100,16 +100,17 @@ class graph {
 		return $obj;
 	}
 
-	protected function getLabels(array $axis = null, array $data = []) : axis {
+	protected function getLabels(array $axis, data $data) : axis {
 
 		// create a dataset object to hold the label data
 		$set = new dataset($this, [
 			'field' => $axis['field'] ?? null
 		], $data);
-		$axis['data'] = $set->data;
+
+		$axis['labels'] = $axis; // must merge config as axis labels also
 
 		// get the axis
-		return new axis($axis ?? [], [$set]);
+		return new axis($axis, [$set]);
 	}
 
 	protected function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : string {
@@ -122,7 +123,7 @@ class graph {
 
 		// precalculate
 		foreach ($sets AS $i => $item) {
-			if (($items = $item->getPoints($labels)) !== false && ($items[0]->display ?? $items[0][0]->display)) {
+			if ($item->min !== null && ($items = $item->getPoints($labels)) !== false && ($items[0]->display ?? $items[0][0]->display)) {
 				$points[$i] = $items;
 				$config = \is_array($items[0]) ? $items[0][0] : $items[0];
 
@@ -157,7 +158,7 @@ class graph {
 				}
 
 				// render tooltips
-				if ($this->config['tooltips']['display'] && $labels->data) {
+				if ($this->config['tooltips']['display'] && $labels->data->length) {
 					$group[] = $tooltip->draw(
 						$sets,
 						$labels,
@@ -205,6 +206,7 @@ class graph {
 			'bottom' => 0,
 			'left' => 0
 		];
+		$data = new data($data);
 		$sets = $this->getDatasets($this->config['datasets'] ?? [[]], $data);
 		$axes = $this->getAxes($this->config['axes'] ?? [[]], $sets);
 		$labels = $this->getLabels($this->config['labels'], $data);
@@ -245,19 +247,7 @@ class graph {
 		], $this->config['attr']), $svg);
 	}
 
-	protected function compile(array $content, string $template) : string { // Compiles an Array with a PHP file
-	   ${'ugraph-template'} = $template;
-	   foreach ($content AS ${'ugraph-key'} => ${'ugraph-value'}) {
-		   $${'ugraph-key'} = ${'ugraph-value'}; // manual extract to allow for vars with dashes
-	   }
-	   \ob_start();
-	   require ${'ugraph-template'};
-	   $html = \ob_get_contents();
-	   \ob_end_clean();
-	   return $html;
-   }
-
-	public static function tag(string $tag, array $attr = [], $content = null, $cdata = false) {
+	public static function tag(string $tag, array $attr = [], string|int|float|null $content = null, bool $cdata = false) {
 		$xml = '<'.$tag;
 		foreach ($attr AS $key => $item) {
 			if ($item !== null) {
@@ -331,7 +321,15 @@ class graph {
 		return $css;
 	}
 
-	public function decorate(int|float|array|null $value, \Closure $decorator = null) {
-		return $decorator ? $decorator($value) : $value;
+	public static function decorate(int|float|string|array|null $value, \Closure|string|null $decorator = null, array $config = []) : ?string {
+		if (\is_array($value)) {
+			$value = [];
+			foreach (\array_filter($value) AS $item) {
+				$value[] = $decorator === null ? \strval($item) : $decorator($item, [], $config);
+			}
+			return \implode(' - ', $value);
+		} else {
+			return $decorator !== null ? $decorator($value, [], $config) : \strval($value);
+		}
 	}
 }

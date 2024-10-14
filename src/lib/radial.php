@@ -6,12 +6,7 @@ class radial extends dataset {
 
 	const RADIANS = 0.0174532925;
 
-	public function __construct(graph $graph, array $config, array $data = null) {
-		
-		// set default point color
-		if (empty($config['points']['background'])) {
-			$config['points']['background'] = $config['color'];
-		}
+	public function __construct(graph $graph, array $config, data $data) {
 
 		// set background to a default fade
 		if (!\array_key_exists('background', $config)) {
@@ -28,33 +23,54 @@ class radial extends dataset {
 				]
 			];
 		}
+		
+		// set default point color
+		if (empty($config['points']['background'])) {
+			$config['points']['background'] = $config['color'];
+		}
 		parent::__construct($graph, $config, $data);
 	}
 
-	public function drawGraph(axis $labels, array &$defs = []) : ?string {
-		if (($points = $this->getPoints($labels)) !== false) {
-			$prec = $this->config['precision'];
+	public function drawGraph(axis $labels, array &$defs = [], bool $compare = false) : ?string {
+		if (($points = $this->getPoints($labels, $compare)) !== false) {
+			$prec = $this->precision;
 			$lines = [];
 			foreach ($points AS $item) {
 				$lines[] = \round($item->x, $prec).','.\round($item->y, $prec);
+			}
+
+			// get colour
+			if ($compare && $this->color !== null) {
+				$stroke = clone $this->color;
+				$stroke->opacity = 0.4;
+			} else {
+				$stroke = $this->color;
+			}
+
+			// get background
+			if ($compare && $this->background !== null) {
+				$background = clone $this->background;
+				$background->opacity = 0.4;
+			} else {
+				$background = $this->background;
 			}
 	
 			// render path
 			 return graph::tag('path', [
 				'd' => 'M'.\implode('L', $lines).'Z',
-				'stroke' => $this->config['color'],
-				'stroke-width' => $this->config['width'],
-				'stroke-dasharray' => \is_array($this->config['dash']) ? \implode(' ', $this->config['dash']) : $this->config['dash'],
-				'fill' => colour::getFill($this->config['background'], $opacity, $defs),
-				'fill-opacity' => $opacity,
-				'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null
+				'stroke' => $stroke !== null ? $stroke->getFill($defs) : null,
+				'stroke-width' => $stroke !== null ? $this->width : null,
+				'stroke-dasharray' => \is_array($this->dash) ? \implode(' ', $this->dash) : $this->dash,
+				'fill' => $background !== null ? $background->getFill($defs) : 'none',
+				'vector-effect' => $this->responsive ? 'non-scaling-stroke' : null
 			]);
 		}
 		return null;
 	}
 
-	public function getPoints(axis $labels) : array {
-		if (empty($this->points)) {
+	public function getPoints(axis $labels, bool $compare = false) : array {
+		$key = $compare ? 'points' : 'comparepoints';
+		if (empty($this->{$key})) {
 			$config = $this->config['points'];
 			$rad = 50;
 
@@ -62,17 +78,19 @@ class radial extends dataset {
 			$min = $this->axisobj->min;
 			$max = $this->axisobj->max;
 			$range = $max - $min; // range of the axis
-			$deg = 360 / \count($this->data); // how many degrees per data item
+			$deg = 360 / $labels->data->length; // how many degrees per data item
 			$step = $rad / $range; // divider to work out radius of each point
 			$reverse = $this->axisobj->reverse;
 
 			// pre-calculate point positions
-			foreach ($this->config['data'] AS $i => $item) {
+			$i = 0;
+			while (($item = $this->data->get($this->field, $this->rangefield, $i)) !== false) {
 				$radius = $step * ($reverse ? $max - $item : $item - $min); // work out the radius position
 				$angle = ($i * $deg - 90) * self::RADIANS; // work out the angle, rotate backwards 90deg
-				$this->points[] = new point($config, $rad + $radius * \cos($angle), $rad + $radius * \sin($angle));
+				$this->{$key}[] = new point($config, $rad + $radius * \cos($angle), $rad + $radius * \sin($angle));
+				$i++;
 			}
 		}
-		return $this->points;
+		return $this->{$key};
 	}
 }

@@ -119,7 +119,7 @@ class radar extends graph {
 		// setup variables
 		$rad = 50;
 		$pad = $axis->ticks['padding'] + ($axis->ticks['display'] ? $axis->ticks['width'] : 0);
-		$deg = 360 / \count($axis->data); // how many degrees per data item
+		$deg = 360 / $axis->data->length; // how many degrees per data item
 		$prec = $this->config['precision']; // roudning precision
 		$height = $this->config['attr']['height'];
 
@@ -128,7 +128,8 @@ class radar extends graph {
 		$padding['top'] += $size;
 		$padding['bottom'] += $size;
 		$max = 0;
-		foreach ($axis->data AS $i => $item) {
+		$i = 0;
+		while (($item = $axis->getLabel($i, $axis->labels['decorator'], ['position' => 'axis'])) !== null) {
 			$angle = $i * $deg - 90; // work out the angle, rotate backwards 90deg
 			$rotate = $angle > 180 ? $angle - 270 : $angle + 90; // rotate forward 90deg, still between -90 and 270
 
@@ -137,13 +138,17 @@ class radar extends graph {
 			$y = \round($rad + $rad * \sin($angle * self::RADIANS), $prec);
 
 			// render text
-			$content = $axis->labels['decorator'] ? \call_user_func($axis->labels['decorator'], $item) : $item;
 			$obj = $this->tag('text', [ // calc point position
 				'x' => ($pad / 90) * ($rotate > 90 ? 180 - $rotate : $rotate),
 				'y' => ($pad / 90) * ($angle > 90 ? 180 - $angle : $angle) + ($y ? 0 : $size / -2) + ($y < 100 ? 0 : $size / 2), // raise top item, lower bottom
 				'text-anchor' => \in_array($angle, [-90, 90]) ? 'middle' : ($angle > 90 ? 'end' : null),
-				'dominant-baseline' => \in_array($angle, [0, 180]) ? 'middle' : ($angle < 180 && $angle > 0 ? 'hanging' : 'text-top')
-			], $content);
+				'dominant-baseline' => \in_array($angle, [0, 180]) ? 'middle' : ($angle < 180 && $angle > 0 ? 'hanging' : 'text-top'),
+				'font-family' => $axis->labels['font'],
+				'font-weight' => $axis->labels['weight'],
+				'font-style' => $axis->labels['style'],
+				'font-size' => $axis->labels['size'],
+				'color' => $axis->labels['color']
+			], $item);
 
 			// position in an SVG
 			$text[] = $this->tag('svg', [
@@ -154,11 +159,12 @@ class radar extends graph {
 			], $obj);
 
 			// work out max padding
-			$textwidth = \mb_strlen((string) $content) * $size * $width;
+			$textwidth = \mb_strlen((string) $item) * $size * $width;
 			$len = $textwidth - (($height / 2) * ((\intval($x) % 50) / 100));
 			if ($len > $max) {
 				$max = $len;
 			}
+			$i++;
 		}
 
 		// add padding
@@ -192,9 +198,7 @@ class radar extends graph {
 				'y' => \round($rad + $radius * \sin($angle), $prec).'%',
 				'class' => 'ly'
 			];
-			$data = $axis->data[$i] ?? $i;
-			$content = $axis->labels['decorator'] !== null ? \call_user_func($axis->labels['decorator'], $data) : $data;
-			$text[] = $this->tag('text', $attr, $content);
+			$text[] = $this->tag('text', $attr, $axis->getLabel(\intval($i), $axis->labels['decorator'], ['position' => 'axis']));
 		}
 
 		// render text
@@ -218,7 +222,7 @@ class radar extends graph {
 		// work out the max number of items
 		$rows = 0;
 		foreach ($sets AS $item) {
-			$count = \count($item->data);
+			$count = $item->data->length;
 			if ($rows < $count) {
 				$rows = $count;
 			}
@@ -268,7 +272,14 @@ class radar extends graph {
 
 		// render graph, bottom up
 		foreach (\array_reverse($sets) AS $item) {
+
+			// draw main
 			$graphs[] = $item->drawGraph($labels, $this->defs);
+
+			// draw comparison graph
+			if ($item->comparefield !== null) {
+				$graphs[] = $item->drawGraph($labels, $this->defs, true);
+			}
 		}
 
 		// render points

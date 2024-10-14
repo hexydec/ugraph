@@ -9,15 +9,21 @@ class point {
 	protected string $type = 'circle'; // type of point
 	protected int $radius = 6; // the raduis of the circle
 	protected string $duration = '.3s'; // the hover speed
-	protected ?string $background = null;  // background colour of the point
+	protected ?colour $background = null;  // background colour of the point
 	protected int $width = 5; // controls hit area
-	protected ?string $color = null;
+	protected ?colour $color = null;
 	public float $x;
 	public float $y;
 
 	public function __construct(array $config, float $x, float $y) {
-		foreach (\get_class_vars(__CLASS__) AS $key => $item) {
+
+		// copy config to properties
+		$colours = ['color', 'background'];
+		foreach (\array_keys(\get_object_vars($this)) AS $key) {
 			if (\array_key_exists($key, $config)) {
+				if (\in_array($key, $colours)) {
+					$config[$key] = new colour($config[$key]['color'] ?? $config[$key], $config[$key]['opacity'] ?? null);
+				}
 				$this->{$key} = $config[$key];
 			}
 		}
@@ -28,13 +34,12 @@ class point {
 	public function draw(string $class = null, array &$defs = []) : string {
 
 		// render circle
-		$opacity = null;
 		$svg = graph::tag($this->type, [
 			'r' => $this->radius,
 			'stroke' => $this->color,
 			'stroke-width' => $this->width,
-			'fill' => colour::getFill($this->background, $opacity, $defs),
-			'fill-opacity' => $opacity,
+			'fill' => $this->background->getFill($defs),
+			'fill-opacity' => $this->background->opacity,
 		]);
 		return graph::tag('svg', [
 			'class' => 'c',

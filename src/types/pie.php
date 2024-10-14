@@ -8,32 +8,45 @@ class pie extends graph {
 
 	public function __construct(array $config) {
 
-		// set dataset type to radial
+		// create default dataset
 		if (empty($config['datasets'])) {
-			$config['datasets'] = [[
-				'type' => 'piedata',
-				'width' => 0,
-				'radius' => $config['radius'] ?? 0,
-				'spacing' => 0
-			]];
-		} else {
-			foreach ($config['datasets'] AS &$item) {
-				$item['type'] = 'piedata';
-				if (!isset($item['width'])) {
-					$item['width'] = 0;
-				}
-				$item['radius'] = $config['radius'] ?? 0;
-				if (!isset($item['spacing'])) {
-					$item['spacing'] = 0;
-				}
-			}
-			unset($item);
+			$config['datasets'] = [[]];
 		}
+		
+		// set defaults
+		foreach ($config['datasets'] AS &$item) {
+			$item['type'] = 'piedata';
+			if (!isset($item['width'])) {
+				$item['width'] = 0;
+			}
+			$item['radius'] = $config['radius'] ?? 0;
+			if (!isset($item['spacing'])) {
+				$item['spacing'] = 0;
+			}
+		}
+		unset($item);
 
 		// set defaults
 		$config = \array_replace_recursive([
+			'attr' => [
+				'style' => [
+					'margin-left' => 'auto',
+					'margin-right' => 'auto'
+				]
+			],
 			'legend' => [
 				'display' => false
+			],
+			'labels' => [ //  adds percentage onto the label
+				'decorator' => function (string $key, array $data, array $options) use ($config) : ?string {
+					$field = $config['datasets'][0]['field'];
+					if (($column = $options['data']->get($field)) !== null) {
+						$total = \array_sum($column);
+						$percent = 100 / $total * $column[$options['index']];
+						return $percent >= 2 || $options['position'] !== 'axis' ? ($data[$key] ?? $key).' ('.\round($percent).'%)' : null;
+					}
+					return null;
+				}
 			],
 			'radius' => 0 // for doughnuts, how big the hole in the middle is, in %
 		], $config);
@@ -47,7 +60,7 @@ class pie extends graph {
 		// setup variables
 		$rad = 50;
 		$pad = $axis->ticks['padding'] + ($axis->ticks['display'] ? $axis->ticks['width'] : 0);
-		$deg = 360 / \array_sum($set->data); // how many degrees per data item
+		$deg = 360 / \array_sum($set->get()); // how many degrees per data item
 		$prec = $this->config['precision']; // roudning precision
 		$height = $this->config['attr']['height'];
 
@@ -56,39 +69,47 @@ class pie extends graph {
 		$padding['top'] += $size;
 		$padding['bottom'] += $size;
 		$max = 0;
+		$i = 0;
 		$cumulative = 0;
-		foreach ($set->data AS $i => $item) {
-			$cumulative += $item;
-			$angle = ($cumulative - $item / 2) * $deg - 90; // work out the angle, rotate backwards 90deg
-			$rotate = $angle > 180 ? $angle - 270 : $angle + 90; // rotate forward 90deg, still between -90 and 270
+		while (($item = $set->get($i)) !== false) {
+			if (($content = $axis->getLabel($i, $axis->labels['decorator'], ['position' => 'axis'])) !== null) {
+				$cumulative += $item;
+				$angle = ($cumulative - $item / 2) * $deg - 90; // work out the angle, rotate backwards 90deg
+				$rotate = $angle > 180 ? $angle - 270 : $angle + 90; // rotate forward 90deg, still between -90 and 270
 
-			// percentage position of wrapping SVG
-			$x = \round($rad + $rad * \cos($angle * self::RADIANS), $prec);
-			$y = \round($rad + $rad * \sin($angle * self::RADIANS), $prec);
+				// percentage position of wrapping SVG
+				$x = \round($rad + $rad * \cos($angle * self::RADIANS), $prec);
+				$y = \round($rad + $rad * \sin($angle * self::RADIANS), $prec);
 
-			// render text
-			$content = $axis->labels['decorator'] ? \call_user_func($axis->labels['decorator'], $axis->data[$i]) : $axis->data[$i];
-			$obj = $this->tag('text', [ // calc point position
-				'x' => ($pad / 90) * ($rotate > 90 ? 180 - $rotate : $rotate),
-				'y' => ($pad / 90) * ($angle > 90 ? 180 - $angle : $angle) + ($y ? 0 : $size / -2) + ($y < 100 ? 0 : $size / 2), // raise top item, lower bottom
-				'text-anchor' => \in_array($angle, [-90, 90]) ? 'middle' : ($angle > 90 ? 'end' : null),
-				'dominant-baseline' => \in_array($angle, [0, 180]) ? 'middle' : ($angle < 180 && $angle > 0 ? 'hanging' : 'text-top')
-			], $content);
+				// render text
+				$obj = $this->tag('text', [ // calc point position
+					'x' => ($pad / 90) * ($rotate > 90 ? 180 - $rotate : $rotate),
+					'y' => ($pad / 90) * ($angle > 90 ? 180 - $angle : $angle) + ($y ? 0 : $size / -2) + ($y < 100 ? 0 : $size / 2), // raise top item, lower bottom
+					'text-anchor' => \in_array($angle, [-90, 90]) ? 'middle' : ($angle > 90 ? 'end' : null),
+					'dominant-baseline' => \in_array($angle, [0, 180]) ? 'middle' : ($angle < 180 && $angle > 0 ? 'hanging' : 'text-top'),
+					'font-family' => $axis->labels['font'],
+					'font-weight' => $axis->labels['weight'],
+					'font-style' => $axis->labels['style'],
+					'font-size' => $axis->labels['size'],
+					'color' => $axis->labels['color']
+				], $content);
 
-			// position in an SVG
-			$text[] = $this->tag('svg', [
-				'class' => 'lx',
-				'overflow' => 'visible',
-				'x' => $x.'%',
-				'y' => $y.'%',
-			], $obj);
+				// position in an SVG
+				$text[] = $this->tag('svg', [
+					'class' => 'lx',
+					'overflow' => 'visible',
+					'x' => $x.'%',
+					'y' => $y.'%',
+				], $obj);
 
-			// work out max padding
-			$textwidth = \mb_strlen((string) $content) * $size * $width;
-			$len = $textwidth - (($height / 2) * ((\intval($x) % 50) / 100));
-			if ($len > $max) {
-				$max = $len;
+				// work out max padding
+				$textwidth = \mb_strlen((string) $content) * $size * $width;
+				$len = $textwidth - (($height / 2) * ((\intval($x) % 50) / 100));
+				if ($len > $max) {
+					$max = $len;
+				}
 			}
+			$i++;
 		}
 
 		// add padding
@@ -159,10 +180,8 @@ class pie extends graph {
 		// set the width and height of the outer container
 		$height = $this->config['attr']['height'] - ($padding['top'] ?? 0) - ($padding['bottom'] ?? 0);
 		$this->config['attr']['width'] = $height + ($padding['left'] ?? 0) + ($padding['right'] ?? 0);
-		$this->config['attr']['style'] = [
-			'max-width' => '100%',
-			'height' => 'auto'
-		];
+		$this->config['attr']['style']['max-width'] = '100%';
+		$this->config['attr']['style']['height'] = 'auto';
 
 		// make the container 1:1
 		$this->css('.w::before', [
