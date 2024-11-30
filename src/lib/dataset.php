@@ -90,8 +90,17 @@ class dataset {
 		// bind data
 		if ($data->length) {
 			if ($this->comparefield !== null) {
-				$this->min = \min($data->min($this->field, $this->rangefield), $data->min($this->comparefield, $this->comparerangefield));
-				$this->max = \max($data->max($this->field, $this->rangefield), $data->max($this->comparefield, $this->comparerangefield));
+
+				// filter out null datasets
+				$callback = fn (int|float|null $value) : bool => $value !== null;
+				$this->min = \min(\array_filter(
+					[$data->min($this->field, $this->rangefield), $data->min($this->comparefield, $this->comparerangefield)],
+					$callback
+				));
+				$this->max = \max(\array_filter(
+					[$data->max($this->field, $this->rangefield), $data->max($this->comparefield, $this->comparerangefield)],
+					$callback
+				));
 			} else {
 				$this->min = $data->min($this->field, $this->rangefield);
 				$this->max = $data->max($this->field, $this->rangefield);
