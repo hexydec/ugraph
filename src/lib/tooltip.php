@@ -89,9 +89,42 @@ class tooltip {
 					'x' => $left + $size + $spacing,
 					'y' => $height
 				], $text);
+				$len = \mb_strlen($text);
+
+				// render comparison
+				if ($item->comparefield && ($value = $item->get($i)) !== null) {
+					$compare = $item->get($i, true);
+					$diff = $compare !== null ? 100 - (100 / $value * $compare) : 100;
+					$colour = ugraph::color($diff > 1 ? 1 : ($diff < -1 ? 2 : 6));
+
+					// render triangle
+					$offset = 3;
+					$tx = $size - $offset - $offset;
+					$ty = \round($tx * 0.86, $item->precision);
+					$comparison = $this->graph->tag('polyline', [
+						'points' => $diff > 1 ? '0,'.($ty + $offset).' '.$tx.','.($ty + $offset).' '.($tx / 2).','.$offset : ($diff < -1 ? '0,'.$offset.' '.$tx.','.$offset.' '.($tx / 2).','.($ty + $offset) : '0,'.$offset.' 0,'.($tx + $offset).' '.$ty.','.(($tx / 2) + $offset)),
+						'fill' => $colour
+					]);
+
+					// render diff text
+					$text = ($diff > 0 ? '+' : '').\number_format($diff, 1).'%';
+					$comparison .= $this->graph->tag('text', [
+						'x' => 10,
+						'y' => $size / 2,
+						'font-size' => 'smaller',
+						'font-weight' => 'bold',
+						'fill' => $colour
+					], $text);
+
+					// wrap in positioned SVG
+					$svg[] = $this->graph->tag('svg', [
+						'x' => $item->width + $left + ($len * $size * $fontwidth) + $padding,
+						'y' => $height - ($size / 2)
+					], $comparison);
+					$len += \mb_strlen($text);
+				}
 
 				// update tracking numbers
-				$len = \mb_strlen($text);
 				if ($len > $max) {
 					$max = $len;
 				}

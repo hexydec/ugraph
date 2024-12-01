@@ -11,7 +11,7 @@ class graph {
 		'config' => [
 			'font' => null,
 			'size' => 16,
-			'font-width' => 0.50
+			'font-width' => 0.55
 		],
 		'colors' => [], // default colour pool, pick from here when no colours are explicitly set
 		'attr' => [
