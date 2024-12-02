@@ -278,6 +278,7 @@ class graph {
 
 	protected function drawCss(string $id) : string {
 		$css = '';
+		$named = false;
 		foreach ($this->css AS $at => $selectors) {
 
 			// merge selectors
@@ -307,6 +308,10 @@ class graph {
 			if (\is_string($at)) {
 				$css .= '@'.$at.'{';
 			} elseif ($at) {
+				if (!$named) {
+					$css .= '#'.$id.'{container-type:inline-size}';
+					$named = true;
+				}
 				$css .= '@container(max-width:'.$at.'px){';
 			}
 

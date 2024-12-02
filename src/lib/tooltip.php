@@ -92,8 +92,7 @@ class tooltip {
 				$len = \mb_strlen($text);
 
 				// render comparison
-				if ($item->comparefield && ($value = $item->get($i)) !== null) {
-					$compare = $item->get($i, true);
+				if ($item->comparefield && ($value = $item->get($i)) !== null && ($compare = $item->get($i, true)) !== null) {
 					$diff = $compare !== null ? 100 - (100 / $value * $compare) : 100;
 					$colour = ugraph::color($diff > 1 ? 1 : ($diff < -1 ? 2 : 6));
 
