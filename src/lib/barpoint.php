@@ -51,7 +51,7 @@ class barpoint {
 		$this->offset = (\array_search($dataset, $this->axis->sets, true) * $this->width) - $start;
 	}
 
-	public function draw(string $class = null, array &$defs = []) : string {
+	public function draw(?string $class = null, array &$defs = []) : string {
 		$prec = $this->precision;
 		$dataset = $this->dataset;
 
