@@ -11,7 +11,7 @@ class graph {
 		'config' => [
 			'font' => null,
 			'size' => 16,
-			'font-width' => 0.50
+			'font-width' => 0.55
 		],
 		'colors' => [], // default colour pool, pick from here when no colours are explicitly set
 		'attr' => [
@@ -252,10 +252,12 @@ class graph {
 		foreach ($attr AS $key => $item) {
 			if ($item !== null) {
 				$xml .= ' '.$key.'="';
-				if (\is_array($item)) {
-					foreach ($item AS $key => $value) {
-						$xml .= \htmlspecialchars($key.':'.$value.';');
+				if ($key === 'style') {
+					foreach ($item AS $index => $value) {
+						$xml .= \htmlspecialchars($index.':'.$value.';');
 					}
+				} elseif (\is_array($item)) {
+					$xml .= \htmlspecialchars(\implode(' ', $item));
 				} else {
 					$xml .= \is_string($item) ? \htmlspecialchars($item) : $item;
 				}
@@ -276,6 +278,7 @@ class graph {
 
 	protected function drawCss(string $id) : string {
 		$css = '';
+		$named = false;
 		foreach ($this->css AS $at => $selectors) {
 
 			// merge selectors
@@ -305,6 +308,10 @@ class graph {
 			if (\is_string($at)) {
 				$css .= '@'.$at.'{';
 			} elseif ($at) {
+				if (!$named) {
+					$css .= '#'.$id.'{container-type:inline-size}';
+					$named = true;
+				}
 				$css .= '@container(max-width:'.$at.'px){';
 			}
 

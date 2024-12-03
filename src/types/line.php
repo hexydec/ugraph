@@ -39,6 +39,16 @@ class line extends dataset {
 		if (empty($config['points']['background'])) {
 			$config['points']['background'] = $config['color'];
 		}
+
+		// set comparison display
+		if (!\array_key_exists('comparecolor', $config)) {
+			$config['comparecolor'] = [
+				'color' => $config['color'],
+				'opacity' => 0.5
+			];
+		}
+
+		// construct parent
 		parent::__construct($graph, $config, $data);
 	}
 
@@ -95,32 +105,20 @@ class line extends dataset {
 					'begin' => $this->index ? ($this->index * $this->animation).'s' : null
 				]);
 			}
-
-			// get colour
-			if ($compare && $this->color !== null) {
-				$stroke = clone $this->color;
-				$stroke->opacity = 0.8;
-				$dash = ($this->width * 2).' '.$this->width;
-			} else {
-				$stroke = $this->color;
-				$dash = $this->dash;
-			}
-
-			// get background
-			if ($compare) {
-				$background = clone $this->background;
-				$background->opacity = 0.4;
-			} else {
-				$background = $this->background;
-			}
+			
+			// get render line and fill settings
+			$colour = $compare ? $this->comparecolor : $this->color;
+			$background = $compare ? $this->comparebackground : $this->background;
+			$width = $compare ? $this->comparewidth : $this->width;
+			$dash = $compare ? $this->comparedash : $this->dash;
 
 			// render path
 			$attr = [
 				'class' => 'l',
 				'd' => $this->animation ? null : \implode('', $low),
-				'stroke' => $stroke !== null ? $stroke->getFill($defs) : null,
-				'stroke-width' => $stroke !== null ? $this->width : null,
-				'stroke-dasharray' => $stroke !== null ? $dash : null,
+				'stroke' => $colour !== null ? $colour->getFill($defs) : null,
+				'stroke-width' => $colour !== null ? $width : null,
+				'stroke-dasharray' => $colour !== null ? $dash : null,
 				'fill' => $background !== null ? $background->getFill($defs) : 'none',
 				'vector-effect' => $this->responsive ? 'non-scaling-stroke' : null
 			];
