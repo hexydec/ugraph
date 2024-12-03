@@ -93,7 +93,7 @@ class tooltip {
 
 				// render comparison
 				if ($item->comparefield && ($value = $item->get($i)) !== null && ($compare = $item->get($i, true)) !== null) {
-					$diff = $compare !== null ? 100 - (100 / $value * $compare) : 100;
+					$diff = 100 - ($value && $compare ? 100 / $value * $compare : 0);
 					$colour = ugraph::color($diff > 1 ? 1 : ($diff < -1 ? 2 : 6));
 
 					// render triangle
