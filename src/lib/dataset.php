@@ -94,11 +94,11 @@ class dataset {
 				// filter out null datasets
 				$callback = fn (int|float|null $value) : bool => $value !== null;
 				$this->min = \min(\array_filter(
-					[$data->min($this->field, $this->rangefield), $data->min($this->comparefield, $this->comparerangefield)],
+					[$data->min($this->field, $this->rangefield), $data->min($this->comparefield, $this->comparerangefield), 0],
 					$callback
 				));
 				$this->max = \max(\array_filter(
-					[$data->max($this->field, $this->rangefield), $data->max($this->comparefield, $this->comparerangefield)],
+					[$data->max($this->field, $this->rangefield), $data->max($this->comparefield, $this->comparerangefield), 0],
 					$callback
 				));
 			} else {
