@@ -14,7 +14,7 @@ class bar extends line {
 	 */
 	const FILL = true;
 
-	public function __construct(graph $graph, array $config, data $data = null) {
+	public function __construct(graph $graph, array $config, ?data $data = null) {
 
 		// set background
 		if (!\array_key_exists('background', $config)) {

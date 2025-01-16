@@ -23,7 +23,7 @@ class slice {
 		$this->path = $path;
 	}
 
-	public function draw(string $class = null, array &$defs = []) : string {
+	public function draw(?string $class = null, array &$defs = []) : string {
 	
 		// render path
 		$attr = [

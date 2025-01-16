@@ -137,7 +137,7 @@ class cartesian extends graph {
 		// add responsive CSS
 		if ($x && $this->config['responsive']) {
 			foreach ($this->config['responsive'] AS $i => $item) {
-				$this->css('.lx '.($rotate || $x ? 'svg' : 'text').':nth-child('.((2 * $i) + 2).'n'.($i ? '+'.($i + 2) : '').')', [
+				$this->css('.lx>:nth-child('.((2 * $i) + 2).'n'.($i ? '+'.($i + 2) : '').')', [
 					'display' => 'none'
 				], $item);
 			}
