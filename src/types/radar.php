@@ -213,7 +213,7 @@ class radar extends graph {
 		], \implode('', $text));
 	}
 
-	protected function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : string {
+	protected function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : ?string {
 		$svg = '';
 		$graphs = [];
 		$extra = [];

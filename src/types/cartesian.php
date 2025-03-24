@@ -268,7 +268,7 @@ class cartesian extends graph {
 		return $spacing && $count ? 100 / $count / 2 : 0;
 	}
 
-	protected function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : string {
+	protected function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : ?string {
 		$svg = '';
 		$extra = [];
 

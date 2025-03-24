@@ -38,7 +38,7 @@ class pie extends graph {
 				'display' => false
 			],
 			'labels' => [ //  adds percentage onto the label
-				'decorator' => function (string $key, array $data, array $options) use ($config) : ?string {
+				'decorator' => function (string|int|float $key, array $data, array $options) use ($config) : ?string {
 					$field = $config['datasets'][0]['field'];
 					if (($column = $options['data']->get($field)) !== null) {
 						$total = \array_sum($column);
@@ -125,102 +125,105 @@ class pie extends graph {
 		return \implode('', $text);
 	}
 
-	protected function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : string {
-		$svg = '';
-		$graphs = [];
-		$extra = [];
-		$legend = $padding['top'];
+	protected function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : ?string {
+		if (\array_sum($sets[0]->get()) > 0) {
+			$svg = '';
+			$graphs = [];
+			$extra = [];
+			$legend = $padding['top'];
 
-		// render labels
-		if ($labels->display && $labels->labels['display'] ?? false) {
-			$svg .= $this->drawLabels($labels, $sets[0], $padding, $extra);
-		}
+			// render labels
+			if ($labels->display && $labels->labels['display'] ?? false) {
+				$svg .= $this->drawLabels($labels, $sets[0], $padding, $extra);
+			}
 
-		// render graph, bottom up
-		foreach ($sets AS $item) {
-			$graphs[] = $item->drawGraph($this->defs);
-		}
+			// render graph, bottom up
+			foreach ($sets AS $item) {
+				$graphs[] = $item->drawGraph($this->defs);
+			}
 
-		// render points
-		$svg .= $this->drawPoints($labels, $sets, $padding);
+			// render points
+			$svg .= $this->drawPoints($labels, $sets, $padding);
 
-		// svg for scaled px positioned
-		$container = $this->tag('svg', [
-			'style' => [
+			// svg for scaled px positioned
+			$container = $this->tag('svg', [
+				'style' => [
+					'position' => 'absolute',
+					'width' => '100%',
+					'height' => '100%',
+					'top' => 0,
+					'left' => 0
+				],
+				'overflow' => 'visible',
+				'viewBox' => '-100 -100 200 200'
+			], \implode('', $graphs));
+
+			// svg for non-scaled percentage positioned items
+			$container .= $this->tag('svg', [
+				'class' => 'ns',
+				'overflow' => 'visible',
+			], $svg);
+			$this->css('.ns', [
 				'position' => 'absolute',
 				'width' => '100%',
 				'height' => '100%',
 				'top' => 0,
 				'left' => 0
-			],
-			'overflow' => 'visible',
-			'viewBox' => '-100 -100 200 200'
-		], \implode('', $graphs));
+			]);
+			if (isset($this->config['responsive'][1])) {
+				$this->css('.ns', [
+					'width' => 'auto',
+					'right' => 0,
+					'margin' => 'auto'
+				], $this->config['responsive'][1]);
+			}
 
-		// svg for non-scaled percentage positioned items
-		$container .= $this->tag('svg', [
-			'class' => 'ns',
-			'overflow' => 'visible',
-		], $svg);
-		$this->css('.ns', [
-			'position' => 'absolute',
-			'width' => '100%',
-			'height' => '100%',
-			'top' => 0,
-			'left' => 0
-		]);
-		if (isset($this->config['responsive'][1])) {
-			$this->css('.ns', [
-				'width' => 'auto',
-				'right' => 0,
-				'margin' => 'auto'
-			], $this->config['responsive'][1]);
-		}
+			// set the width and height of the outer container
+			$height = $this->config['attr']['height'] - ($padding['top'] ?? 0) - ($padding['bottom'] ?? 0);
+			$this->config['attr']['width'] = $height + ($padding['left'] ?? 0) + ($padding['right'] ?? 0);
+			$this->config['attr']['style']['max-width'] = '100%';
+			$this->config['attr']['style']['height'] = 'auto';
 
-		// set the width and height of the outer container
-		$height = $this->config['attr']['height'] - ($padding['top'] ?? 0) - ($padding['bottom'] ?? 0);
-		$this->config['attr']['width'] = $height + ($padding['left'] ?? 0) + ($padding['right'] ?? 0);
-		$this->config['attr']['style']['max-width'] = '100%';
-		$this->config['attr']['style']['height'] = 'auto';
+			// make the container 1:1
+			$this->css('.w::before', [
+				'content' => '""',
+				'display' => 'block',
+				'padding-top' => '100%',
+				'box-sizing' => 'border-box',
+				'max-height' => '100%'
+			]);
 
-		// make the container 1:1
-		$this->css('.w::before', [
-			'content' => '""',
-			'display' => 'block',
-			'padding-top' => '100%',
-			'box-sizing' => 'border-box',
-			'max-height' => '100%'
-		]);
-
-		// set padding of inner
-		$this->css('.i', [
-			'padding' => [
-				empty($padding['top']) ? '0' : $padding['top'].'px',
-				empty($padding['right']) ? '0' : $padding['right'].'px',
-				empty($padding['bottom']) ? '0' : $padding['bottom'].'px',
-				empty($padding['left']) ? '0' : $padding['left'].'px'
-			]
-		]);
-
-		// add responsive CSS
-		if (isset($this->config['responsive'][1])) {
-			$this->css('.w', [
-				'height' => '100%'
-			], $this->config['responsive'][1]);
+			// set padding of inner
 			$this->css('.i', [
-				'padding' => [$legend.'px', '0', '0', '0', '!important'],
-				'height' => '100%'
-			], $this->config['responsive'][1]);
-		}
+				'padding' => [
+					empty($padding['top']) ? '0' : $padding['top'].'px',
+					empty($padding['right']) ? '0' : $padding['right'].'px',
+					empty($padding['bottom']) ? '0' : $padding['bottom'].'px',
+					empty($padding['left']) ? '0' : $padding['left'].'px'
+				]
+			]);
 
-		return $this->tag('div', [
-			'class' => 'i',
-			'xmlns' => 'http://www.w3.org/1999/xhtml'
-		], $this->tag('div', [
-			'class' => 'w',
-			'style' => [
-				'position' => 'relative'
-			]
-		], $container));
+			// add responsive CSS
+			if (isset($this->config['responsive'][1])) {
+				$this->css('.w', [
+					'height' => '100%'
+				], $this->config['responsive'][1]);
+				$this->css('.i', [
+					'padding' => [$legend.'px', '0', '0', '0', '!important'],
+					'height' => '100%'
+				], $this->config['responsive'][1]);
+			}
+
+			return $this->tag('div', [
+				'class' => 'i',
+				'xmlns' => 'http://www.w3.org/1999/xhtml'
+			], $this->tag('div', [
+				'class' => 'w',
+				'style' => [
+					'position' => 'relative'
+				]
+			], $container));
+		}
+		return null;
 	}
 }

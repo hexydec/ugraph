@@ -32,7 +32,7 @@ class ugraph {
 		return self::$colours[$i % $count];
 	}
 
-	public function draw(?array $data = null) : string {
+	public function draw(?array $data = null) : ?string {
 		return $this->obj->draw($data);
 	}
 }

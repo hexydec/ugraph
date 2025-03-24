@@ -113,8 +113,8 @@ class graph {
 		return new axis($axis, [$set]);
 	}
 
-	protected function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : string {
-		return '';
+	protected function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : ?string {
+		return null;
 	}
 
 	protected function drawPoints(axis $labels, array $sets, &$padding = [], float $spacing = 0) : ?string {
@@ -199,52 +199,56 @@ class graph {
 		return null;
 	}
 
-	public function draw(array $data) : string {
-		$padding = [
-			'top' => 0,
-			'right' => 0,
-			'bottom' => 0,
-			'left' => 0
-		];
-		$data = new data($data);
-		$sets = $this->getDatasets($this->config['datasets'] ?? [[]], $data);
-		$axes = $this->getAxes($this->config['axes'] ?? [[]], $sets);
-		$labels = $this->getLabels($this->config['labels'], $data);
+	public function draw(array $data) : ?string {
+		if (!empty($data)) {
+			$padding = [
+				'top' => 0,
+				'right' => 0,
+				'bottom' => 0,
+				'left' => 0
+			];
+			$data = new data($data);
+			$sets = $this->getDatasets($this->config['datasets'] ?? [[]], $data);
+			$axes = $this->getAxes($this->config['axes'] ?? [[]], $sets);
+			$labels = $this->getLabels($this->config['labels'], $data);
 
-		// render legend
-		$svg = '';
-		if ($this->config['legend']['display']) {
-			$obj = new legend($this, \array_merge($this->config['config'], $this->config['legend']));
-			$svg = $obj->draw($sets, $padding['top']);
+			// render legend
+			$svg = '';
+			if ($this->config['legend']['display']) {
+				$obj = new legend($this, \array_merge($this->config['config'], $this->config['legend']));
+				$svg = $obj->draw($sets, $padding['top']);
+			}
+
+			// render chart
+			if (($chart = $this->drawChart($axes, $sets, $labels, $padding)) !== null) {
+
+				// compile definitions
+				if ($this->defs) {
+					$svg = $this->tag('defs', [], \implode('', $this->defs)).$svg;
+				}
+
+				// render CSS
+				if ($this->css) {
+					$svg = $this->tag('style', [], $this->drawCss($this->config['attr']['id']), true).$svg;
+				}
+
+				// render container
+				$svg .= $this->tag('foreignObject', [
+					'width' => '100%',
+					'height' => '100%',
+					'overflow' => 'visible',
+					'x' => 0,
+					'y' => 0
+				], $chart);
+
+				// compile final SVG
+				return $this->tag('svg', \array_merge([
+					'font-family' => $this->config['config']['font'],
+					'font-size' => $this->config['config']['size']
+				], $this->config['attr']), $svg);
+			}
 		}
-
-		// render chart
-		$chart = $this->drawChart($axes, $sets, $labels, $padding);
-
-		// compile definitions
-		if ($this->defs) {
-			$svg = $this->tag('defs', [], \implode('', $this->defs)).$svg;
-		}
-
-		// render CSS
-		if ($this->css) {
-			$svg = $this->tag('style', [], $this->drawCss($this->config['attr']['id']), true).$svg;
-		}
-
-		// render container
-		$svg .= $this->tag('foreignObject', [
-			'width' => '100%',
-			'height' => '100%',
-			'overflow' => 'visible',
-			'x' => 0,
-			'y' => 0
-		], $chart);
-
-		// compile final SVG
-		return $this->tag('svg', \array_merge([
-			'font-family' => $this->config['config']['font'],
-			'font-size' => $this->config['config']['size']
-		], $this->config['attr']), $svg);
+		return null;
 	}
 
 	public static function tag(string $tag, array $attr = [], string|int|float|null $content = null, bool $cdata = false) {
