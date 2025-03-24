@@ -145,7 +145,7 @@ class cartesian extends graph {
 		return $svg;
 	}
 
-	protected function drawAxisTicks(axis $axis, float &$padding = null, float $spacing = 0) : string {
+	protected function drawAxisTicks(axis $axis, ?float &$padding = null, float $spacing = 0) : string {
 		$lines = [''];
 		$x = \in_array($axis->position, ['top', 'bottom']);
 		$end = \in_array($axis->position, ['right', 'bottom']);
@@ -269,91 +269,94 @@ class cartesian extends graph {
 	}
 
 	protected function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : ?string {
-		$svg = '';
-		$extra = [];
+		if ($labels->min !== $labels->max) {
+			$svg = '';
+			$extra = [];
 
-		$spacing = $this->getSpacing($sets);
+			$spacing = $this->getSpacing($sets);
 
-		// render x-axis
-		if ($labels->display) {
-
-			// render gridlines
-			if ($labels->grid['display'] ?? false) {
-				$svg .= $this->drawAxisGrid($labels, $spacing);
-			}
-
-			// render ticks
-			if ($labels->ticks['display'] ?? false) {
-				$svg .= $this->drawAxisTicks($labels, $padding[$labels->position], $spacing);
-			}
-
-			// render labels
-			if ($labels->labels['display'] ?? false) {
-				$svg .= $this->drawAxisLabels($labels, $padding, $extra, $spacing);
-			}
-
-			// render title
-			if (\is_string($labels->title) || ($labels->title['display'] ?? false)) {
-				$svg .= $this->drawAxisTitle($labels->title, $labels->position, $padding[$labels->position]);
-			}
-		}
-
-		// render y axis
-		foreach ($axes AS $item) {
-			if ($item->display) {
+			// render x-axis
+			if ($labels->display) {
 
 				// render gridlines
-				if ($item->grid['display'] ?? false) {
-					$svg .= $this->drawAxisGrid($item);
+				if ($labels->grid['display'] ?? false) {
+					$svg .= $this->drawAxisGrid($labels, $spacing);
 				}
 
 				// render ticks
-				if ($item->ticks['display'] ?? false) {
-					$svg .= $this->drawAxisTicks($item, $padding[$item->position], $spacing);
+				if ($labels->ticks['display'] ?? false) {
+					$svg .= $this->drawAxisTicks($labels, $padding[$labels->position], $spacing);
 				}
 
 				// render labels
-				if ($item->labels['display'] ?? false) {
-					$svg .= $this->drawAxisLabels($item, $padding, $extra);
+				if ($labels->labels['display'] ?? false) {
+					$svg .= $this->drawAxisLabels($labels, $padding, $extra, $spacing);
 				}
 
 				// render title
-				if (\is_string($item->title) || ($item->title['display'] ?? false)) {
-					$svg .= $this->drawAxisTitle($item->title, $item->position, $padding[$item->position]);
+				if (\is_string($labels->title) || ($labels->title['display'] ?? false)) {
+					$svg .= $this->drawAxisTitle($labels->title, $labels->position, $padding[$labels->position]);
 				}
 			}
-		}
 
-		// add extra padding if zero
-		foreach ($extra AS $key => $item) {
-			if ($item > $padding[$key]) {
-				$padding[$key] = $item;
+			// render y axis
+			foreach ($axes AS $item) {
+				if ($item->display && $item->min !== $item->max) {
+
+					// render gridlines
+					if ($item->grid['display'] ?? false) {
+						$svg .= $this->drawAxisGrid($item);
+					}
+
+					// render ticks
+					if ($item->ticks['display'] ?? false) {
+						$svg .= $this->drawAxisTicks($item, $padding[$item->position], $spacing);
+					}
+
+					// render labels
+					if ($item->labels['display'] ?? false) {
+						$svg .= $this->drawAxisLabels($item, $padding, $extra);
+					}
+
+					// render title
+					if (\is_string($item->title) || ($item->title['display'] ?? false)) {
+						$svg .= $this->drawAxisTitle($item->title, $item->position, $padding[$item->position]);
+					}
+				}
 			}
+
+			// add extra padding if zero
+			foreach ($extra AS $key => $item) {
+				if ($item > $padding[$key]) {
+					$padding[$key] = $item;
+				}
+			}
+
+			// render graph
+			$svg .= $this->drawGraphs($labels, $sets, $spacing);
+
+			// render points
+			$svg .= $this->drawPoints($labels, $sets, $padding, $spacing);
+
+			$svg = $this->tag('svg', [
+				'width' => '100%',
+				'height'=> '100%',
+				'overflow' => 'visible'
+			], $svg);
+
+			return $this->tag('div', [
+				'style' => [
+					'position' => 'absolute',
+					'top' => 0,
+					'right' => 0,
+					'bottom' => 0,
+					'left' => 0,
+					'box-sizing' => 'border-box',
+					'padding' => \round($padding['top'] ?? 0, $this->config['precision']).'px '.\round($padding['right'] ?? 0, $this->config['precision']).'px '.\round($padding['bottom'] ?? 0, $this->config['precision']).'px '.\round($padding['left'] ?? 0, $this->config['precision']).'px'
+				],
+				'xmlns' => 'http://www.w3.org/1999/xhtml'
+			], $svg);
 		}
-
-		// render graph
-		$svg .= $this->drawGraphs($labels, $sets, $spacing);
-
-		// render points
-		$svg .= $this->drawPoints($labels, $sets, $padding, $spacing);
-
-		$svg = $this->tag('svg', [
-			'width' => '100%',
-			'height'=> '100%',
-			'overflow' => 'visible'
-		], $svg);
-
-		return $this->tag('div', [
-			'style' => [
-				'position' => 'absolute',
-				'top' => 0,
-				'right' => 0,
-				'bottom' => 0,
-				'left' => 0,
-				'box-sizing' => 'border-box',
-				'padding' => \round($padding['top'] ?? 0, $this->config['precision']).'px '.\round($padding['right'] ?? 0, $this->config['precision']).'px '.\round($padding['bottom'] ?? 0, $this->config['precision']).'px '.\round($padding['left'] ?? 0, $this->config['precision']).'px'
-			],
-			'xmlns' => 'http://www.w3.org/1999/xhtml'
-		], $svg);
+		return null;
 	}
 }
