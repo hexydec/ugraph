@@ -23,7 +23,7 @@ class legend {
 		}
 	}
 
-	public function draw(array $sets, int &$height = null) : ?string {
+	public function draw(array $sets, ?int &$height = null) : ?string {
 
 		// make class props local
 		$size = $this->size;
