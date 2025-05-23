@@ -146,24 +146,33 @@ class graph {
 			for ($i = 0; $i < $count; $i++) {
 				$group = [];
 				$min = 100; // highest point to place to the tooltips
+				$x = null;
 				foreach ($points AS $item) {
 					foreach (\is_array($item[$i]) ? $item[$i] : [$item[$i]] AS $value) {
 						$group[] = $value->draw(null, $this->defs);
 
-						// save min height
-						if ($value->y < $min) {
-							$min = $value->y;
+						if ($value->x !== null && $value->y !== null) {
+
+							// get X position
+							if ($x === null) {
+								$x = $value->x;
+							}
+
+							// save min height
+							if ($value->y < $min) {
+								$min = $value->y;
+							}
 						}
 					}
 				}
 
 				// render tooltips
-				if ($this->config['tooltips']['display'] && $labels->data->length) {
+				if ($this->config['tooltips']['display'] && $labels->data->length && $x !== null) {
 					$group[] = $tooltip->draw(
 						$sets,
 						$labels,
 						$i,
-						\round($value->x, $prec).'%',
+						\round($x, $prec).'%',
 						\round($min, $prec).'%'
 					);
 				}

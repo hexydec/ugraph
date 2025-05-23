@@ -160,7 +160,7 @@ class radar extends graph {
 
 			// work out max padding
 			$textwidth = \mb_strlen((string) $item) * $size * $width;
-			$len = $textwidth - (($height / 2) * ((\intval($x) % 50) / 100));
+			$len = ($height / 1.2 + $textwidth) * ((\intval($x) % 50) / 100); // shorten the length to account for the text position on the graph, 1.2 instead of half to account for % + px
 			if ($len > $max) {
 				$max = $len;
 			}

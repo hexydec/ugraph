@@ -20,7 +20,7 @@ class barpoint {
 	public float $height;
 	public float $offset;
 
-	public function __construct(bar $dataset, axis $labels, axis $axis, float $x, float $y, float $y2 = null) {
+	public function __construct(bar $dataset, axis $labels, axis $axis, float $x, float $y, ?float $y2 = null) {
 		$this->dataset = $dataset;
 		$this->labels = $labels;
 		$this->axis = $axis;

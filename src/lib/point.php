@@ -12,10 +12,10 @@ class point {
 	protected ?colour $background = null;  // background colour of the point
 	protected int $width = 5; // controls hit area
 	protected ?colour $color = null;
-	public float $x;
-	public float $y;
+	public ?float $x = null;
+	public ?float $y = null;
 
-	public function __construct(array $config, float $x, float $y) {
+	public function __construct(array $config, ?float $x = null, ?float $y = null) {
 
 		// copy config to properties
 		$colours = ['color', 'background'];
@@ -31,22 +31,25 @@ class point {
 		$this->y = $y;
 	}
 
-	public function draw(?string $class = null, array &$defs = []) : string {
+	public function draw(?string $class = null, array &$defs = []) : ?string {
+		if ($this->x !== null && $this->y !== null) {
 
-		// render circle
-		$svg = graph::tag($this->type, [
-			'r' => $this->radius,
-			'stroke' => $this->color,
-			'stroke-width' => $this->width,
-			'fill' => $this->background->getFill($defs),
-			'fill-opacity' => $this->background->opacity,
-		]);
-		return graph::tag('svg', [
-			'class' => 'c',
-			'x' => \round($this->x, $this->precision).'%',
-			'y' => \round($this->y, $this->precision).'%',
-			'overflow' => 'visible'
-		], $svg);
+			// render circle
+			$svg = graph::tag($this->type, [
+				'r' => $this->radius,
+				'stroke' => $this->color,
+				'stroke-width' => $this->width,
+				'fill' => $this->background->getFill($defs),
+				'fill-opacity' => $this->background->opacity,
+			]);
+			return graph::tag('svg', [
+				'class' => 'c',
+				'x' => \round($this->x, $this->precision).'%',
+				'y' => \round($this->y, $this->precision).'%',
+				'overflow' => 'visible'
+			], $svg);
+		}
+		return null;
 	}
 
 	public function __get(string $var) {

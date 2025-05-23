@@ -35,8 +35,19 @@ class radial extends dataset {
 		if (($points = $this->getPoints($labels, $compare)) !== false) {
 			$prec = $this->precision;
 			$lines = [];
+			$move = true;
 			foreach ($points AS $item) {
-				$lines[] = \round($item->x, $prec).','.\round($item->y, $prec);
+				if ($item->x !== null && $item->y !== null) {
+					$lines[] = ($move ? 'M' : 'L').\round($item->x, $prec).','.\round($item->y, $prec);
+					$move = false;
+				} else {
+					$move = true;
+				}
+			}
+
+			// rejoin to first line
+			if (!$move) {
+				$lines[] = 'L'.\round($points[0]->x, $prec).','.\round($points[0]->y, $prec);
 			}
 
 			// get colour
@@ -57,7 +68,7 @@ class radial extends dataset {
 	
 			// render path
 			 return graph::tag('path', [
-				'd' => 'M'.\implode('L', $lines).'Z',
+				'd' => \implode('', $lines),
 				'stroke' => $stroke !== null ? $stroke->getFill($defs) : null,
 				'stroke-width' => $stroke !== null ? $this->width : null,
 				'stroke-dasharray' => \is_array($this->dash) ? \implode(' ', $this->dash) : $this->dash,
@@ -85,9 +96,13 @@ class radial extends dataset {
 			// pre-calculate point positions
 			$i = 0;
 			while (($item = $this->data->get($this->field, $this->rangefield, $i)) !== false) {
-				$radius = $step * ($reverse ? $max - $item : $item - $min); // work out the radius position
-				$angle = ($i * $deg - 90) * self::RADIANS; // work out the angle, rotate backwards 90deg
-				$this->{$key}[] = new point($config, $rad + $radius * \cos($angle), $rad + $radius * \sin($angle));
+				if ($item !== null) {
+					$radius = $step * ($reverse ? $max - $item : $item - $min); // work out the radius position
+					$angle = ($i * $deg - 90) * self::RADIANS; // work out the angle, rotate backwards 90deg
+					$this->{$key}[] = new point($config, $rad + $radius * \cos($angle), $rad + $radius * \sin($angle));
+				} else {
+					$this->{$key}[] = new point($config);
+				}
 				$i++;
 			}
 		}
