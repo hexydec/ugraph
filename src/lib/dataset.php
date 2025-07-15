@@ -27,7 +27,7 @@ class dataset {
 
 	// display
 	protected ?colour $color = null;
-	protected ?int $width = 3;
+	protected ?int $width = 2;
 	protected array|int|float|null $dash = null;
 	protected ?colour $background = null;
 	protected ?colour $comparecolor = null;

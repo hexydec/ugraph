@@ -34,7 +34,8 @@ class axis {
 		'decorator' => null, // callable
 		'steps' => null,
 		'display' => true,
-		'angle' => null // what angle the labels display at
+		'angle' => null, // what angle the labels display at
+		'hreffield' => null // The key in the data that contains the href
 	];
 	protected array $tooltip = [
 		'font' => null,
@@ -188,7 +189,14 @@ class axis {
 
 	public function getLabel(int $i, string|\Closure|null $decorator = null, array $options = []) : ?string {
 		if ($this->type !== 'labels' || ($label = $this->sets[0]->get($i)) !== false) {
-			return graph::decorate($label ?? $i, $decorator ?? $this->labels['decorator'], \array_merge(['data' => $this->sets[0]->data, 'index' => $i], $options));
+			return graph::decorate($label ?? $i, $decorator, \array_merge(['data' => $this->sets[0]->data, 'index' => $i], $options));
+		}
+		return null;
+	}
+
+	public function getValue(int $i, string $field) : ?string {
+		if (($href = $this->sets[0]->data->get($field, null, $i)) !== false) {
+			return $href;
 		}
 		return null;
 	}

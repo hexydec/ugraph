@@ -113,8 +113,8 @@ class radar extends graph {
 	}
 
 	protected function drawLabels(axis $axis, array &$padding) : string {
-		$size = $axis->ticks['size'] ?? $this->config['config']['size'];
-		$width = $axis->ticks['font-width'] ?? $this->config['config']['font-width'];
+		$size = $axis->labels['size'] ?? $this->config['config']['size'];
+		$width = $axis->labels['font-width'] ?? $this->config['config']['font-width'];
 
 		// setup variables
 		$rad = 50;
@@ -150,6 +150,12 @@ class radar extends graph {
 				'color' => $axis->labels['color']
 			], $item);
 
+			// link text
+			$field = $axis->labels['hreffield'];
+			if ($field !== null && ($href = $axis->getValue($i, $field)) !== null) {
+				$obj = $this->tag('a', ['href' => $href], $obj);
+			}
+
 			// position in an SVG
 			$text[] = $this->tag('svg', [
 				'class' => 'lx',
@@ -160,7 +166,7 @@ class radar extends graph {
 
 			// work out max padding
 			$textwidth = \mb_strlen((string) $item) * $size * $width;
-			$len = ($height / 1.2 + $textwidth) * ((\intval($x) % 50) / 100); // shorten the length to account for the text position on the graph, 1.2 instead of half to account for % + px
+			$len = $textwidth - (($height / 2) * ((\intval($x) % 50) / 100));
 			if ($len > $max) {
 				$max = $len;
 			}

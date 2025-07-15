@@ -46,20 +46,27 @@ class tooltip {
 		$size = $config['size'] ?? $this->size;
 		$height = $this->width + $padding + ($size / 2);
 		$left = $this->width + $padding;
-		$svg = [
-			$this->graph->tag('text', [
-				'x' => $left,
-				'y' => $height,
-				'font-family' => $config['font'],
-				'font-weight' => $config['weight'],
-				'font-style' => $config['style'],
-				'font-size' => $config['size'],
-				'color' => $config['color']
-			], $label)
-		];
-		$height += $size + $padding;
+		$text = $this->graph->tag('text', [
+			'x' => $left,
+			'y' => $height,
+			'font-family' => $config['font'],
+			'font-weight' => $config['weight'],
+			'font-style' => $config['style'],
+			'font-size' => $config['size'],
+			'color' => $config['color']
+		], $label);
+
+		// add link
+		$field = $labels->labels['hreffield'];
+		if ($field !== null && ($href = $labels->getValue($i, $field))) {
+			$text = $this->graph->tag('a', ['href' => $href], $text);
+		}
+
+		// add to final output
+		$svg = [$text];
 
 		// config
+		$height += $size + $padding;
 		$size = $this->size;
 		$fontwidth = $this->fontwidth;
 		$spacing = $this->spacing;

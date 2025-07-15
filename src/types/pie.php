@@ -54,8 +54,8 @@ class pie extends graph {
 	}
 
 	protected function drawLabels(axis $axis, piedata $set, array &$padding, array &$extra = []) : string {
-		$size = $axis->ticks['size'] ?? $this->config['config']['size'];
-		$width = $axis->ticks['font-width'] ?? $this->config['config']['font-width'];
+		$size = $axis->labels['size'] ?? $this->config['config']['size'];
+		$width = $axis->labels['font-width'] ?? $this->config['config']['font-width'];
 
 		// setup variables
 		$rad = 50;
@@ -93,6 +93,12 @@ class pie extends graph {
 					'font-size' => $axis->labels['size'],
 					'color' => $axis->labels['color']
 				], $content);
+
+				// link text
+				$field = $axis->labels['hreffield'];
+				if ($field !== null && ($href = $axis->getValue($i, $field)) !== null) {
+					$obj = $this->tag('a', ['href' => $href], $obj);
+				}
 
 				// position in an SVG
 				$text[] = $this->tag('svg', [

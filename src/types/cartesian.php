@@ -76,17 +76,24 @@ class cartesian extends graph {
 					$x ? 'x' : 'y' => \round($x ? $pos : 100 - $pos, $this->config['precision']).'%'
 				];
 
-				// render text
+				// get max length
 				$len = \mb_strlen((string) $content);
 				if ($len > $max) {
 					$max = $len;
 				}
-				if ($x) {
-					$attr['overflow'] = 'visible';
-					$text[] = $this->tag('svg', $attr, $this->tag('text', ['x' => 0, 'y' => 0], $content));
-				} else {
-					$text[] = $this->tag('text', $attr, $content);
+
+				// render text
+				$obj = $this->tag('text', $x ? ['x' => 0, 'y' => 0] : $attr, $content);
+
+				// link text
+				$field = $axis->labels['hreffield'];
+				if ($field !== null && ($href = $axis->getValue($i, $field)) !== null) {
+					$obj = $this->tag('a', ['href' => $href], $obj);
 				}
+
+				// compile text object
+				$attr['overflow'] = 'visible';
+				$text[] = $x ? $this->tag('svg', $attr, $obj) : $obj;
 			}
 		}
 		$rotate = $axis->labels['angle'] ?? ($x && $max > 3 ? 30 : null);

@@ -11,7 +11,7 @@ class graph {
 		'config' => [
 			'font' => null,
 			'size' => 16,
-			'font-width' => 0.55
+			'font-width' => 0.5
 		],
 		'colors' => [], // default colour pool, pick from here when no colours are explicitly set
 		'attr' => [
@@ -38,7 +38,8 @@ class graph {
 		'tooltips' => [
 			'display' => true,
 			'duration' => '.3s'
-		]
+		],
+		'hreffield' => null
 	];
 	public array $defs = [];
 	protected array $css = [];
