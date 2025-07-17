@@ -36,27 +36,37 @@ class data implements \ArrayAccess {
 			$range = null;
 		}
 
-		// there is a high and a low value
-		if ($range !== null) {
-
-			// if specific value requested, return the low and high values
-			if ($i !== null) {
-				return isset($this->data[$i]) && \array_key_exists($field, $this->data[$i]) && \array_key_exists($range, $this->data[$i]) ? [$this->data[$i][$field], $this->data[$i][$range]] : false;
-
-			// otherwise, merge the data and return as is for getting the min and max
+		// single item
+		if ($i !== null) {
+			if (!isset($this->data[$i])) {
+				return false;
+			} elseif ($field === null) {
+				return $this->data[$i];
+			} elseif ($range === null) {
+				return $this->data[$i][$field] ?? null;
 			} else {
-				$data = \array_merge(\array_column($this->data, $field), \array_column($this->data, $range));
+				return [$this->data[$i][$field] ?? null, $this->data[$i][$range] ?? null];
 			}
 
-		// extract the field column
+		// single field
 		} elseif ($field !== null) {
-			$data = \array_column($this->data, $field);
+			$data = [];
+			foreach ($this->data AS $item) {
+				$data[] = $item[$field] ?? null; // cannot be done with array_column, as the key order can get lost if values do not exist
+			}
 
-		// flat dataset
+			// add range data
+			if ($range !== null) {
+				foreach ($this->data AS $item) {
+					$data[] = $item[$range] ?? null;
+				}
+			}
+			return $data;
+
+		// return all data
 		} else {
-			$data = $this->data;
+			return $this->data;
 		}
-		return $i !== null ? (\array_key_exists($i, $data) ? $data[$i] : false) : $data;
 	}
 
 	public function min(string|int|null $field = null, ?string $range = null) : int|float|null {
