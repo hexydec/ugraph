@@ -46,7 +46,7 @@ class radial extends dataset {
 			}
 
 			// rejoin to first line
-			if (!$move) {
+			if (!$move && $points[0]->x !== null && $points[0]->y !== null) {
 				$lines[] = 'L'.\round($points[0]->x, $prec).','.\round($points[0]->y, $prec);
 			}
 
