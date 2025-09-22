@@ -120,13 +120,13 @@ class radar extends graph {
 		$rad = 50;
 		$pad = $axis->ticks['padding'] + ($axis->ticks['display'] ? $axis->ticks['width'] : 0);
 		$deg = 360 / $axis->data->length; // how many degrees per data item
-		$prec = $this->config['precision']; // roudning precision
+		$prec = $this->config['precision']; // rounding precision
 		$height = $this->config['attr']['height'];
 
 		// loop through each step
 		$text = [];
-		$padding['top'] += $size;
-		$padding['bottom'] += $size;
+		$padding['top'] += $size * 1.5; // top item is raised
+		$padding['bottom'] += $size * 1.5; // bottom item is lowered
 		$max = 0;
 		$i = 0;
 		while (($item = $axis->getLabel($i, $axis->labels['decorator'], ['position' => 'axis'])) !== null) {
@@ -325,11 +325,15 @@ class radar extends graph {
 		}
 
 		// set the width and height of the outer container
-		$height = $this->config['attr']['height'] - ($padding['top'] ?? 0) - ($padding['bottom'] ?? 0);
-		$this->config['attr']['width'] = $height + ($padding['left'] ?? 0) + ($padding['right'] ?? 0);
+		if (!empty($this->config['attr']['height'])) {
+			$height = $this->config['attr']['height'] - ($padding['top'] ?? 0) - ($padding['bottom'] ?? 0);
+			$this->config['attr']['width'] = $height + ($padding['left'] ?? 0) + ($padding['right'] ?? 0);
+		} elseif (!empty($this->config['attr']['width'])) {
+			$width = $this->config['attr']['width'] - ($padding['left'] ?? 0) - ($padding['right'] ?? 0);
+			$this->config['attr']['height'] = $width + ($padding['top'] ?? 0) + ($padding['bottom'] ?? 0);
+		}
 		$this->config['attr']['style'] = [
-			'max-width' => '100%',
-			'height' => 'auto'
+			'max-width' => '100%'
 		];
 
 		// make the container 1:1
