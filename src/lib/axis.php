@@ -15,7 +15,8 @@ class axis {
 	protected bool $reverse = false; // flip the axis
 	protected bool $space = false;  // specifies whether to give space on either site of the chart to allow for data points that fill the availble space
 	protected data $data;
-	protected array|string $title = [
+	protected array|string $title = [ // or string
+		'text' => null,
 		'font' => null,
 		'size' => null,
 		'weight' => null,
