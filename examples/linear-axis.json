@@ -22,7 +22,7 @@
 		},
 		"labels": {
 			"Title": "X",
-			"type": "linear",
+			"type": "labels",
 			"field": 0
 		},
 		"datasets": [

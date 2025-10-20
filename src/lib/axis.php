@@ -100,7 +100,7 @@ class axis {
 		}
 
 		// calculate lines and steps
-		$lines = \min($this->lines ?? 5, $sets[0]->data->length);
+		$lines = \min($this->lines, $sets[0]->data->length);
 		$steps = $this->steps ?? $this->getSteps($min, $max, $lines, !$nice, $nice);
 
 		// add up to next step to top

@@ -257,7 +257,7 @@ class cartesian extends graph {
 			'width' => '100%',
 			'height' => '105%', // allow extra so that the line of the graph doesn't get cut off by the bounding box
 			'y' => "-5%",
-			'viewBox' => ($spacing * -1).' -5 '.(100 + ($spacing * 2)).' 105',
+			'viewBox' => '0 -5 100 105',
 			'preserveAspectRatio' => 'none',
 		], \implode('', $graphs));
 	}

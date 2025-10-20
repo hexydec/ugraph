@@ -14,13 +14,12 @@ class barpoint {
 	protected ?colour $background = null;  // background colour of the point
 	protected ?colour $color = null;
 	protected ?string $dash = null;
-	public float $x;
-	public float $y;
+	public ?float $x = null;
+	public ?float $y = null;
 	public float $width;
 	public float $height;
-	public float $offset;
 
-	public function __construct(bar $dataset, axis $labels, axis $axis, float $x, float $y, ?float $y2 = null) {
+	public function __construct(bar $dataset, axis $labels, axis $axis, ?float $x = null, ?float $y = null, ?float $y2 = null) {
 		$this->dataset = $dataset;
 		$this->labels = $labels;
 		$this->axis = $axis;
@@ -37,38 +36,40 @@ class barpoint {
 			}
 		}
 
-		// calculate centre point
-		$xdiv = (1 / ($labels->max - $labels->min)) * 100;
-		$ydiv = (1 / ($axis->max - $axis->min)) * 100;
-		$this->x = $xdiv * $x;
-		$this->y = ($axis->max - $y) * $ydiv;
+		// calculate width and X position
+		$count = $labels->sets[0]->data->length;
+		$sets = \count($axis->sets);
+		$this->width = 100 / $sets / $count;
+		$this->x = ($this->width * $x * $sets) + ($this->width * $dataset->index);
 
-		// calculate height
-		$count = $this->labels->sets[0]->data->length;
-		$this->width = $this->axis->width / \count($this->axis->sets) / $count;
-		$this->height = (($axis->max - ($y2 ?? 0)) * $ydiv) - $this->y;
-		$start = $this->axis->width / $count / 2;
-		$this->offset = (\array_search($dataset, $this->axis->sets, true) * $this->width) - $start;
+		// calculate height and Y position
+		$range = $axis->max - $axis->min;
+		$value = $y - $axis->min;
+		$this->height = $value > 0 ? 100 / $range * $value : 0;
+		$this->y = 100 - $this->height;
 	}
 
-	public function draw(?string $class = null, array &$defs = []) : string {
-		$prec = $this->precision;
-		$dataset = $this->dataset;
+	public function draw(?string $class = null, array &$defs = []) : ?string {
+		if ($this->x !== null && $this->y !== null) {
+			$prec = $this->precision;
+			$dataset = $this->dataset;
 
-		// render rectangle
-		return graph::tag('rect', [
-			'class' => $class,
-			'x' => \round($this->x + $this->offset, $prec).'%',
-			'y' => \round($this->y, $prec).'%',
-			'width' => \round($this->width, $prec).'%',
-			'height' => \round($this->height, $prec).'%',
-			'fill' => $this->background?->getFill($defs),
-			'fill-opacity' => $this->background?->opacity,
-			'stroke' => $this->width ? $this->color : null,
-			'stroke-width' => $this->width ?: null,
-			'stroke-dasharray' => $this->width ? $this->dash : null,
-			'vector-effect' => $dataset->responsive && $dataset->width ? 'non-scaling-stroke' : null
-		]);
+			// render rectangle
+			return graph::tag('rect', [
+				'class' => $class,
+				'x' => \round($this->x, $prec).'%',
+				'y' => \round($this->y, $prec).'%',
+				'width' => \round($this->width, $prec).'%',
+				'height' => \round($this->height, $prec).'%',
+				'fill' => $this->background?->getFill($defs),
+				'fill-opacity' => $this->background?->opacity,
+				'stroke' => $this->width ? $this->color : null,
+				'stroke-width' => $this->width ?: null,
+				'stroke-dasharray' => $this->width ? $this->dash : null,
+				'vector-effect' => $dataset->responsive && $dataset->width ? 'non-scaling-stroke' : null
+			]);
+		}
+		return null;
 	}
 
 	public function __get(string $var) {

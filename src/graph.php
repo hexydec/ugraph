@@ -199,9 +199,10 @@ class graph {
 			// render outer SVG
 			return $this->tag('svg', [
 				'class' => 'p',
-				'width' => (100 - ($spacing * 2)).'%',
-				'height' => '100%',
-				'x' => $spacing.'%',
+
+				'width' => '100%',
+				'height' => '100%', // allow extra so that the line of the graph doesn't get cut off by the bounding box
+				'x' => '0',
 				'y' => '0',
 				'overflow' => 'visible'
 			], \implode('', $groups));

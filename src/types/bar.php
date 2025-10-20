@@ -24,7 +24,7 @@ class bar extends line {
 			}
 		}
 		
-		// set default point color
+		// set default point colour
 		if (empty($config['points']['background'])) {
 			$colour = \is_string($config['background']) ? $config['background'] : $config['color'];
 			$config['points']['background'] = colour::brightness($colour, colour::isDark($colour) ? 30 : -30);
@@ -39,8 +39,8 @@ class bar extends line {
 
 			// render data points
 			foreach ($points AS $item) {
-				$left = \round($item->x + $item->offset, $prec);
-				$right = \round($item->x + $item->offset + $item->width, $prec);
+				$left = \round($item->x, $prec);
+				$right = \round($item->x + $item->width, $prec);
 				$top = \round($item->y, $prec);
 				$bottom = \round($item->y + $item->height, $prec);
 				$bars[] = 'M'.$left.','.$bottom.' L'.$left.','.$top.'L'.$right.','.$top.'L'.$right.','.$bottom.($bottom !== 100 ? 'Z' : '');
