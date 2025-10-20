@@ -15,7 +15,7 @@ class axis {
 	protected bool $reverse = false; // flip the axis
 	protected bool $space = false;  // specifies whether to give space on either site of the chart to allow for data points that fill the availble space
 	protected data $data;
-	protected array|string $title = [ // or string
+	protected array|string|null $title = [
 		'text' => null,
 		'font' => null,
 		'size' => null,
@@ -86,17 +86,10 @@ class axis {
 		// work out min and max and steps
 		$nice = $this->type === 'number';
 		$reverse = $this->reverse;
-		$min = $this->min ?? $this->{$reverse ? 'getMax' : 'getMin'}($sets, $this->type, $nice);
-		$max = $this->max ?? $this->{$reverse ? 'getMin' : 'getMax'}($sets, $this->type);
-		$lines = \min($this->lines ?? 5, $sets[0]->data->length);
-		$steps = $this->steps ?? $this->getSteps($min, $max, $lines, !$nice, $nice);
-
-		// add up to next step to top
-		if ($this->max === null && $nice && ($remain = \fmod($max - $min, $steps)) > 0) {
-			$max += $steps - $remain;
-		}
 
 		// set the axis min and max
+		$min = $this->min ?? $this->{$reverse ? 'getMax' : 'getMin'}($sets, $this->type, $nice);
+		$max = $this->max ?? $this->{$reverse ? 'getMin' : 'getMax'}($sets, $this->type);
 		if ($min === $max) {
 			if ($this->min === null) {
 				${$reverse ? 'max' : 'min'}--;
@@ -105,6 +98,17 @@ class axis {
 				${$reverse ? 'min' : 'max'}++;
 			}
 		}
+
+		// calculate lines and steps
+		$lines = \min($this->lines ?? 5, $sets[0]->data->length);
+		$steps = $this->steps ?? $this->getSteps($min, $max, $lines, !$nice, $nice);
+
+		// add up to next step to top
+		if ($this->max === null && $nice && ($remain = \fmod($max - $min, $steps)) > 0) {
+			$max += $steps - $remain;
+		}
+
+		// set the values
 		$this->min = $min;
 		$this->max = $max;
 		$this->steps = $steps;
