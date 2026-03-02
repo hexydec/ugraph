@@ -38,21 +38,17 @@ class colour {
 
 	public function getFill(array &$defs = []) : ?string {
 
-		// default fill
-		if ($this->colour === null) {
-			return 'none';
-
 		// string colour name
-		} elseif (\is_string($this->colour)) {
+		if (\is_string($this->colour)) {
 		 	return $this->colour.($this->opacity !== null ? $this->getHexOpacity($this->opacity) : '');
 
 		// array of gradient colours
-		} else {
+		} elseif (\is_array($this->colour)) {
 			static $id = [];
 			static $i = 0;
 			$colours = \array_map(
 				fn (colour $value) : array => [$value->colour, $value->opacity, $value->offset],
-				\is_array($this->colour) ? $this->colour : [$this->colour]
+				$this->colour
 			);
 			$key = \json_encode([$colours, $this->opacity]);
 			if (!isset($id[$key])) {
@@ -81,7 +77,7 @@ class colour {
 			// return link
 			return 'url(#'.$id[$key].')';
 		}
-		return null;
+		return 'none';
 	}
 
 	public static function brightness(string $hex, int $brightness) : string {

@@ -33,6 +33,7 @@ class legend {
 		// go through each dataset and render
 		$svg = '';
 		$x = 0;
+		$maxwidth = 0;
 		foreach ($sets AS $item) {
 			if ($item->title !== null && $item->min !== null) {
 
@@ -64,12 +65,15 @@ class legend {
 				], $this->graph->decorate($item->title, $this->decorator, ['position' => 'legend']));
 				$x += \mb_strlen($item->title) * $size * $width;
 				$x += 10;
+				if ($item->width > $maxwidth) {
+					$maxwidth = $item->width;
+				}
 			}
 		}
 
 		// render SVG
 		if ($svg) {
-			$h = ($item->width * 2) + $size;
+			$h = ($maxwidth * 2) + $size;
 			$height += $h + 10;
 			return graph::tag('svg', [
 				'width' => '100%',

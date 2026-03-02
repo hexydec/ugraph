@@ -139,7 +139,7 @@ class pie extends graph {
 			$legend = $padding['top'];
 
 			// render labels
-			if ($labels->display && $labels->labels['display'] ?? false) {
+			if ($labels->display && ($labels->labels['display'] ?? false)) {
 				$svg .= $this->drawLabels($labels, $sets[0], $padding, $extra);
 			}
 

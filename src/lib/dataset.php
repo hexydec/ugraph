@@ -56,7 +56,7 @@ class dataset {
 
 		// set default decorator
 		if (!\array_key_exists('decorator', $config)) {
-			$config['decorator'] = function (array|int|float|null $value) : string|int|float|array|null {
+			$config['decorator'] = function (array|int|float|null $value) : ?string {
 				if ($value !== null) {
 					$isarr = \is_array($value);
 					foreach ($isarr ? $value : [$value] AS $key => $item) {
@@ -102,8 +102,8 @@ class dataset {
 					$callback
 				));
 			} else {
-				$this->min = $data->min($this->field, $this->rangefield, 0);
-				$this->max = $data->max($this->field, $this->rangefield, 0);
+				$this->min = $data->min($this->field, $this->rangefield);
+				$this->max = $data->max($this->field, $this->rangefield);
 			}
 		}
 	}

@@ -249,7 +249,7 @@ class radar extends graph {
 
 			// render labels
 			if ($labels->labels['display'] ?? false) {
-				$svg .= $this->drawLabels($labels, $padding, $extra);
+				$svg .= $this->drawLabels($labels, $padding);
 			}
 		}
 

@@ -36,6 +36,7 @@ class bar extends line {
 		if (($points = $this->getPoints($labels, $compare)) !== false) {
 			$prec = $this->precision;
 			$bars = [];
+			// $start = [];
 
 			// render data points
 			foreach ($points AS $item) {
@@ -43,8 +44,22 @@ class bar extends line {
 				$right = \round($item->x + $item->width, $prec);
 				$top = \round($item->y, $prec);
 				$bottom = \round($item->y + $item->height, $prec);
-				$bars[] = 'M'.$left.','.$bottom.' L'.$left.','.$top.'L'.$right.','.$top.'L'.$right.','.$bottom.($bottom !== 100 ? 'Z' : '');
+				$bars[] = 'M'.$left.','.$bottom.' L'.$left.','.$top.'L'.$right.','.$top.'L'.$right.','.$bottom.($bottom !== 100.0 ? 'Z' : '');
+				// $start[] = 'M'.\round($item->x, $prec).',100';
 			}
+
+			// animate
+			// if ($this->animation !== null) {
+			// 	$animation = graph::tag('animate', [
+			// 		'attributeName' => 'd',
+			// 		'dur' => $this->animation.'s',
+			// 		'values' => \implode('', $start), //.';'.\implode('', $low),
+			// 		'fill' => 'freeze',
+			// 		'calcMode' => 'spline',
+			// 		'keySplines' => '0 0.25 0.25 1',
+			// 		'begin' => $this->index ? ($this->index * $this->animation).'s' : null
+			// 	]);
+			// }
 
 			// render path
 			$attr = [
@@ -62,7 +77,7 @@ class bar extends line {
 		return null;
 	}
 
-	public function getPoints(axis $labels, bool $compare = false) : array {
+	public function getPoints(axis $labels, bool $compare = false) : array|false {
 		$key = $compare ? 'points' : 'comparepoints';
 		if (empty($this->{$key})) {
 			$i = 0;
@@ -73,6 +88,6 @@ class bar extends line {
 				$i++;
 			}
 		}
-		return $this->{$key};
+		return $this->{$key} ?: false;
 	}
 }

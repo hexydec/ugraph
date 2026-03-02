@@ -16,7 +16,7 @@ class piedata extends dataset {
 	/**
 	 * @see https://david-gilbertson.medium.com/a-simple-pie-chart-in-svg-dbdd653b6936
 	 */
-	public function getPoints() : array {
+	public function getPoints() : array|false {
 		if (empty($this->points)) {
 			$config = $this->config;
 
@@ -63,13 +63,14 @@ class piedata extends dataset {
 						$y2 = \round($bottom * $y, $prec);
 						$path .= 'L'.$x2.','.$y2.'A'.$bottom.','.$bottom.' 0,'.$largearc.',0 '.$prevx2.','.$prevy2.'Z';
 					} else {
+						$x2 = $y2 = 0;
 						$path .= 'L0,0Z';
 					}
 
 					// work out tooltip positions
-					$ty = \min($prevy1, $y1, $prevy2, $y2 ?? 0);
-					$left = \min($prevx1, $x1, $prevx2, $x2 ?? 0);
-					$right = \max($prevx1, $x1, $prevx2, $x2 ?? 0);
+					$ty = \min($prevy1, $y1, $prevy2, $y2);
+					$left = \min($prevx1, $x1, $prevx2, $x2);
+					$right = \max($prevx1, $x1, $prevx2, $x2);
 					$tx = $left + ($right / 2);
 
 					// create slice
@@ -86,17 +87,17 @@ class piedata extends dataset {
 				}
 			}
 		}
-		return $this->points;
+		return $this->points ?: false;
 	}
 
 	public function drawGraph(array &$defs = []) : ?string {
-		if (($points = $this->getPoints()) !== null) {
+		if (($points = $this->getPoints()) !== false) {
 			$colours = $this->config['colors'];
 			$len = \count($colours);
 			$svg = '';
 			$c = 0;
-			foreach ($points AS $i => $item) {
-				$colour = new colour($source[$i]['background'] ?? $colours[$c++ % $len]);
+			foreach ($points AS $item) {
+				$colour = new colour($item->background ?? $colours[$c++ % $len]);
 				$attr = [
 					'class' => 'l',
 					'd' => $item->path,
