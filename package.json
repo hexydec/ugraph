@@ -1,0 +1,31 @@
+{
+  "name": "ugraph",
+  "version": "1.0.0",
+  "description": "A PHP based responsive SVG Chart generator.",
+  "main": "index.js",
+  "directories": {
+    "example": "examples"
+  },
+  "scripts": {
+    "test": "npx playwright test",
+    "test:chromium": "npx playwright test --project=chromium",
+    "test:webkit": "npx playwright test --project=webkit",
+    "test:update-snapshots": "npx playwright test --update-snapshots",
+    "test:report": "npx playwright show-report"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hexydec/ugraph.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/hexydec/ugraph/issues"
+  },
+  "homepage": "https://github.com/hexydec/ugraph#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.58.2"
+  }
+}
