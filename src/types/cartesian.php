@@ -345,6 +345,26 @@ class cartesian extends graph {
 			// render points
 			$svg .= $this->drawPoints($labels, $sets, $padding, $spacing);
 
+			$prec = $this->config['precision'];
+			$pl = \round($padding['left'] ?? 0, $prec);
+			$pr = \round($padding['right'] ?? 0, $prec);
+			$pt = \round($padding['top'] ?? 0, $prec);
+			$pb = \round($padding['bottom'] ?? 0, $prec);
+
+			if ($this->safari) {
+
+				// Safari does not support foreignObject: use a nested SVG with CSS calc() for sizing
+				return $this->tag('svg', [
+					'x' => $pl,
+					'y' => $pt,
+					'overflow' => 'visible',
+					'style' => [
+						'width' => 'calc(100% - '.($pl + $pr).'px)',
+						'height' => 'calc(100% - '.($pt + $pb).'px)'
+					]
+				], $svg);
+			}
+
 			$svg = $this->tag('svg', [
 				'width' => '100%',
 				'height'=> '100%',
@@ -359,7 +379,7 @@ class cartesian extends graph {
 					'bottom' => 0,
 					'left' => 0,
 					'box-sizing' => 'border-box',
-					'padding' => \round($padding['top'] ?? 0, $this->config['precision']).'px '.\round($padding['right'] ?? 0, $this->config['precision']).'px '.\round($padding['bottom'] ?? 0, $this->config['precision']).'px '.\round($padding['left'] ?? 0, $this->config['precision']).'px'
+					'padding' => $pt.'px '.$pr.'px '.$pb.'px '.$pl.'px'
 				],
 				'xmlns' => 'http://www.w3.org/1999/xhtml'
 			], $svg);

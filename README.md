@@ -29,6 +29,21 @@ This package has been designed to output SVG code that will render in evergreen 
 
 Due to lack of SVG2 support (Specifically the `<ForeignObject>` tag), output will likely render mostly blank in any version of Internet Explorer. Support in Microsoft Edge Legacy (EdgeHTML rendering engine) is currently unknown.
 
+### Safari Shim
+
+Safari has historically had limited or broken support for the SVG `<foreignObject>` element, which uGraph uses to apply CSS padding to the chart content area. To work around this, the library automatically detects Safari via the `HTTP_USER_AGENT` header and switches to an alternative pure-SVG rendering path.
+
+**How it works:**
+
+- Safari is detected server-side by checking for `AppleWebKit` in the user agent, excluding Chrome, CriOS, and Android (which share the WebKit string but support `foreignObject` correctly).
+- When Safari is detected, `<foreignObject>` wrappers are omitted throughout all chart types.
+- For **cartesian charts** (line, bar), padding is applied using a nested `<svg>` element with CSS `calc()` sizing (`width: calc(100% - Npx)`) instead of an HTML `<div>` with CSS padding.
+- For **pie/doughnut** and **radar charts**, a similar nested SVG structure replaces the `foreignObject`-based layout, using SVG `x`/`y` attributes and CSS `calc()` for positioning.
+
+**Known limitations:**
+
+- Right-axis titles and labels may be positioned slightly differently in Safari compared to other browsers. This is due to a fundamental constraint of SVG's percentage coordinate resolution, which resolves against the SVG viewport (determined by SVG `width`/`height` attributes) rather than the CSS-rendered size. A full fix would require either JavaScript-assisted layout or a viewBox-based coordinate system.
+
 ## Usage
 
 To create an SVG chart:

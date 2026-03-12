@@ -4,6 +4,7 @@ namespace hexydec\ugraph;
 
 class graph {
 
+	protected bool $safari;
 	protected array $config = [
 		'type' => 'cartesian', // type of graph, currently line or radar
 		'precision' => 2, // to how many decimal places should the SVG positions be calculated to, makes the SVG smaller
@@ -49,6 +50,15 @@ class graph {
 		if ($this->config['attr']['id'] === null) {
 			$this->config['attr']['id'] = \uniqid('ugraph');
 		}
+		$this->safari = self::detectSafari();
+	}
+
+	protected static function detectSafari(): bool {
+		$ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
+		return \str_contains($ua, 'AppleWebKit')
+			&& !\str_contains($ua, 'Chrome')
+			&& !\str_contains($ua, 'CriOS')
+			&& !\str_contains($ua, 'Android');
 	}
 
 	protected function getDatasets(array $sets, data $data) : array {
@@ -244,13 +254,19 @@ class graph {
 				}
 
 				// render container
-				$svg .= $this->tag('foreignObject', [
-					'width' => '100%',
-					'height' => '100%',
-					'overflow' => 'visible',
-					'x' => 0,
-					'y' => 0
-				], $chart);
+				if ($this->safari) {
+
+					// Safari does not support foreignObject: embed the chart SVG directly
+					$svg .= $chart;
+				} else {
+					$svg .= $this->tag('foreignObject', [
+						'width' => '100%',
+						'height' => '100%',
+						'overflow' => 'visible',
+						'x' => 0,
+						'y' => 0
+					], $chart);
+				}
 
 				// compile final SVG
 				return $this->tag('svg', \array_merge([

@@ -37,17 +37,30 @@ test.describe('Chart rendering', () => {
 		await page.goto(EXAMPLES_URL);
 		const foreignObjects = page.locator('foreignObject');
 		const count = await foreignObjects.count();
-		expect(count).toBeGreaterThan(0);
 
-		for (let i = 0; i < count; i++) {
-			const fo = foreignObjects.nth(i);
+		if (count > 0) {
+			// Non-Safari path: verify foreignObject + div dimensions
+			for (let i = 0; i < count; i++) {
+				const fo = foreignObjects.nth(i);
 
-			// The div inside foreignObject should have computed dimensions
-			const div = fo.locator('div').first();
-			const box = await div.boundingBox();
-			expect(box, `foreignObject ${i} div should have a bounding box`).not.toBeNull();
-			expect(box.width, `foreignObject ${i} div width`).toBeGreaterThan(0);
-			expect(box.height, `foreignObject ${i} div height`).toBeGreaterThan(0);
+				// The div inside foreignObject should have computed dimensions
+				const div = fo.locator('div').first();
+				const box = await div.boundingBox();
+				expect(box, `foreignObject ${i} div should have a bounding box`).not.toBeNull();
+				expect(box.width, `foreignObject ${i} div width`).toBeGreaterThan(0);
+				expect(box.height, `foreignObject ${i} div height`).toBeGreaterThan(0);
+			}
+		} else {
+			// Safari path: foreignObject replaced by nested SVGs
+			const nestedSvgs = page.locator('svg[id^="ugraph"] > svg');
+			const svgCount = await nestedSvgs.count();
+			expect(svgCount, 'Safari fallback should have nested SVGs').toBeGreaterThan(0);
+			const box = await nestedSvgs.first().boundingBox();
+			expect(box, 'nested SVG should have a bounding box').not.toBeNull();
+			if (box) {
+				expect(box.width, 'nested SVG width').toBeGreaterThan(0);
+				expect(box.height, 'nested SVG height').toBeGreaterThan(0);
+			}
 		}
 	});
 
@@ -226,39 +239,60 @@ test.describe('CSS feature tests (Safari problematic)', () => {
 		await page.goto(EXAMPLES_URL + '?graph=basic-line-graph.json');
 		await page.waitForSelector('svg');
 
-		// The div inside foreignObject uses position:absolute
 		const result = await page.evaluate(() => {
 			const fo = document.querySelector('foreignObject');
-			if (!fo) return null;
-			const div = fo.querySelector('div');
-			if (!div) return null;
+			if (fo) {
+				// Non-Safari path: check foreignObject + absolutely positioned div
+				const div = fo.querySelector('div');
+				if (!div) return null;
+				const foRect = fo.getBoundingClientRect();
+				const divRect = div.getBoundingClientRect();
+				const style = window.getComputedStyle(div);
+				return {
+					mode: 'foreignObject',
+					foWidth: foRect.width,
+					foHeight: foRect.height,
+					divWidth: divRect.width,
+					divHeight: divRect.height,
+					position: style.position,
+					widthRatio: divRect.width / foRect.width,
+					heightRatio: divRect.height / foRect.height
+				};
+			}
 
-			const foRect = fo.getBoundingClientRect();
-			const divRect = div.getBoundingClientRect();
-			const style = window.getComputedStyle(div);
-
+			// Safari path: foreignObject replaced by nested SVGs
+			const root = document.querySelector('svg[id^="ugraph"]');
+			if (!root) return null;
+			const nestedSvg = root.querySelector('svg');
+			if (!nestedSvg) return null;
+			const rootRect = root.getBoundingClientRect();
+			const svgRect = nestedSvg.getBoundingClientRect();
 			return {
-				foWidth: foRect.width,
-				foHeight: foRect.height,
-				divWidth: divRect.width,
-				divHeight: divRect.height,
-				position: style.position,
-				// The div should fill the foreignObject
-				widthRatio: divRect.width / foRect.width,
-				heightRatio: divRect.height / foRect.height
+				mode: 'safari',
+				rootWidth: rootRect.width,
+				rootHeight: rootRect.height,
+				svgWidth: svgRect.width,
+				svgHeight: svgRect.height
 			};
 		});
 
-		expect(result, 'foreignObject and div should exist').not.toBeNull();
-		expect(result.foWidth).toBeGreaterThan(0);
-		expect(result.foHeight).toBeGreaterThan(0);
-		expect(result.divWidth).toBeGreaterThan(0);
-		expect(result.divHeight).toBeGreaterThan(0);
-		expect(result.position).toBe('absolute');
-
-		// The div should roughly fill the foreignObject (within tolerance)
-		expect(result.widthRatio).toBeGreaterThan(0.9);
-		expect(result.heightRatio).toBeGreaterThan(0.9);
+		expect(result, 'chart container should exist').not.toBeNull();
+		if (result && result.mode === 'foreignObject') {
+			// The div inside foreignObject uses position:absolute and should fill it
+			expect(result.foWidth).toBeGreaterThan(0);
+			expect(result.foHeight).toBeGreaterThan(0);
+			expect(result.divWidth).toBeGreaterThan(0);
+			expect(result.divHeight).toBeGreaterThan(0);
+			expect(result.position).toBe('absolute');
+			expect(result.widthRatio).toBeGreaterThan(0.9);
+			expect(result.heightRatio).toBeGreaterThan(0.9);
+		} else if (result && result.mode === 'safari') {
+			// Safari path: nested SVG should have valid dimensions
+			expect(result.rootWidth).toBeGreaterThan(0);
+			expect(result.rootHeight).toBeGreaterThan(0);
+			expect(result.svgWidth).toBeGreaterThan(0);
+			expect(result.svgHeight).toBeGreaterThan(0);
+		}
 	});
 
 	test('pie chart aspect ratio trick works', async ({ page }) => {

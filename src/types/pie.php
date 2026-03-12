@@ -151,6 +151,51 @@ class pie extends graph {
 			// render points
 			$svg .= $this->drawPoints($labels, $sets, $padding);
 
+			// set the width and height of the outer container
+			$pl = $padding['left'] ?? 0;
+			$pr = $padding['right'] ?? 0;
+			$pt = $padding['top'] ?? 0;
+			$pb = $padding['bottom'] ?? 0;
+			$height = $this->config['attr']['height'] - $pt - $pb;
+			$this->config['attr']['width'] = $height + $pl + $pr;
+
+			if ($this->safari) {
+
+				$this->config['attr']['style']['max-width'] = '100%';
+				$this->config['attr']['style']['height'] = 'auto';
+
+				// Safari does not support foreignObject: use nested SVGs with SVG attributes
+				$container = $this->tag('svg', [
+					'x' => 0,
+					'y' => 0,
+					'width' => '100%',
+					'height' => '100%',
+					'overflow' => 'visible',
+					'viewBox' => '-100 -100 200 200'
+				], \implode('', $graphs));
+
+				$container .= $this->tag('svg', [
+					'x' => 0,
+					'y' => 0,
+					'width' => '100%',
+					'height' => '100%',
+					'overflow' => 'visible'
+				], $svg);
+
+				return $this->tag('svg', [
+					'x' => $pl,
+					'y' => $pt,
+					'overflow' => 'visible',
+					'style' => [
+						'width' => 'calc(100% - '.($pl + $pr).'px)',
+						'height' => 'calc(100% - '.($pt + $pb).'px)'
+					]
+				], $container);
+			}
+
+			$this->config['attr']['style']['max-width'] = '100%';
+			$this->config['attr']['style']['height'] = 'auto';
+
 			// svg for scaled px positioned
 			$container = $this->tag('svg', [
 				'style' => [
@@ -184,12 +229,6 @@ class pie extends graph {
 				], $this->config['responsive'][1]);
 			}
 
-			// set the width and height of the outer container
-			$height = $this->config['attr']['height'] - ($padding['top'] ?? 0) - ($padding['bottom'] ?? 0);
-			$this->config['attr']['width'] = $height + ($padding['left'] ?? 0) + ($padding['right'] ?? 0);
-			$this->config['attr']['style']['max-width'] = '100%';
-			$this->config['attr']['style']['height'] = 'auto';
-
 			// make the container 1:1
 			$this->css('.w::before', [
 				'content' => '""',
@@ -202,10 +241,10 @@ class pie extends graph {
 			// set padding of inner
 			$this->css('.i', [
 				'padding' => [
-					empty($padding['top']) ? '0' : $padding['top'].'px',
-					empty($padding['right']) ? '0' : $padding['right'].'px',
-					empty($padding['bottom']) ? '0' : $padding['bottom'].'px',
-					empty($padding['left']) ? '0' : $padding['left'].'px'
+					empty($pt) ? '0' : $pt.'px',
+					empty($pr) ? '0' : $pr.'px',
+					empty($pb) ? '0' : $pb.'px',
+					empty($pl) ? '0' : $pl.'px'
 				]
 			]);
 
