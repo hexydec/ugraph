@@ -215,8 +215,7 @@ class pie extends graph {
 					'height' => '100%'
 				], $this->config['responsive'][1]);
 				$this->css('.i', [
-					'padding' => [$legend.'px', '0', '0', '0', '!important'],
-					'height' => '100%'
+					'padding' => [$legend.'px', '0', '0', '0', '!important']
 				], $this->config['responsive'][1]);
 			}
 

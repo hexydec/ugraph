@@ -353,11 +353,8 @@ class cartesian extends graph {
 
 			return $this->tag('div', [
 				'style' => [
-					'position' => 'absolute',
-					'top' => 0,
-					'right' => 0,
-					'bottom' => 0,
-					'left' => 0,
+					'position' => 'relative',
+					'height' => $this->config['attr']['height'].'px',
 					'box-sizing' => 'border-box',
 					'padding' => \round($padding['top'] ?? 0, $this->config['precision']).'px '.\round($padding['right'] ?? 0, $this->config['precision']).'px '.\round($padding['bottom'] ?? 0, $this->config['precision']).'px '.\round($padding['left'] ?? 0, $this->config['precision']).'px'
 				],

@@ -255,7 +255,8 @@ class graph {
 				// compile final SVG
 				return $this->tag('svg', \array_merge([
 					'font-family' => $this->config['config']['font'],
-					'font-size' => $this->config['config']['size']
+					'font-size' => $this->config['config']['size'],
+					'xmlns' => 'http://www.w3.org/2000/svg'
 				], $this->config['attr']), $svg);
 			}
 		}

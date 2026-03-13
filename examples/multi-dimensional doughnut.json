@@ -20,7 +20,8 @@
 		"radius": 50,
 		"labels": {
 			"field": "category"
-		}
+		},
+		"responsive": [1000, 300]
 	},
 	"class": "ugraph-examples__item--third",
 	"data": [
