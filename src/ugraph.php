@@ -27,6 +27,12 @@ class ugraph {
 		$this->obj = new $type(\array_merge(['colors' => self::$colours], $config));
 	}
 
+	/**
+	 * Retrieves a colour from the default palette by index
+	 *
+	 * @param int $i The colour index, wraps around the palette length
+	 * @return mixed The colour value from the palette
+	 */
 	public static function color(int $i) : mixed {
 		$count = \count(self::$colours);
 		return self::$colours[$i % $count];

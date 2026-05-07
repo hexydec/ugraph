@@ -4,18 +4,45 @@ namespace hexydec\ugraph;
 
 class tooltip {
 
+	/** @var graph The parent graph object */
 	protected graph $graph;
+
+	/** @var ?string Font family for tooltip text */
 	protected ?string $font = null;
+
+	/** @var ?int Font size in pixels */
 	protected ?int $size = null;
+
+	/** @var int|float|null Character width multiplier for calculating tooltip width */
 	protected int|float|null $fontwidth = null;
+
+	/** @var ?colour Background colour of the tooltip box */
 	protected ?colour $background = null;
+
+	/** @var ?int Border width in pixels */
 	protected ?int $width = 2;
+
+	/** @var ?int Border radius in pixels */
 	protected ?int $radius = 3;
+
+	/** @var ?colour Border colour of the tooltip box */
 	protected ?colour $color = null;
+
+	/** @var ?int Spacing between icon and text in pixels */
 	protected ?int $spacing = 5;
+
+	/** @var ?int Inner padding of the tooltip box in pixels */
 	protected ?int $padding = 10;
+
+	/** @var ?string CSS transition duration for show/hide */
 	protected ?string $duration = '0.3s';
 
+	/**
+	 * Constructs a tooltip object
+	 *
+	 * @param graph $graph The parent graph object
+	 * @param array $config Configuration array for the tooltip
+	 */
 	public function __construct(graph $graph, array $config) {
 		$this->graph = $graph;
 
@@ -36,11 +63,21 @@ class tooltip {
 		}
 	}
 
+	/**
+	 * Draws the tooltip as an SVG element with dataset values
+	 *
+	 * @param array $sets Array of dataset objects
+	 * @param axis $labels The labels axis object
+	 * @param int $i The data point index
+	 * @param string $x The x-coordinate position
+	 * @param string $y The y-coordinate position
+	 * @return string The rendered SVG tooltip string
+	 */
 	public function draw(array $sets, axis $labels, int $i, string $x, string $y) : string {
 
 		// render title
 		$config = $labels->tooltip;
-		$label = $labels->getlabel($i, $config['decorator'], ['position' => 'tooltip']);
+		$label = $labels->getLabel($i, $config['decorator'], ['position' => 'tooltip']);
 		$max = \mb_strlen((string) $label);
 		$padding = $this->padding;
 		$size = $config['size'] ?? $this->size;

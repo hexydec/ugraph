@@ -1,0 +1,97 @@
+<?php
+declare(strict_types = 1);
+use hexydec\ugraph\colour;
+use PHPUnit\Framework\TestCase;
+
+final class colourTest extends TestCase {
+
+	public function testConstructorStoresColour() : void {
+		$c = new colour('#FF0000');
+		$this->assertSame('#FF0000', $c->colour);
+	}
+
+	public function testConstructorStoresOpacity() : void {
+		$c = new colour('#FF0000', 0.5);
+		$this->assertSame(0.5, $c->opacity);
+	}
+
+	public function testConstructorWithNullColour() : void {
+		$c = new colour(null);
+		$this->assertNull($c->colour);
+	}
+
+	public function testConstructorWithGradientArray() : void {
+		$c = new colour([
+			['color' => '#FF0000', 'opacity' => 1.0, 'offset' => '0%'],
+			['color' => '#0000FF', 'opacity' => 0.5, 'offset' => '100%']
+		]);
+		$this->assertIsArray($c->colour);
+		$this->assertCount(2, $c->colour);
+		$this->assertInstanceOf(colour::class, $c->colour[0]);
+		$this->assertInstanceOf(colour::class, $c->colour[1]);
+	}
+
+	public function testGetFillReturnsColourString() : void {
+		$c = new colour('#FF0000');
+		$defs = [];
+		$this->assertSame('#FF0000', $c->getFill($defs));
+	}
+
+	public function testGetFillWithOpacity() : void {
+		$c = new colour('#FF0000', 0.5);
+		$defs = [];
+		$result = $c->getFill($defs);
+		$this->assertStringStartsWith('#FF0000', $result);
+		$this->assertNotSame('#FF0000', $result); // hex opacity appended
+	}
+
+	public function testGetFillNullReturnsNone() : void {
+		$c = new colour(null);
+		$defs = [];
+		$this->assertSame('none', $c->getFill($defs));
+	}
+
+	public function testGetFillGradientReturnsUrl() : void {
+		$c = new colour([
+			['color' => '#FF0000', 'opacity' => 1.0, 'offset' => '0%'],
+			['color' => '#0000FF', 'opacity' => 0.5, 'offset' => '100%']
+		]);
+		$defs = [];
+		$result = $c->getFill($defs);
+		$this->assertStringStartsWith('url(#', $result);
+		$this->assertNotEmpty($defs);
+	}
+
+	public function testBrightnessLightens() : void {
+		$result = colour::brightness('#000000', 50);
+		$this->assertNotSame('#000000', $result);
+		$this->assertStringStartsWith('#', $result);
+		$this->assertSame(7, \strlen($result));
+	}
+
+	public function testBrightnessDarkens() : void {
+		$result = colour::brightness('#FFFFFF', -50);
+		$this->assertNotSame('#FFFFFF', $result);
+		$this->assertStringStartsWith('#', $result);
+	}
+
+	public function testBrightnessZeroUnchanged() : void {
+		$this->assertSame('#ff0000', colour::brightness('#FF0000', 0));
+	}
+
+	public function testIsDarkWithDarkColour() : void {
+		$this->assertTrue(colour::isDark('#000000'));
+		$this->assertTrue(colour::isDark('#333333'));
+	}
+
+	public function testIsDarkWithLightColour() : void {
+		$this->assertFalse(colour::isDark('#FFFFFF'));
+	}
+
+	public function testNormalisesShortHex() : void {
+		// short hex should produce same result as expanded
+		$short = colour::brightness('#F00', 0);
+		$long = colour::brightness('#FF0000', 0);
+		$this->assertSame($short, $long);
+	}
+}

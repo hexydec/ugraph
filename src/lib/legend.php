@@ -4,13 +4,30 @@ namespace hexydec\ugraph;
 
 class legend {
 
+	/** @var graph The parent graph object */
 	protected graph $graph;
+
+	/** @var ?string Font family for legend text */
 	protected ?string $font = null;
+
+	/** @var ?int Font size in pixels */
 	protected ?int $size = null;
+
+	/** @var ?float Character width multiplier for calculating legend width */
 	protected ?float $fontwidth = null;
+
+	/** @var ?int Spacing between legend items in pixels */
 	protected ?int $spacing = 5;
+
+	/** @var ?\Closure Optional decorator callback for formatting legend text */
 	protected ?\Closure $decorator= null;
 
+	/**
+	 * Constructs a legend object
+	 *
+	 * @param graph $graph The parent graph object
+	 * @param array $config Configuration array for the legend
+	 */
 	public function __construct(graph $graph, array $config) {
 		$this->graph = $graph;
 

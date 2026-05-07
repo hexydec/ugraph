@@ -4,8 +4,16 @@ namespace hexydec\ugraph;
 
 class piedata extends dataset {
 
+	/** @var ?int Inner radius for doughnut hole as a percentage */
 	protected ?int $radius = null;
 
+	/**
+	 * Constructs a pie data dataset
+	 *
+	 * @param graph $graph The parent graph object
+	 * @param array $config Configuration array for the pie dataset
+	 * @param data $data The data object
+	 */
 	public function __construct(graph $graph, array $config, data $data) {
 		if (!\array_key_exists('background', $config)) {
 			$config['background'] = $config['color'];
@@ -14,6 +22,9 @@ class piedata extends dataset {
 	}
 
 	/**
+	 * Retrieves the slice objects for the pie dataset
+	 *
+	 * @return array|false Array of slice objects or false if no data
 	 * @see https://david-gilbertson.medium.com/a-simple-pie-chart-in-svg-dbdd653b6936
 	 */
 	public function getPoints() : array|false {
@@ -90,6 +101,12 @@ class piedata extends dataset {
 		return $this->points ?: false;
 	}
 
+	/**
+	 * Draws the pie chart slices as SVG paths
+	 *
+	 * @param array $defs SVG definitions array, passed by reference
+	 * @return string|null The rendered SVG string or null if no points
+	 */
 	public function drawGraph(array &$defs = []) : ?string {
 		if (($points = $this->getPoints()) !== false) {
 			$colours = $this->config['colors'];

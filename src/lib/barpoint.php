@@ -4,22 +4,59 @@ namespace hexydec\ugraph;
 
 class barpoint {
 
+	/** @var string|float The raw data value */
 	protected string|float $value;
+
+	/** @var bar The parent bar dataset */
 	protected bar $dataset;
+
+	/** @var axis The labels axis */
 	protected axis $labels;
+
+	/** @var axis The value axis */
 	protected axis $axis;
-	protected int $precision = 2; // to how many decimal places should the SVG positions be calculated to, makes the SVG smaller
-	public bool $display = true; // whther to display the point on hover
-	protected int $radius = 6; // the raduis of the circle
-	protected ?colour $background = null;  // background colour of the point
+
+	/** @var int Decimal places for SVG coordinate rounding */
+	protected int $precision = 2;
+
+	/** @var bool Whether to display the bar on hover */
+	public bool $display = true;
+
+	/** @var int Radius for rounded bar corners */
+	protected int $radius = 6;
+
+	/** @var ?colour Background fill colour of the bar */
+	protected ?colour $background = null;
+
+	/** @var ?colour Stroke colour of the bar */
 	protected ?colour $color = null;
+
+	/** @var ?string Dash pattern for the bar stroke */
 	protected ?string $dash = null;
+
+	/** @var ?float X-coordinate as a percentage position */
 	public ?float $x = null;
+
+	/** @var ?float Y-coordinate as a percentage position */
 	public ?float $y = null;
+
+	/** @var float Bar width as a percentage */
 	public float $width;
+
+	/** @var float Bar height as a percentage */
 	public float $height;
 
-	public function __construct(bar $dataset, axis $labels, axis $axis, ?float $x = null, ?float $y = null, ?float $y2 = null) {
+	/**
+	 * Constructs a bar chart data point
+	 *
+	 * @param bar $dataset The parent bar dataset
+	 * @param axis $labels The labels axis object
+	 * @param axis $axis The value axis object
+	 * @param float|null $x The data index position
+	 * @param float|null $y The primary data value
+	 * @param float|null $y2 The secondary range value
+	 */
+	public function __construct(bar $dataset, axis $labels, axis $axis, ?float $x = null, ?float $y = null, ?float $y2 = null) { // @phpstan-ignore constructor.unusedParameter
 		$this->dataset = $dataset;
 		$this->labels = $labels;
 		$this->axis = $axis;
@@ -49,6 +86,13 @@ class barpoint {
 		$this->y = 100 - $this->height;
 	}
 
+	/**
+	 * Draws the bar point as an SVG rect element
+	 *
+	 * @param string|null $class Optional CSS class for the element
+	 * @param array $defs SVG definitions array, passed by reference
+	 * @return string|null The rendered SVG string or null if no position
+	 */
 	public function draw(?string $class = null, array &$defs = []) : ?string {
 		if ($this->x !== null && $this->y !== null) {
 			$prec = $this->precision;
@@ -72,7 +116,13 @@ class barpoint {
 		return null;
 	}
 
-	public function __get(string $var) {
-		return $this->config[$var] ?? null;
+	/**
+	 * Magic getter for accessing protected properties
+	 *
+	 * @param string $var The property name
+	 * @return mixed The property value
+	 */
+	public function __get(string $var) : mixed {
+		return $this->{$var};
 	}
 }

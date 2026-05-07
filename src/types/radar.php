@@ -6,6 +6,11 @@ class radar extends graph {
 
 	const RADIANS = 0.0174532925;
 
+	/**
+	 * Constructs a radar chart graph
+	 *
+	 * @param array $config Configuration array for the radar chart
+	 */
 	public function __construct(array $config) {
 
 		// set dataset type to radial
@@ -18,6 +23,12 @@ class radar extends graph {
 		parent::__construct($config);
 	}
 
+	/**
+	 * Draws concentric circles for the radar axis grid
+	 *
+	 * @param axis $axis The axis object containing grid configuration
+	 * @return string The rendered SVG circles string
+	 */
 	protected function drawAxisCircles(axis $axis) : string {
 		$circles = [];
 		$rad = 50;
@@ -43,6 +54,13 @@ class radar extends graph {
 		], \implode('', $circles));
 	}
 
+	/**
+	 * Draws radial grid lines from the centre to the outer edge
+	 *
+	 * @param axis $axis The axis object containing grid configuration
+	 * @param int $count The number of data points
+	 * @return string The rendered SVG grid lines string
+	 */
 	protected function drawGrid(axis $axis, int $count) : string {
 		$prec = $this->config['precision'];
 		$step = (360 / $count) * $axis->grid['steps'];
@@ -65,6 +83,14 @@ class radar extends graph {
 		], \implode('', $grid));
 	}
 
+	/**
+	 * Draws tick marks around the radar chart perimeter
+	 *
+	 * @param axis $axis The axis object containing tick configuration
+	 * @param int $count The number of data points
+	 * @param array $padding The padding array, updated by reference
+	 * @return string The rendered SVG ticks string
+	 */
 	protected function drawTicks(axis $axis, int $count, array &$padding) : string {
 		$prec = $this->config['precision'];
 		$step = (360 / $count) * $axis->ticks['steps'];
@@ -112,6 +138,13 @@ class radar extends graph {
 		], \implode('', $ticks));
 	}
 
+	/**
+	 * Draws the category labels around the radar chart
+	 *
+	 * @param axis $axis The axis object containing label configuration
+	 * @param array $padding The padding array, updated by reference
+	 * @return string The rendered SVG labels string
+	 */
 	protected function drawLabels(axis $axis, array &$padding) : string {
 		$size = $axis->labels['size'] ?? $this->config['config']['size'];
 		$width = $axis->labels['font-width'] ?? $this->config['config']['font-width'];
@@ -186,6 +219,14 @@ class radar extends graph {
 		return \implode('', $text);
 	}
 
+	/**
+	 * Draws the value axis labels along a radial line
+	 *
+	 * @param axis $axis The axis object containing label configuration
+	 * @param array $padding The padding array, updated by reference
+	 * @param array $extra Extra padding values, updated by reference
+	 * @return string The rendered SVG axis labels string
+	 */
 	public function drawAxisLabels(axis $axis, array &$padding, array &$extra = []) : string {
 		$rad = 50;
 		$text = [];
@@ -219,6 +260,15 @@ class radar extends graph {
 		], \implode('', $text));
 	}
 
+	/**
+	 * Draws the complete radar chart with axes, grid, and datasets
+	 *
+	 * @param array $axes Array of axis objects for the value axes
+	 * @param array $sets Array of radial dataset objects
+	 * @param axis $labels The labels axis object
+	 * @param array $padding The padding array, updated by reference
+	 * @return string|null The rendered chart HTML/SVG string or null
+	 */
 	protected function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : ?string {
 		$svg = '';
 		$graphs = [];
