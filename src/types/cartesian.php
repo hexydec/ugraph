@@ -4,6 +4,13 @@ namespace hexydec\ugraph;
 
 class cartesian extends graph {
 
+	/**
+	 * Retrieves and configures datasets for the cartesian chart
+	 *
+	 * @param array $config The datasets configuration array
+	 * @param data $data The data object
+	 * @return array Array of configured dataset objects
+	 */
 	protected function getDatasets(array $config, data $data) : array {
 
 		// copy the outer type to the datasets
@@ -16,6 +23,14 @@ class cartesian extends graph {
 		return parent::getDatasets($config, $data);
 	}
 
+	/**
+	 * Draws the axis title as an SVG text element
+	 *
+	 * @param string|array $title The title text or configuration array
+	 * @param string $pos The axis position (left, right, top, bottom)
+	 * @param float $width The current padding width, updated by reference
+	 * @return string|null The rendered SVG string or null if no title
+	 */
 	protected function drawAxisTitle(string|array $title, string $pos, float &$width = 0) : ?string {
 
 		// merge default config
@@ -56,6 +71,15 @@ class cartesian extends graph {
 		return null;
 	}
 
+	/**
+	 * Draws the axis labels as SVG text elements
+	 *
+	 * @param axis $axis The axis object to render labels for
+	 * @param array $padding The padding array, updated by reference
+	 * @param array $extra Extra padding values, updated by reference
+	 * @param float $spacing The spacing offset for bar charts
+	 * @return string The rendered SVG labels string
+	 */
 	protected function drawAxisLabels(axis $axis, array &$padding, array &$extra = [], float $spacing = 0) : string {
 		$size = $axis->labels['size'] ?? $this->config['config']['size'];
 		$width = $axis->labels['font-width'] ?? $this->config['config']['font-width'];
@@ -152,6 +176,14 @@ class cartesian extends graph {
 		return $svg;
 	}
 
+	/**
+	 * Draws the axis tick marks as SVG paths
+	 *
+	 * @param axis $axis The axis object to render ticks for
+	 * @param float|null $padding The current padding value, updated by reference
+	 * @param float $spacing The spacing offset for bar charts
+	 * @return string The rendered SVG ticks string
+	 */
 	protected function drawAxisTicks(axis $axis, ?float &$padding = null, float $spacing = 0) : string {
 		$lines = [''];
 		$x = \in_array($axis->position, ['top', 'bottom']);
@@ -200,6 +232,13 @@ class cartesian extends graph {
 		], $svg);
 	}
 
+	/**
+	 * Draws the axis grid lines as SVG elements
+	 *
+	 * @param axis $axis The axis object to render grid lines for
+	 * @param float $spacing The spacing offset for bar charts
+	 * @return string The rendered SVG grid string
+	 */
 	protected function drawAxisGrid(axis $axis, float $spacing = 0) : string {
 		$grid = [];
 		$x = \in_array($axis->position, ['top', 'bottom']);
@@ -237,6 +276,14 @@ class cartesian extends graph {
 		], \implode('', $grid));
 	}
 
+	/**
+	 * Draws all graph datasets within an SVG viewbox
+	 *
+	 * @param axis $labels The labels axis object
+	 * @param array $sets Array of dataset objects to render
+	 * @param float $spacing The spacing offset for bar charts
+	 * @return string The rendered SVG graphs string
+	 */
 	protected function drawGraphs(axis $labels, array $sets, float $spacing = 0) : string {
 		$graphs = [];
 
@@ -262,6 +309,12 @@ class cartesian extends graph {
 		], \implode('', $graphs));
 	}
 
+	/**
+	 * Calculates the horizontal spacing for bar-type datasets
+	 *
+	 * @param array $sets Array of dataset objects
+	 * @return float The spacing value as a percentage
+	 */
 	protected function getSpacing(array $sets) : float {
 		$spacing = false;
 		$count = 0;
@@ -275,6 +328,15 @@ class cartesian extends graph {
 		return $spacing && $count ? 100 / $count / 2 : 0;
 	}
 
+	/**
+	 * Draws the complete cartesian chart with axes, grid, and datasets
+	 *
+	 * @param array $axes Array of axis objects for the value axes
+	 * @param array $sets Array of dataset objects to render
+	 * @param axis $labels The labels axis object
+	 * @param array $padding The padding array, updated by reference
+	 * @return string|null The rendered chart HTML/SVG string or null
+	 */
 	protected function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : ?string {
 		if ($labels->min !== $labels->max) {
 			$svg = '';

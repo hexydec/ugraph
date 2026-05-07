@@ -6,6 +6,11 @@ class pie extends graph {
 
 	const RADIANS = 0.0174532925;
 
+	/**
+	 * Constructs a pie chart graph
+	 *
+	 * @param array $config Configuration array for the pie chart
+	 */
 	public function __construct(array $config) {
 
 		// create default dataset
@@ -53,6 +58,15 @@ class pie extends graph {
 		parent::__construct($config);
 	}
 
+	/**
+	 * Draws the pie chart labels as SVG text elements
+	 *
+	 * @param axis $axis The axis object containing label configuration
+	 * @param piedata $set The pie data set to generate labels for
+	 * @param array $padding The padding array, updated by reference
+	 * @param array $extra Extra padding values, updated by reference
+	 * @return string The rendered SVG labels string
+	 */
 	protected function drawLabels(axis $axis, piedata $set, array &$padding, array &$extra = []) : string {
 		$size = $axis->labels['size'] ?? $this->config['config']['size'];
 		$width = $axis->labels['font-width'] ?? $this->config['config']['font-width'];
@@ -60,7 +74,8 @@ class pie extends graph {
 		// setup variables
 		$rad = 50;
 		$pad = $axis->ticks['padding'] + ($axis->ticks['display'] ? $axis->ticks['width'] : 0);
-		$deg = 360 / \array_sum($set->get()); // how many degrees per data item
+		$sum = \array_sum($set->get());
+		$deg = $sum > 0 ? 360 / $sum : 0; // how many degrees per data item
 		$prec = $this->config['precision']; // roudning precision
 		$height = $this->config['attr']['height'];
 
@@ -131,6 +146,15 @@ class pie extends graph {
 		return \implode('', $text);
 	}
 
+	/**
+	 * Draws the complete pie chart with labels, slices, and layout
+	 *
+	 * @param array $axes Array of axis objects (unused for pie charts)
+	 * @param array $sets Array of piedata dataset objects
+	 * @param axis $labels The labels axis object
+	 * @param array $padding The padding array, updated by reference
+	 * @return string|null The rendered chart HTML/SVG string or null
+	 */
 	protected function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : ?string {
 		if (\array_sum($sets[0]->get()) > 0) {
 			$svg = '';

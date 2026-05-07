@@ -6,6 +6,13 @@ class radial extends dataset {
 
 	const RADIANS = 0.0174532925;
 
+	/**
+	 * Constructs a radial dataset
+	 *
+	 * @param graph $graph The parent graph object
+	 * @param array $config Configuration array for the radial dataset
+	 * @param data $data The data object
+	 */
 	public function __construct(graph $graph, array $config, data $data) {
 
 		// set background to a default fade
@@ -31,8 +38,15 @@ class radial extends dataset {
 		parent::__construct($graph, $config, $data);
 	}
 
+	/**
+	 * Retrieves the point objects for the radial dataset
+	 *
+	 * @param axis $labels The labels axis object
+	 * @param bool $compare Whether to retrieve comparison points
+	 * @return array|false Array of point objects or false if no data
+	 */
 	public function getPoints(axis $labels, bool $compare = false) : array|false {
-		$key = $compare ? 'points' : 'comparepoints';
+		$key = $compare ? 'comparepoints' : 'points';
 		if (empty($this->{$key})) {
 			$config = $this->config['points'];
 			$rad = 50;
@@ -61,6 +75,14 @@ class radial extends dataset {
 		return $this->{$key} ?: false;
 	}
 
+	/**
+	 * Draws the radial graph as an SVG path
+	 *
+	 * @param axis $labels The labels axis object
+	 * @param array $defs SVG definitions array, passed by reference
+	 * @param bool $compare Whether to draw the comparison graph
+	 * @return string|null The rendered SVG string or null if no points
+	 */
 	public function drawGraph(axis $labels, array &$defs = [], bool $compare = false) : ?string {
 		if (($points = $this->getPoints($labels, $compare)) !== false) {
 			$prec = $this->precision;

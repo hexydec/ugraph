@@ -14,6 +14,13 @@ class bar extends line {
 	 */
 	const FILL = true;
 
+	/**
+	 * Constructs a bar chart dataset
+	 *
+	 * @param graph $graph The parent graph object
+	 * @param array $config Configuration array for the bar dataset
+	 * @param data|null $data Optional data object
+	 */
 	public function __construct(graph $graph, array $config, ?data $data = null) {
 
 		// set background
@@ -32,6 +39,14 @@ class bar extends line {
 		parent::__construct($graph, $config, $data);
 	}
 
+	/**
+	 * Draws the bar graph as an SVG path
+	 *
+	 * @param axis $labels The labels axis object
+	 * @param array $defs SVG definitions array, passed by reference
+	 * @param bool $compare Whether to draw the comparison graph
+	 * @return string|null The rendered SVG string or null if no points
+	 */
 	public function drawGraph(axis $labels, array &$defs = [], bool $compare = false) : ?string {
 		if (($points = $this->getPoints($labels, $compare)) !== false) {
 			$prec = $this->precision;
@@ -72,13 +87,20 @@ class bar extends line {
 				'fill-opacity' => $this->background->opacity,
 				'vector-effect' => $this->responsive && $this->width ? 'non-scaling-stroke' : null
 			];
-			return graph::tag('path', $attr, $animation ?? null);
+			return graph::tag('path', $attr);
 		}
 		return null;
 	}
 
+	/**
+	 * Retrieves the bar point objects for the dataset
+	 *
+	 * @param axis $labels The labels axis object
+	 * @param bool $compare Whether to retrieve comparison points
+	 * @return array|false Array of barpoint objects or false if no data
+	 */
 	public function getPoints(axis $labels, bool $compare = false) : array|false {
-		$key = $compare ? 'points' : 'comparepoints';
+		$key = $compare ? 'comparepoints' : 'points';
 		if (empty($this->{$key})) {
 			$i = 0;
 			$field = $compare ? $this->comparefield : $this->field;
