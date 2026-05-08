@@ -17,7 +17,7 @@ class data implements \ArrayAccess {
 	 */
 	public function __construct(array $data) {
 		$this->data = $data;
-		$this->length = \Count($data);
+		$this->length = \count($data);
 	}
 
 	public function offsetExists(mixed $i): bool {

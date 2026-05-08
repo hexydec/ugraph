@@ -39,6 +39,6 @@ class ugraph {
 	}
 
 	public function draw(?array $data = null) : ?string {
-		return $this->obj->draw($data);
+		return $data !== null ? $this->obj->draw($data) : null;
 	}
 }

@@ -138,7 +138,7 @@ class colour {
 	public static function isDark(string $hex) : bool {
 		$hex = self::normalise($hex);
 		$values = \array_map('hexdec', \str_split(\ltrim($hex, '#'), 2));
-		return \array_sum($values) < 255 * 3;
+		return \array_sum($values) < 255 * 3 / 2;
 	}
 
 	/**

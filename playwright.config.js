@@ -10,7 +10,7 @@ module.exports = defineConfig({
 	workers: 1,
 	reporter: 'html',
 	use: {
-		baseURL: 'http://localhost:8080',
+		baseURL: 'http://localhost:8081',
 		trace: 'on-first-retry',
 	},
 	projects: [
@@ -24,8 +24,8 @@ module.exports = defineConfig({
 		},
 	],
 	webServer: {
-		command: 'php -S localhost:8080 -t .',
-		port: 8080,
+		command: 'php -S localhost:8081 -t .',
+		port: 8081,
 		reuseExistingServer: !process.env.CI,
 	},
 });

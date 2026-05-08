@@ -60,21 +60,7 @@ class bar extends line {
 				$top = \round($item->y, $prec);
 				$bottom = \round($item->y + $item->height, $prec);
 				$bars[] = 'M'.$left.','.$bottom.' L'.$left.','.$top.'L'.$right.','.$top.'L'.$right.','.$bottom.($bottom !== 100.0 ? 'Z' : '');
-				// $start[] = 'M'.\round($item->x, $prec).',100';
 			}
-
-			// animate
-			// if ($this->animation !== null) {
-			// 	$animation = graph::tag('animate', [
-			// 		'attributeName' => 'd',
-			// 		'dur' => $this->animation.'s',
-			// 		'values' => \implode('', $start), //.';'.\implode('', $low),
-			// 		'fill' => 'freeze',
-			// 		'calcMode' => 'spline',
-			// 		'keySplines' => '0 0.25 0.25 1',
-			// 		'begin' => $this->index ? ($this->index * $this->animation).'s' : null
-			// 	]);
-			// }
 
 			// render path
 			$attr = [

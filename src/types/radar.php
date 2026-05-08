@@ -4,7 +4,7 @@ namespace hexydec\ugraph;
 
 class radar extends graph {
 
-	const RADIANS = 0.0174532925;
+	const RADIANS = M_PI / 180;
 
 	/**
 	 * Constructs a radar chart graph
