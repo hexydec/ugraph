@@ -4,7 +4,7 @@ namespace hexydec\ugraph;
 
 class pie extends graph {
 
-	const RADIANS = 0.0174532925;
+	const RADIANS = M_PI / 180;
 
 	/**
 	 * Constructs a pie chart graph

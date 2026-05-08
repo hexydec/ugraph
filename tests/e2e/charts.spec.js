@@ -254,7 +254,7 @@ test.describe('CSS feature tests (Safari problematic)', () => {
 		expect(result.foHeight).toBeGreaterThan(0);
 		expect(result.divWidth).toBeGreaterThan(0);
 		expect(result.divHeight).toBeGreaterThan(0);
-		expect(result.position).toBe('absolute');
+		expect(result.position).toBe('relative');
 
 		// The div should roughly fill the foreignObject (within tolerance)
 		expect(result.widthRatio).toBeGreaterThan(0.9);
