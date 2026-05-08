@@ -74,14 +74,12 @@ class colour {
 
 		// array of gradient colours
 		} elseif (\is_array($this->colour)) {
-			static $id = [];
-			static $i = 0;
 			$colours = \array_map(
 				fn (colour $value) : array => [$value->colour, $value->opacity, $value->offset],
 				$this->colour
 			);
-			$key = \json_encode([$colours, $this->opacity]);
-			if (!isset($id[$key])) {
+			$gradientId = 'c'.\substr(\md5(\json_encode([$colours, $this->opacity])), 0, 12);
+			if (!isset($defs[$gradientId])) {
 
 				// render gradient points
 				$svg = '';
@@ -94,9 +92,8 @@ class colour {
 				}
 
 				// render gradient
-				$id[$key] = 'c'.($i++);
-				$defs[$id[$key]] = graph::tag('linearGradient', [
-					'id' => $id[$key],
+				$defs[$gradientId] = graph::tag('linearGradient', [
+					'id' => $gradientId,
 					'x1' => 0,
 					'x2' => 0,
 					'y1' => 0,
@@ -105,7 +102,7 @@ class colour {
 			}
 
 			// return link
-			return 'url(#'.$id[$key].')';
+			return 'url(#'.$gradientId.')';
 		}
 		return 'none';
 	}

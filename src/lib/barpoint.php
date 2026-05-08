@@ -107,9 +107,9 @@ class barpoint {
 				'height' => \round($this->height, $prec).'%',
 				'fill' => $this->background?->getFill($defs),
 				'fill-opacity' => $this->background?->opacity,
-				'stroke' => $this->width ? $this->color : null,
-				'stroke-width' => $this->width ?: null,
-				'stroke-dasharray' => $this->width ? $this->dash : null,
+				'stroke' => $dataset->width ? $this->color : null,
+				'stroke-width' => $dataset->width ?: null,
+				'stroke-dasharray' => $dataset->width ? $this->dash : null,
 				'vector-effect' => $dataset->responsive && $dataset->width ? 'non-scaling-stroke' : null
 			]);
 		}
