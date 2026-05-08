@@ -64,6 +64,24 @@ final class pieTest extends TestCase {
 		$this->assertNull($svg);
 	}
 
+	public function testPieChartCustomDecoratorOverridesDefault() : void {
+		$chart = new ugraph([
+			'type' => 'pie',
+			'labels' => [
+				'field' => 'label',
+				'decorator' => fn ($key, $data) => 'CUSTOM_' . ($data[$key] ?? $key)
+			],
+			'datasets' => [['field' => 'value']]
+		]);
+		$svg = $chart->draw([
+			['label' => 'Alpha', 'value' => 50],
+			['label' => 'Beta', 'value' => 50],
+		]);
+		$this->assertStringContainsString('CUSTOM_', $svg);
+		// default percentage decorator must not appear when user provides one
+		$this->assertStringNotContainsString('50%)', $svg);
+	}
+
 	public function testDoughnutChart() : void {
 		$chart = new ugraph([
 			'type' => 'pie',

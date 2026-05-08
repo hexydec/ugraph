@@ -42,8 +42,8 @@ class pie extends graph {
 			'legend' => [
 				'display' => false
 			],
-			'labels' => [ //  adds percentage onto the label
-				'decorator' => function (string|int|float $key, array $data, array $options) use ($config) : ?string {
+			'labels' => [
+				'decorator' => function (string|int|float $key, array $data, array $options) use ($config) : ?string { // default percentage decorator
 					$field = $config['datasets'][0]['field'];
 					if (($column = $options['data']->get($field)) !== null) {
 						$total = \array_sum($column);
@@ -55,6 +55,8 @@ class pie extends graph {
 			],
 			'radius' => 0 // for doughnuts, how big the hole in the middle is, in %
 		], $config);
+
+		// construct parent
 		parent::__construct($config);
 	}
 

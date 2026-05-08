@@ -94,4 +94,37 @@ final class colourTest extends TestCase {
 		$long = colour::brightness('#FF0000', 0);
 		$this->assertSame($short, $long);
 	}
+
+	public function testGetFillGradientIsDeterministic() : void {
+		$stops = [
+			['color' => '#FF0000', 'opacity' => 1.0, 'offset' => '0%'],
+			['color' => '#0000FF', 'opacity' => 0.5, 'offset' => '100%'],
+		];
+		$defs1 = [];
+		$defs2 = [];
+		$url1 = (new colour($stops))->getFill($defs1);
+		$url2 = (new colour($stops))->getFill($defs2);
+		// same colours must produce same gradient ID across independent renders
+		$this->assertSame($url1, $url2);
+	}
+
+	public function testGetFillGradientDeduplicatesWithinSameDefs() : void {
+		$stops = [
+			['color' => '#FF0000', 'opacity' => 1.0, 'offset' => '0%'],
+			['color' => '#0000FF', 'opacity' => 0.5, 'offset' => '100%'],
+		];
+		$defs = [];
+		(new colour($stops))->getFill($defs);
+		(new colour($stops))->getFill($defs);
+		// identical gradients used twice must produce only one defs entry
+		$this->assertCount(1, $defs);
+	}
+
+	public function testGetFillDistinctGradientsGetDistinctIds() : void {
+		$defs = [];
+		$url1 = (new colour([['color' => '#FF0000', 'opacity' => 1.0, 'offset' => '0%'], ['color' => '#0000FF', 'opacity' => 1.0, 'offset' => '100%']]))->getFill($defs);
+		$url2 = (new colour([['color' => '#00FF00', 'opacity' => 1.0, 'offset' => '0%'], ['color' => '#FF0000', 'opacity' => 1.0, 'offset' => '100%']]))->getFill($defs);
+		$this->assertNotSame($url1, $url2);
+		$this->assertCount(2, $defs);
+	}
 }
