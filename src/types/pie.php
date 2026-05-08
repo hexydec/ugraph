@@ -42,23 +42,21 @@ class pie extends graph {
 			'legend' => [
 				'display' => false
 			],
-			'labels' => [],
+			'labels' => [
+				'decorator' => function (string|int|float $key, array $data, array $options) use ($config) : ?string { // default percentage decorator
+					$field = $config['datasets'][0]['field'];
+					if (($column = $options['data']->get($field)) !== null) {
+						$total = \array_sum($column);
+						$percent = 100 / $total * $column[$options['index']];
+						return $percent >= 2 || $options['position'] !== 'axis' ? ($data[$key] ?? $key).' ('.\round($percent).'%)' : null;
+					}
+					return null;
+				}
+			],
 			'radius' => 0 // for doughnuts, how big the hole in the middle is, in %
 		], $config);
 
-		// set default percentage decorator using the merged config
-		if (!isset($config['labels']['decorator'])) {
-			$config['labels']['decorator'] = function (string|int|float $key, array $data, array $options) use ($config) : ?string {
-				$field = $config['datasets'][0]['field'];
-				if (($column = $options['data']->get($field)) !== null) {
-					$total = \array_sum($column);
-					$percent = 100 / $total * $column[$options['index']];
-					return $percent >= 2 || $options['position'] !== 'axis' ? ($data[$key] ?? $key).' ('.\round($percent).'%)' : null;
-				}
-				return null;
-			};
-		}
-
+		// construct parent
 		parent::__construct($config);
 	}
 

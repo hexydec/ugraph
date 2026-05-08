@@ -78,8 +78,8 @@ class colour {
 				fn (colour $value) : array => [$value->colour, $value->opacity, $value->offset],
 				$this->colour
 			);
-			$gradientId = 'c'.\substr(\md5(\json_encode([$colours, $this->opacity])), 0, 12);
-			if (!isset($defs[$gradientId])) {
+			$key = 'c'.\substr(\md5(\json_encode([$colours, $this->opacity])), 0, 12);
+			if (!isset($defs[$key])) {
 
 				// render gradient points
 				$svg = '';
@@ -92,8 +92,8 @@ class colour {
 				}
 
 				// render gradient
-				$defs[$gradientId] = graph::tag('linearGradient', [
-					'id' => $gradientId,
+				$defs[$key] = graph::tag('linearGradient', [
+					'id' => $key,
 					'x1' => 0,
 					'x2' => 0,
 					'y1' => 0,
@@ -102,7 +102,7 @@ class colour {
 			}
 
 			// return link
-			return 'url(#'.$gradientId.')';
+			return 'url(#'.$key.')';
 		}
 		return 'none';
 	}
