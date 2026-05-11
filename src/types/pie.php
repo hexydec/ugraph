@@ -103,7 +103,7 @@ class pie extends graph {
 					'x' => ($pad / 90) * ($rotate > 90 ? 180 - $rotate : $rotate),
 					'y' => ($pad / 90) * ($angle > 90 ? 180 - $angle : $angle) + ($y ? 0 : $size / -2) + ($y < 100 ? 0 : $size / 2), // raise top item, lower bottom
 					'text-anchor' => \in_array($angle, [-90, 90]) ? 'middle' : ($angle > 90 ? 'end' : null),
-					'dominant-baseline' => \in_array($angle, [0, 180]) ? 'middle' : ($angle < 180 && $angle > 0 ? 'hanging' : 'text-top'),
+					'dominant-baseline' => \in_array($angle, [0, 180]) ? 'middle' : ($angle < 180 && $angle > 0 ? 'hanging' : 'auto'),
 					'font-family' => $axis->labels['font'],
 					'font-weight' => $axis->labels['weight'],
 					'font-style' => $axis->labels['style'],
