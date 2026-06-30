@@ -1,0 +1,29 @@
+{
+	"config": {
+		"type": "sankey",
+		"attr": {
+			"width": "100%",
+			"height": 460
+		},
+		"source": "from",
+		"target": "to",
+		"headleft": "Bought First",
+		"headright": "Added Later",
+		"unit": "customers",
+		"datasets": [
+			{
+				"field": "customers"
+			}
+		]
+	},
+	"class": "ugraph-examples__item--half",
+	"data": [
+		{ "from": "Web Filtering", "to": "Email Security", "customers": 42 },
+		{ "from": "Web Filtering", "to": "Training", "customers": 18 },
+		{ "from": "Web Filtering", "to": "Consultancy", "customers": 9 },
+		{ "from": "Email Security", "to": "Training", "customers": 25 },
+		{ "from": "Email Security", "to": "Web Filtering", "customers": 11 },
+		{ "from": "Training", "to": "Consultancy", "customers": 14 },
+		{ "from": "Consultancy", "to": "Email Security", "customers": 6 }
+	]
+}

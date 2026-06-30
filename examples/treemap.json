@@ -1,0 +1,31 @@
+{
+	"config": {
+		"type": "treemap",
+		"attr": {
+			"width": "100%",
+			"height": 460
+		},
+		"group": "service",
+		"prefix": "£",
+		"labels": {
+			"field": "package"
+		},
+		"datasets": [
+			{
+				"field": "revenue"
+			}
+		]
+	},
+	"class": "ugraph-examples__item--half",
+	"data": [
+		{ "service": "Web Filtering", "package": "Enterprise", "revenue": 48000 },
+		{ "service": "Web Filtering", "package": "Standard", "revenue": 26000 },
+		{ "service": "Web Filtering", "package": "Starter", "revenue": 9000 },
+		{ "service": "Email Security", "package": "Enterprise", "revenue": 38000 },
+		{ "service": "Email Security", "package": "Standard", "revenue": 17000 },
+		{ "service": "Training", "package": "Annual", "revenue": 21000 },
+		{ "service": "Training", "package": "Monthly", "revenue": 7000 },
+		{ "service": "Consultancy", "package": "Retainer", "revenue": 15000 },
+		{ "service": "Consultancy", "package": "Ad-hoc", "revenue": 6000 }
+	]
+}

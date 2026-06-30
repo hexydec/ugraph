@@ -20,7 +20,9 @@ declare(strict_types = 1);
 		'hexydec\\ugraph\\line' => __DIR__.'/types/line.php',
 		'hexydec\\ugraph\\bar' => __DIR__.'/types/bar.php',
 		'hexydec\\ugraph\\radar' => __DIR__.'/types/radar.php',
-		'hexydec\\ugraph\\pie' => __DIR__.'/types/pie.php'
+		'hexydec\\ugraph\\pie' => __DIR__.'/types/pie.php',
+		'hexydec\\ugraph\\treemap' => __DIR__.'/types/treemap.php',
+		'hexydec\\ugraph\\sankey' => __DIR__.'/types/sankey.php'
 	];
 	if (isset($classes[$class])) {
 		require $classes[$class];
