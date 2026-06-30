@@ -139,14 +139,33 @@ class treemap extends graph {
 				], \htmlspecialchars($this->format($set,$g['value'])));
 			}
 
-			// children inset within the group, below the caption strip
-			$top = $showHead ? $headH : ($grouped ? $inset : 0.0);
-			$inX = $gx + ($grouped ? $inset : 0.0);
-			$inY = $gy + $top;
-			$inW = $gw - ($grouped ? $inset * 2 : 0.0);
-			$inH = $gh - $top - ($grouped ? $inset : 0.0);
-			if ($inW > 8 && $inH > 8 && $children) {
-				$svg .= $this->drawCells($set, $children, $colour, $grouped, $inX, $inY, $inW, $inH);
+			if ($grouped) {
+
+				// children inset within the group, below the caption strip
+				$top = $showHead ? $headH : $inset;
+				$inX = $gx + $inset;
+				$inY = $gy + $top;
+				$inW = $gw - $inset * 2;
+				$inH = $gh - $top - $inset;
+				if ($inW > 8 && $inH > 8 && $children) {
+					$svg .= $this->drawCells($set, $children, $colour, true, $inX, $inY, $inW, $inH);
+				}
+			} elseif ($gw > 44 && $gh > 20) {
+
+				// ungrouped, the tile is a leaf so label it in place, light text on the solid colour
+				$light = colour::isDark($colour) ? ' cd' : '';
+				$svg .= $this->tag('text', [
+					'class' => 'cl'.$light,
+					'x' => \round($gx + 9, $prec),
+					'y' => \round($gy + 18, $prec)
+				], \htmlspecialchars($this->clip((string) $g['name'], $gw - 16)));
+				if ($gh > 36) {
+					$svg .= $this->tag('text', [
+						'class' => 'cv'.$light,
+						'x' => \round($gx + 9, $prec),
+						'y' => \round($gy + 33, $prec)
+					], \htmlspecialchars($this->format($set, $g['value'])));
+				}
 			}
 			$gi++;
 		}
@@ -192,13 +211,21 @@ class treemap extends graph {
 			'fill' => '#fff'
 		]);
 
-		return $this->tag('svg', [
+		// wrap in an xhtml div, like the other charts, so it sits correctly inside the foreignObject
+		$this->css('.i', [
+			'width' => '100%',
+			'height' => '100%'
+		]);
+		return $this->tag('div', [
+			'class' => 'i',
+			'xmlns' => 'http://www.w3.org/1999/xhtml'
+		], $this->tag('svg', [
 			'class' => 'tm',
 			'viewBox' => '0 0 '.\round($w, $prec).' '.\round($h, $prec),
 			'preserveAspectRatio' => 'xMidYMid meet',
 			'width' => '100%',
 			'height' => '100%'
-		], $svg);
+		], $svg));
 	}
 
 	/**

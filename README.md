@@ -219,6 +219,52 @@ $config = [
 ];
 ```
 
+### Treemap Charts
+
+Tile a set of values by area, so where the weight concentrates reads at a glance. Supply a flat list of rows; set `group` to nest the cells into coloured parent tiles (a two level treemap), or omit it for a flat treemap. Like every other chart it is rendered entirely server-side with no JavaScript.
+
+```php
+$data = [
+    ['service' => 'Web Filtering', 'package' => 'Enterprise', 'revenue' => 48000],
+    ['service' => 'Web Filtering', 'package' => 'Standard',   'revenue' => 26000],
+    ['service' => 'Email Security', 'package' => 'Enterprise', 'revenue' => 38000],
+    ['service' => 'Training',       'package' => 'Annual',     'revenue' => 21000]
+];
+
+$config = [
+    'type' => 'treemap',
+    'group' => 'service',          // optional, nests cells into parent tiles
+    'prefix' => '£',               // optional value prefix, e.g. a currency symbol
+    'suffix' => '',                // optional value suffix, e.g. a unit
+    'thousands' => true,           // group value digits with thousands separators
+    'labels' => ['field' => 'package'],
+    'datasets' => [['field' => 'revenue']]
+];
+```
+
+### Sankey Charts
+
+Show flows between two sets of nodes as gradient ribbons whose thickness encodes a value. The layout is bipartite — the `source` field forms the left column and the `target` field the right — so it copes with cyclic relations (A relates to B *and* B relates to A) that a layered layout cannot. Hover-to-focus is achieved with pure CSS, so the chart needs no JavaScript and still reads fully without a pointer.
+
+```php
+$data = [
+    ['from' => 'Web Filtering',  'to' => 'Email Security', 'customers' => 42],
+    ['from' => 'Web Filtering',  'to' => 'Training',       'customers' => 18],
+    ['from' => 'Email Security', 'to' => 'Training',       'customers' => 25],
+    ['from' => 'Email Security', 'to' => 'Web Filtering',  'customers' => 11]
+];
+
+$config = [
+    'type' => 'sankey',
+    'source' => 'from',            // field naming the left hand node
+    'target' => 'to',              // field naming the right hand node
+    'headleft' => 'Bought First',  // optional left column caption
+    'headright' => 'Added Later',  // optional right column caption
+    'unit' => 'customers',         // optional unit appended to tooltips
+    'datasets' => [['field' => 'customers']]
+];
+```
+
 ## Configuration Reference
 
 ### Chart Container
@@ -550,6 +596,8 @@ uGraph is actively under development. While functional for basic chart types, so
 - Line charts (cartesian)
 - Bar charts  
 - Radar charts
+- Treemap charts
+- Sankey charts
 - Multi-dimensional datasets
 - Responsive design
 - Tooltips and legends

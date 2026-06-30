@@ -224,13 +224,21 @@ class sankey extends graph {
 			'pointer-events' => 'none'
 		]);
 
-		return $this->tag('svg', [
+		// wrap in an xhtml div, like the other charts, so it sits correctly inside the foreignObject
+		$this->css('.i', [
+			'width' => '100%',
+			'height' => '100%'
+		]);
+		return $this->tag('div', [
+			'class' => 'i',
+			'xmlns' => 'http://www.w3.org/1999/xhtml'
+		], $this->tag('svg', [
 			'class' => 'sk',
 			'viewBox' => '0 0 '.\round($w, $prec).' '.\round($h, $prec),
 			'preserveAspectRatio' => 'xMidYMid meet',
 			'width' => '100%',
 			'height' => '100%'
-		], $this->tag('defs', [], $defs).$heads.$ribbons.$nodes);
+		], $this->tag('defs', [], $defs).$heads.$ribbons.$nodes));
 	}
 
 	/**

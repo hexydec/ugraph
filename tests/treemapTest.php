@@ -94,6 +94,55 @@ final class treemapTest extends TestCase {
 		$this->assertStringContainsString('£', $svg);
 	}
 
+	public function testTreemapPrefixAndThousandsFormatValues() : void {
+		$chart = new ugraph([
+			'type' => 'treemap',
+			'group' => 'service',
+			'prefix' => '£',
+			'labels' => ['field' => 'package'],
+			'datasets' => [['field' => 'value']]
+		]);
+		$svg = $chart->draw([
+			['service' => 'Web', 'package' => 'Enterprise', 'value' => 48000],
+			['service' => 'Web', 'package' => 'Standard', 'value' => 26000],
+		]);
+		// prefix is applied and digits are grouped with thousands separators
+		$this->assertStringContainsString('£48,000', $svg);
+		// the group total is the sum of its children, also formatted
+		$this->assertStringContainsString('£74,000', $svg);
+	}
+
+	public function testTreemapThousandsCanBeDisabled() : void {
+		$chart = new ugraph([
+			'type' => 'treemap',
+			'labels' => ['field' => 'label'],
+			'thousands' => false,
+			'datasets' => [['field' => 'value']]
+		]);
+		$svg = $chart->draw([
+			['label' => 'A', 'value' => 48000],
+		]);
+		$this->assertStringContainsString('>48000<', $svg);
+		$this->assertStringNotContainsString('48,000', $svg);
+	}
+
+	public function testTreemapExplicitDecoratorOverridesPrefix() : void {
+		$chart = new ugraph([
+			'type' => 'treemap',
+			'prefix' => '£',
+			'labels' => ['field' => 'label'],
+			'datasets' => [[
+				'field' => 'value',
+				'decorator' => fn ($value) => 'USD ' . (int) $value
+			]]
+		]);
+		$svg = $chart->draw([
+			['label' => 'A', 'value' => 500],
+		]);
+		$this->assertStringContainsString('USD 500', $svg);
+		$this->assertStringNotContainsString('£', $svg);
+	}
+
 	public function testTreemapZeroSumReturnsNull() : void {
 		$chart = new ugraph([
 			'type' => 'treemap',
