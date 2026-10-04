@@ -4,13 +4,30 @@ namespace hexydec\ugraph;
 
 class legend {
 
+	/** @var graph The parent graph object */
 	protected graph $graph;
+
+	/** @var ?string Font family for legend text */
 	protected ?string $font = null;
+
+	/** @var ?int Font size in pixels */
 	protected ?int $size = null;
+
+	/** @var ?float Character width multiplier for calculating legend width */
 	protected ?float $fontwidth = null;
+
+	/** @var ?int Spacing between legend items in pixels */
 	protected ?int $spacing = 5;
+
+	/** @var ?\Closure Optional decorator callback for formatting legend text */
 	protected ?\Closure $decorator= null;
 
+	/**
+	 * Constructs a legend object
+	 *
+	 * @param graph $graph The parent graph object
+	 * @param array $config Configuration array for the legend
+	 */
 	public function __construct(graph $graph, array $config) {
 		$this->graph = $graph;
 
@@ -33,6 +50,7 @@ class legend {
 		// go through each dataset and render
 		$svg = '';
 		$x = 0;
+		$maxwidth = 0;
 		foreach ($sets AS $item) {
 			if ($item->title !== null && $item->min !== null) {
 
@@ -64,12 +82,15 @@ class legend {
 				], $this->graph->decorate($item->title, $this->decorator, ['position' => 'legend']));
 				$x += \mb_strlen($item->title) * $size * $width;
 				$x += 10;
+				if ($item->width > $maxwidth) {
+					$maxwidth = $item->width;
+				}
 			}
 		}
 
 		// render SVG
 		if ($svg) {
-			$h = ($item->width * 2) + $size;
+			$h = ($maxwidth * 2) + $size;
 			$height += $h + 10;
 			return graph::tag('svg', [
 				'width' => '100%',

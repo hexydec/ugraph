@@ -2,31 +2,59 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph;
 
+/**
+ * @property-read string $position
+ * @property-read ?string $type
+ * @property-read bool $display
+ * @property-read ?float $min
+ * @property-read ?float $max
+ * @property-read bool $reverse
+ * @property-read data $data
+ * @property-read array|string|null $title
+ * @property-read array $labels
+ * @property-read array $tooltip
+ * @property-read array $ticks
+ * @property-read array $grid
+ * @property-read array $sets
+ */
 class axis {
 
-	/**
-	 * @var string $position Axis position (cartesian), "left" or "right"
-	 */
+	/** @var string Axis position: left, right, top, or bottom */
 	protected string $position = 'left';
 
-	/**
-	 * @var ?string $type Type of axis - "labels", "date", "number", null to autodetect
-	 */
+	/** @var ?string Axis type: labels, date, time, number, or null to autodetect */
 	protected ?string $type = null;
 
-	/**
-	 * @var bool $display Whether to display the axis
-	 */
-	protected bool $display = true; // whether to display the axis
-	protected ?float $min = null; // minimum value, null for auto
-	protected ?float $max = null; // maximum value, null for auto
-	protected ?float $steps = null; // map over the lower values if not set
-	protected int $lines = 11; // calculate the number of lines from this value
-	protected int $width = 80; // width of available space to use when rendering for example bars
-	protected bool $reverse = false; // flip the axis
-	protected bool $space = false;  // specifies whether to give space on either site of the chart to allow for data points that fill the availble space
+	/** @var bool Whether to display the axis */
+	protected bool $display = true;
+
+	/** @var ?float Minimum axis value, null for auto-calculated */
+	protected ?float $min = null;
+
+	/** @var ?float Maximum axis value, null for auto-calculated */
+	protected ?float $max = null;
+
+	/** @var ?float Step size between axis ticks, null for auto-calculated */
+	protected ?float $steps = null;
+
+	/** @var int Target number of grid lines */
+	protected int $lines = 11;
+
+	/** @var int Width of available space for rendering bars */
+	protected int $width = 80;
+
+	/** @var bool Whether to flip the axis direction */
+	protected bool $reverse = false;
+
+	/** @var bool Whether to add spacing for bar-type datasets */
+	protected bool $space = false;
+
+	/** @var data The data object for this axis */
 	protected data $data;
-	protected array|string $title = [
+
+	/** @var array<string, mixed>|string|null Title configuration or text string */
+	protected array|string|null $title = [
+		'text' => null,
 		'font' => null,
 		'size' => null,
 		'weight' => null,
@@ -36,6 +64,7 @@ class axis {
 		'padding' => 10,
 		'display' => true
 	];
+	/** @var array<string, mixed> Label display configuration */
 	protected array $labels = [
 		'font' => null,
 		'size' => null,
@@ -48,6 +77,7 @@ class axis {
 		'angle' => null, // what angle the labels display at
 		'hreffield' => null // The key in the data that contains the href
 	];
+	/** @var array<string, mixed> Tooltip label configuration */
 	protected array $tooltip = [
 		'font' => null,
 		'size' => null,
@@ -57,6 +87,7 @@ class axis {
 		'decorator' => null, // callable
 		'display' => true,
 	];
+	/** @var array<string, mixed> Tick mark configuration */
 	protected array $ticks = [
 		'width' => 5,
 		'stroke' => 1,
@@ -65,6 +96,7 @@ class axis {
 		'color' => '#999',
 		'display' => true
 	];
+	/** @var array<string, mixed> Grid line configuration */
 	protected array $grid = [
 		'stroke' => 1,
 		'steps' => null,
@@ -72,6 +104,7 @@ class axis {
 		'display' => true
 	];
 
+	/** @var array<dataset> The dataset objects bound to this axis */
 	protected array $sets;
 
 	/**
@@ -102,17 +135,10 @@ class axis {
 		// work out min and max and steps
 		$nice = $this->type === 'number';
 		$reverse = $this->reverse;
-		$min = $this->min ?? $this->{$reverse ? 'getMax' : 'getMin'}($sets, $this->type, $nice);
-		$max = $this->max ?? $this->{$reverse ? 'getMin' : 'getMax'}($sets, $this->type);
-		$lines = \min($this->lines ?? 5, $sets[0]->data->length);
-		$steps = $this->steps ?? $this->getSteps($min, $max, $lines, !$nice, $nice);
-
-		// add up to next step to top
-		if ($this->max === null && $nice && ($remain = \fmod($max - $min, $steps)) > 0) {
-			$max += $steps - $remain;
-		}
 
 		// set the axis min and max
+		$min = $this->min ?? $this->{$reverse ? 'getMax' : 'getMin'}($sets, $this->type, $nice);
+		$max = $this->max ?? $this->{$reverse ? 'getMin' : 'getMax'}($sets, $this->type);
 		if ($min === $max) {
 			if ($this->min === null) {
 				${$reverse ? 'max' : 'min'}--;
@@ -121,6 +147,17 @@ class axis {
 				${$reverse ? 'min' : 'max'}++;
 			}
 		}
+
+		// calculate lines and steps
+		$lines = \min($this->lines, $sets[0]->data->length);
+		$steps = $this->steps ?? $this->getSteps($min, $max, $lines, !$nice, $nice);
+
+		// add up to next step to top
+		if ($this->max === null && $nice && ($remain = \fmod($max - $min, $steps)) > 0) {
+			$max += $steps - $remain;
+		}
+
+		// set the values
 		$this->min = $min;
 		$this->max = $max;
 		$this->steps = $steps;
@@ -183,14 +220,14 @@ class axis {
 	}
 
 	/**
-	 * Determine the number of unit steps between each axis tick
-	 * 
+	 * Calculates the step size between axis ticks.
+	 *
 	 * @param float $min The minimum axis value
-	 * @param float Max The maximum axis value
-	 * @param int $lines The number of lines across the axis to split the range into
-	 * @param bool $round Whether to round the output value down to the nearest integer
-	 * @param bool $nice Whether to determine a nice multiple as a step number
-	 * @return float The number of steps per tick
+	 * @param float $max The maximum axis value
+	 * @param int $lines The number of grid lines to target
+	 * @param bool $round Whether to round steps to whole numbers
+	 * @param bool $nice Whether to use nice number rounding
+	 * @return float The calculated step size
 	 */
 	protected function getSteps(float $min, float $max, int $lines = 10, bool $round = false, bool $nice = false) : float {
 		$reverse = $min > $max;
@@ -208,11 +245,11 @@ class axis {
 	}
 
 	/**
-	 * Generate a nicer more rounded number from the input value
-	 * 
-	 * @param float $value The input value
+	 * Rounds a value to a human-friendly number.
+	 *
+	 * @param float $value The value to round
 	 * @param bool $up Whether to round up or down
-	 * @return float The nice number
+	 * @return float The rounded nice number
 	 */
 	protected function getNiceNumber(float $value, bool $up = false) : float {
 		$prec = (int) \strpos(\strrev(\strval($value)), ".") * -1;
@@ -242,11 +279,11 @@ class axis {
 	}
 
 	/**
-	 * Retrieve a specific data value
-	 * 
-	 * @param int $i The index of the data item to retrieve
-	 * @param string $field The key of the value in the data array to select
-	 * @return ?string The requested value
+	 * Retrieves a data value for a given index and field.
+	 *
+	 * @param int $i The data index
+	 * @param string $field The data field key to retrieve
+	 * @return ?string The value, or null if not found
 	 */
 	public function getValue(int $i, string $field) : ?string {
 		if (($href = $this->sets[0]->data->get($field, null, $i)) !== false) {
@@ -256,12 +293,12 @@ class axis {
 	}
 
 	/**
-	 * Read class properties
-	 * 
-	 * @param string $var The amr of the property to retrieve
-	 * @return mixed The property value
+	 * Retrieves a protected property value by name.
+	 *
+	 * @param string $var The property name to retrieve
+	 * @return mixed The value of the requested property
 	 */
-	public function __get(string $var) {
+	public function __get(string $var) : mixed {
 		return $this->{$var};
 	}
 }

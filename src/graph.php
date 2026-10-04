@@ -4,6 +4,7 @@ namespace hexydec\ugraph;
 
 class graph {
 
+	/** @var array<string, mixed> Graph configuration options */
 	protected array $config = [
 		'type' => 'cartesian', // type of graph, currently line or radar
 		'precision' => 2, // to how many decimal places should the SVG positions be calculated to, makes the SVG smaller
@@ -41,9 +42,17 @@ class graph {
 		],
 		'hreffield' => null
 	];
+	/** @var array<string, string> SVG gradient and filter definitions */
 	public array $defs = [];
+
+	/** @var array<int|string, array<string, array<string, mixed>>> Registered CSS rules grouped by breakpoint and selector */
 	protected array $css = [];
 
+	/**
+	 * Initialises the graph with the given configuration.
+	 *
+	 * @param array $config Configuration options to merge with defaults
+	 */
 	public function __construct(array $config) {
 		$this->config = \array_replace_recursive($this->config, $config);
 		if ($this->config['attr']['id'] === null) {
@@ -51,6 +60,13 @@ class graph {
 		}
 	}
 
+	/**
+	 * Creates dataset objects from the given configuration.
+	 *
+	 * @param array $sets Array of dataset configurations
+	 * @param data $data The data object containing chart data
+	 * @return array Array of dataset objects
+	 */
 	protected function getDatasets(array $sets, data $data) : array {
 		$colours = $this->config['colors'];
 		$responsive = $this->config['responsive'];
@@ -83,6 +99,13 @@ class graph {
 		return $objects;
 	}
 
+	/**
+	 * Creates axis objects from the given configuration and datasets.
+	 *
+	 * @param array $axes Array of axis configurations
+	 * @param array $sets Array of dataset objects
+	 * @return array Array of axis objects keyed by axis name
+	 */
 	protected function getAxes(array $axes, array $sets) : array {
 
 		// prepare axis
@@ -101,6 +124,13 @@ class graph {
 		return $obj;
 	}
 
+	/**
+	 * Creates the labels axis from the given configuration and data.
+	 *
+	 * @param array $axis Label axis configuration
+	 * @param data $data The data object containing chart data
+	 * @return axis The labels axis object
+	 */
 	protected function getLabels(array $axis, data $data) : axis {
 
 		// create a dataset object to hold the label data
@@ -114,10 +144,28 @@ class graph {
 		return new axis($axis, [$set]);
 	}
 
+	/**
+	 * Draws the chart content for the given axes, datasets, and labels.
+	 *
+	 * @param array $axes Array of axis objects
+	 * @param array $sets Array of dataset objects
+	 * @param axis $labels The labels axis object
+	 * @param array $padding Padding values modified by reference
+	 * @return ?string The rendered chart SVG or null
+	 */
 	protected function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : ?string {
 		return null;
 	}
 
+	/**
+	 * Draws data points and tooltips for the chart datasets.
+	 *
+	 * @param axis $labels The labels axis object
+	 * @param array $sets Array of dataset objects
+	 * @param array $padding Padding values modified by reference
+	 * @param float $spacing Spacing between points
+	 * @return ?string The rendered points SVG or null
+	 */
 	protected function drawPoints(axis $labels, array $sets, &$padding = [], float $spacing = 0) : ?string {
 		$groups = [];
 		$points = [];
@@ -199,9 +247,10 @@ class graph {
 			// render outer SVG
 			return $this->tag('svg', [
 				'class' => 'p',
-				'width' => (100 - ($spacing * 2)).'%',
-				'height' => '100%',
-				'x' => $spacing.'%',
+
+				'width' => '100%',
+				'height' => '100%', // allow extra so that the line of the graph doesn't get cut off by the bounding box
+				'x' => '0',
 				'y' => '0',
 				'overflow' => 'visible'
 			], \implode('', $groups));
@@ -209,6 +258,12 @@ class graph {
 		return null;
 	}
 
+	/**
+	 * Renders the complete SVG graph from the given data.
+	 *
+	 * @param array $data Array of data records to chart
+	 * @return ?string The complete SVG markup or null if data is empty
+	 */
 	public function draw(array $data) : ?string {
 		if (!empty($data)) {
 			$padding = [
@@ -254,14 +309,24 @@ class graph {
 				// compile final SVG
 				return $this->tag('svg', \array_merge([
 					'font-family' => $this->config['config']['font'],
-					'font-size' => $this->config['config']['size']
+					'font-size' => $this->config['config']['size'],
+					'xmlns' => 'http://www.w3.org/2000/svg'
 				], $this->config['attr']), $svg);
 			}
 		}
 		return null;
 	}
 
-	public static function tag(string $tag, array $attr = [], string|int|float|null $content = null, bool $cdata = false) {
+	/**
+	 * Generates an SVG/XML tag with attributes and optional content.
+	 *
+	 * @param string $tag The tag name
+	 * @param array $attr Associative array of attributes
+	 * @param string|int|float|null $content The tag content or null for self-closing
+	 * @param bool $cdata Whether to wrap content in a CDATA section
+	 * @return string The rendered tag markup
+	 */
+	public static function tag(string $tag, array $attr = [], string|int|float|null $content = null, bool $cdata = false) : string {
 		$xml = '<'.$tag;
 		foreach ($attr AS $key => $item) {
 			if ($item !== null) {
@@ -282,6 +347,14 @@ class graph {
 		return $xml;
 	}
 
+	/**
+	 * Registers CSS properties for the given selector.
+	 *
+	 * @param string $selector The CSS selector
+	 * @param array $properties Associative array of CSS properties
+	 * @param int|string $at The responsive breakpoint or at-rule identifier
+	 * @return void
+	 */
 	public function css(string $selector, array $properties, int|string $at = 0) : void {
 		if (isset($this->css[$at][$selector])) {
 			$this->css[$at][$selector] = \array_merge($this->css[$at][$selector], $properties);
@@ -290,6 +363,12 @@ class graph {
 		}
 	}
 
+	/**
+	 * Compiles registered CSS rules into a minified CSS string.
+	 *
+	 * @param string $id The SVG element ID used to scope selectors
+	 * @return string The compiled CSS string
+	 */
 	protected function drawCss(string $id) : string {
 		$css = '';
 		$named = false;
@@ -342,13 +421,21 @@ class graph {
 		return $css;
 	}
 
+	/**
+	 * Formats a value using an optional decorator callback.
+	 *
+	 * @param int|float|string|array|null $value The value to decorate
+	 * @param \Closure|string|null $decorator Optional callback or string to format the value
+	 * @param array $config Additional configuration passed to the decorator
+	 * @return ?string The decorated string value or null
+	 */
 	public static function decorate(int|float|string|array|null $value, ?\Closure $decorator = null, array $config = []) : ?string {
 		if (\is_array($value)) {
-			$value = [];
+			$result = [];
 			foreach (\array_filter($value) AS $item) {
-				$value[] = $decorator === null ? \strval($item) : $decorator($item, [], $config);
+				$result[] = $decorator === null ? \strval($item) : $decorator($item, [], $config);
 			}
-			return \implode(' - ', $value);
+			return \implode(' - ', $result);
 		} else {
 			return $decorator !== null ? $decorator($value, [], $config) : \strval($value);
 		}

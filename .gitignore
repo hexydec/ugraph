@@ -1,2 +1,9 @@
 /workspace
 /vendor
+/node_modules
+/package-lock.json
+/playwright-report
+/tests/e2e/test-results
+/tests/e2e/snapshots
+/.phpunit.cache
+/coverage

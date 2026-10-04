@@ -2,9 +2,18 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph;
 
+/**
+ * @property-read array $config
+ * @property-read int $index
+ * @property-read ?array $responsive
+ * @property-read ?int $width
+ */
 class line extends dataset {
 
+	/** @var graph The parent graph object */
 	protected graph $graph;
+
+	/** @var ?axis The resolved axis object for this dataset */
 	public ?axis $axisobj = null;
 
 	/**
@@ -17,6 +26,13 @@ class line extends dataset {
 	 */
 	const FILL = false;
 
+	/**
+	 * Initialises the line chart dataset with default colours and settings.
+	 *
+	 * @param graph $graph The parent graph object
+	 * @param array $config Configuration options for the line chart
+	 * @param data $data The data object containing the dataset values
+	 */
 	public function __construct(graph $graph, array $config, data $data) {
 
 		// set background to a default fade
@@ -52,10 +68,24 @@ class line extends dataset {
 		parent::__construct($graph, $config, $data);
 	}
 
-	public function __get(string $var) {
+	/**
+	 * Retrieves a protected property value by name.
+	 *
+	 * @param string $var The property name to retrieve
+	 * @return mixed The value of the requested property
+	 */
+	public function __get(string $var) : mixed {
 		return $this->{$var};
 	}
 
+	/**
+	 * Renders the line chart as an SVG path element.
+	 *
+	 * @param axis $labels The label axis used for positioning
+	 * @param array $defs SVG defs array, passed by reference for gradient definitions
+	 * @param bool $compare Whether to render the comparison dataset
+	 * @return ?string The SVG path markup, or null if no points exist
+	 */
 	public function drawGraph(axis $labels, array &$defs = [], bool $compare = false) : ?string {
 		if (($points = $this->getPoints($labels, $compare)) !== false) {
 			$prec = $this->precision;
@@ -127,6 +157,13 @@ class line extends dataset {
 		return null;
 	}
 
+	/**
+	 * Generates point objects for the line chart from the dataset.
+	 *
+	 * @param axis $labels The label axis used for calculating positions
+	 * @param bool $compare Whether to generate comparison points
+	 * @return array|false Array of point objects, or false if no data exists
+	 */
 	public function getPoints(axis $labels, bool $compare = false) : array|false {
 		$key = $compare ? 'comparepoints' : 'points';
 		if (empty($this->{$key})) {
@@ -159,6 +196,14 @@ class line extends dataset {
 		return $this->{$key} ?: false;
 	}
 
+	/**
+	 * Calculates the x and y position for a data point within the chart area.
+	 *
+	 * @param axis $labels The label axis used for x-coordinate scaling
+	 * @param float $x The x data value
+	 * @param float $y The y data value
+	 * @return array Associative array with 'x' and 'y' percentage positions
+	 */
 	protected function getPosition(axis $labels, float $x, float $y) : array {
 		$xdiv = $labels->max - $labels->min === 0.0 ? 0 : (1 / ($labels->max - $labels->min)) * 100;
 		$min = $this->axisobj->min;

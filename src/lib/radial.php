@@ -6,6 +6,13 @@ class radial extends dataset {
 
 	const RADIANS = 0.0174532925;
 
+	/**
+	 * Constructs a radial dataset
+	 *
+	 * @param graph $graph The parent graph object
+	 * @param array $config Configuration array for the radial dataset
+	 * @param data $data The data object
+	 */
 	public function __construct(graph $graph, array $config, data $data) {
 
 		// set background to a default fade
@@ -31,6 +38,51 @@ class radial extends dataset {
 		parent::__construct($graph, $config, $data);
 	}
 
+	/**
+	 * Retrieves the point objects for the radial dataset
+	 *
+	 * @param axis $labels The labels axis object
+	 * @param bool $compare Whether to retrieve comparison points
+	 * @return array|false Array of point objects or false if no data
+	 */
+	public function getPoints(axis $labels, bool $compare = false) : array|false {
+		$key = $compare ? 'comparepoints' : 'points';
+		if (empty($this->{$key})) {
+			$config = $this->config['points'];
+			$rad = 50;
+
+			// setup variables
+			$min = $this->axisobj->min;
+			$max = $this->axisobj->max;
+			$range = $max - $min; // range of the axis
+			$deg = 360 / $labels->data->length; // how many degrees per data item
+			$step = $rad / $range; // divider to work out radius of each point
+			$reverse = $this->axisobj->reverse;
+
+			// pre-calculate point positions
+			$i = 0;
+			while (($item = $this->data->get($this->field, $this->rangefield, $i)) !== false) {
+				if ($item !== null) {
+					$radius = $step * ($reverse ? $max - $item : $item - $min); // work out the radius position
+					$angle = ($i * $deg - 90) * self::RADIANS; // work out the angle, rotate backwards 90deg
+					$this->{$key}[] = new point($config, $rad + $radius * \cos($angle), $rad + $radius * \sin($angle));
+				} else {
+					$this->{$key}[] = new point($config);
+				}
+				$i++;
+			}
+		}
+		return $this->{$key} ?: false;
+	}
+
+	/**
+	 * Draws the radial graph as an SVG path
+	 *
+	 * @param axis $labels The labels axis object
+	 * @param array $defs SVG definitions array, passed by reference
+	 * @param bool $compare Whether to draw the comparison graph
+	 * @return string|null The rendered SVG string or null if no points
+	 */
 	public function drawGraph(axis $labels, array &$defs = [], bool $compare = false) : ?string {
 		if (($points = $this->getPoints($labels, $compare)) !== false) {
 			$prec = $this->precision;
@@ -77,35 +129,5 @@ class radial extends dataset {
 			]);
 		}
 		return null;
-	}
-
-	public function getPoints(axis $labels, bool $compare = false) : array {
-		$key = $compare ? 'points' : 'comparepoints';
-		if (empty($this->{$key})) {
-			$config = $this->config['points'];
-			$rad = 50;
-
-			// setup variables
-			$min = $this->axisobj->min;
-			$max = $this->axisobj->max;
-			$range = $max - $min; // range of the axis
-			$deg = 360 / $labels->data->length; // how many degrees per data item
-			$step = $rad / $range; // divider to work out radius of each point
-			$reverse = $this->axisobj->reverse;
-
-			// pre-calculate point positions
-			$i = 0;
-			while (($item = $this->data->get($this->field, $this->rangefield, $i)) !== false) {
-				if ($item !== null) {
-					$radius = $step * ($reverse ? $max - $item : $item - $min); // work out the radius position
-					$angle = ($i * $deg - 90) * self::RADIANS; // work out the angle, rotate backwards 90deg
-					$this->{$key}[] = new point($config, $rad + $radius * \cos($angle), $rad + $radius * \sin($angle));
-				} else {
-					$this->{$key}[] = new point($config);
-				}
-				$i++;
-			}
-		}
-		return $this->{$key};
 	}
 }

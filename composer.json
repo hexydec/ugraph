@@ -3,7 +3,7 @@
     "description": "A responsive SVG chart generator",
     "type": "library",
     "license": "MIT",
-	"homepage": "https://github.com/hexydec/agentzero",
+	"homepage": "https://github.com/hexydec/ugraph",
     "authors": [
         {
             "name": "Will Earp",
@@ -18,6 +18,10 @@
 	},
 	"autoload": {
 		"classmap": ["src/"]
+	},
+	"scripts": {
+		"test": "phpunit",
+		"analyse": "phpstan analyse --memory-limit=512M"
 	},
     "require-dev": {
         "phpunit/phpunit": "^10.5",

@@ -4,12 +4,20 @@ namespace hexydec\ugraph;
 
 class data implements \ArrayAccess {
 
+	/** @var array<int, array<string|int, mixed>> The data records */
 	protected array $data;
+
+	/** @var int The number of data records */
 	public readonly int $length;
 
+	/**
+	 * Initialises the data object with the given array of records.
+	 *
+	 * @param array $data Array of data records
+	 */
 	public function __construct(array $data) {
 		$this->data = $data;
-		$this->length = \Count($data);
+		$this->length = \count($data);
 	}
 
 	public function offsetExists(mixed $i): bool {
@@ -28,6 +36,14 @@ class data implements \ArrayAccess {
 		unset($this->data[$i]);
 	}
 
+	/**
+	 * Retrieves data values by field name, optional range field, and optional index.
+	 *
+	 * @param string|int|null $field The field name to retrieve, or null for all data
+	 * @param string|int|null $range Optional range field or index shorthand
+	 * @param ?int $i Optional index to retrieve a single record
+	 * @return mixed The requested data value, array of values, or false if not found
+	 */
 	public function get(string|int|null $field, string|int|null $range = null, ?int $i = null) : mixed {
 
 		// sort out arguments
@@ -69,12 +85,26 @@ class data implements \ArrayAccess {
 		}
 	}
 
+	/**
+	 * Returns the minimum value for the given field.
+	 *
+	 * @param string|int|null $field The field name to find the minimum of
+	 * @param ?string $range Optional range field to include
+	 * @return int|float|null The minimum value or null if no data
+	 */
 	public function min(string|int|null $field = null, ?string $range = null) : int|float|null {
 		$data = \array_filter($this->get($field, $range), fn (int|string|float|null $value) : bool => $value !== null);
 		$values = \in_array(\gettype(\reset($data)), ['double', 'integer']) ? $data : \array_keys($data);
 		return $values ? \min($values) : null;
 	}
 
+	/**
+	 * Returns the maximum value for the given field.
+	 *
+	 * @param string|int|null $field The field name to find the maximum of
+	 * @param ?string $range Optional range field to include
+	 * @return int|float|null The maximum value or null if no data
+	 */
 	public function max(string|int|null $field = null, ?string $range = null) : int|float|null {
 		$data = \array_filter($this->get($field, $range), fn (int|string|float|null $value) : bool => $value !== null);
 		$values = \in_array(\gettype(\reset($data)), ['double', 'integer']) ? $data : \array_keys($data);

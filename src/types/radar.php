@@ -4,8 +4,13 @@ namespace hexydec\ugraph;
 
 class radar extends graph {
 
-	const RADIANS = 0.0174532925;
+	const RADIANS = M_PI / 180;
 
+	/**
+	 * Constructs a radar chart graph
+	 *
+	 * @param array $config Configuration array for the radar chart
+	 */
 	public function __construct(array $config) {
 
 		// set dataset type to radial
@@ -18,6 +23,12 @@ class radar extends graph {
 		parent::__construct($config);
 	}
 
+	/**
+	 * Draws concentric circles for the radar axis grid
+	 *
+	 * @param axis $axis The axis object containing grid configuration
+	 * @return string The rendered SVG circles string
+	 */
 	protected function drawAxisCircles(axis $axis) : string {
 		$circles = [];
 		$rad = 50;
@@ -43,6 +54,13 @@ class radar extends graph {
 		], \implode('', $circles));
 	}
 
+	/**
+	 * Draws radial grid lines from the centre to the outer edge
+	 *
+	 * @param axis $axis The axis object containing grid configuration
+	 * @param int $count The number of data points
+	 * @return string The rendered SVG grid lines string
+	 */
 	protected function drawGrid(axis $axis, int $count) : string {
 		$prec = $this->config['precision'];
 		$step = (360 / $count) * $axis->grid['steps'];
@@ -65,6 +83,14 @@ class radar extends graph {
 		], \implode('', $grid));
 	}
 
+	/**
+	 * Draws tick marks around the radar chart perimeter
+	 *
+	 * @param axis $axis The axis object containing tick configuration
+	 * @param int $count The number of data points
+	 * @param array $padding The padding array, updated by reference
+	 * @return string The rendered SVG ticks string
+	 */
 	protected function drawTicks(axis $axis, int $count, array &$padding) : string {
 		$prec = $this->config['precision'];
 		$step = (360 / $count) * $axis->ticks['steps'];
@@ -112,6 +138,13 @@ class radar extends graph {
 		], \implode('', $ticks));
 	}
 
+	/**
+	 * Draws the category labels around the radar chart
+	 *
+	 * @param axis $axis The axis object containing label configuration
+	 * @param array $padding The padding array, updated by reference
+	 * @return string The rendered SVG labels string
+	 */
 	protected function drawLabels(axis $axis, array &$padding) : string {
 		$size = $axis->labels['size'] ?? $this->config['config']['size'];
 		$width = $axis->labels['font-width'] ?? $this->config['config']['font-width'];
@@ -120,13 +153,13 @@ class radar extends graph {
 		$rad = 50;
 		$pad = $axis->ticks['padding'] + ($axis->ticks['display'] ? $axis->ticks['width'] : 0);
 		$deg = 360 / $axis->data->length; // how many degrees per data item
-		$prec = $this->config['precision']; // roudning precision
+		$prec = $this->config['precision']; // rounding precision
 		$height = $this->config['attr']['height'];
 
 		// loop through each step
 		$text = [];
-		$padding['top'] += $size;
-		$padding['bottom'] += $size;
+		$padding['top'] += $size * 1.5; // top item is raised
+		$padding['bottom'] += $size * 1.5; // bottom item is lowered
 		$max = 0;
 		$i = 0;
 		while (($item = $axis->getLabel($i, $axis->labels['decorator'], ['position' => 'axis'])) !== null) {
@@ -142,7 +175,7 @@ class radar extends graph {
 				'x' => ($pad / 90) * ($rotate > 90 ? 180 - $rotate : $rotate),
 				'y' => ($pad / 90) * ($angle > 90 ? 180 - $angle : $angle) + ($y ? 0 : $size / -2) + ($y < 100 ? 0 : $size / 2), // raise top item, lower bottom
 				'text-anchor' => \in_array($angle, [-90, 90]) ? 'middle' : ($angle > 90 ? 'end' : null),
-				'dominant-baseline' => \in_array($angle, [0, 180]) ? 'middle' : ($angle < 180 && $angle > 0 ? 'hanging' : 'text-top'),
+				'dominant-baseline' => \in_array($angle, [0, 180]) ? 'middle' : ($angle < 180 && $angle > 0 ? 'hanging' : 'auto'),
 				'font-family' => $axis->labels['font'],
 				'font-weight' => $axis->labels['weight'],
 				'font-style' => $axis->labels['style'],
@@ -186,6 +219,14 @@ class radar extends graph {
 		return \implode('', $text);
 	}
 
+	/**
+	 * Draws the value axis labels along a radial line
+	 *
+	 * @param axis $axis The axis object containing label configuration
+	 * @param array $padding The padding array, updated by reference
+	 * @param array $extra Extra padding values, updated by reference
+	 * @return string The rendered SVG axis labels string
+	 */
 	public function drawAxisLabels(axis $axis, array &$padding, array &$extra = []) : string {
 		$rad = 50;
 		$text = [];
@@ -219,6 +260,15 @@ class radar extends graph {
 		], \implode('', $text));
 	}
 
+	/**
+	 * Draws the complete radar chart with axes, grid, and datasets
+	 *
+	 * @param array $axes Array of axis objects for the value axes
+	 * @param array $sets Array of radial dataset objects
+	 * @param axis $labels The labels axis object
+	 * @param array $padding The padding array, updated by reference
+	 * @return string|null The rendered chart HTML/SVG string or null
+	 */
 	protected function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : ?string {
 		$svg = '';
 		$graphs = [];
@@ -249,7 +299,7 @@ class radar extends graph {
 
 			// render labels
 			if ($labels->labels['display'] ?? false) {
-				$svg .= $this->drawLabels($labels, $padding, $extra);
+				$svg .= $this->drawLabels($labels, $padding);
 			}
 		}
 
@@ -325,11 +375,15 @@ class radar extends graph {
 		}
 
 		// set the width and height of the outer container
-		$height = $this->config['attr']['height'] - ($padding['top'] ?? 0) - ($padding['bottom'] ?? 0);
-		$this->config['attr']['width'] = $height + ($padding['left'] ?? 0) + ($padding['right'] ?? 0);
+		if (!empty($this->config['attr']['height'])) {
+			$height = $this->config['attr']['height'] - ($padding['top'] ?? 0) - ($padding['bottom'] ?? 0);
+			$this->config['attr']['width'] = $height + ($padding['left'] ?? 0) + ($padding['right'] ?? 0);
+		} elseif (!empty($this->config['attr']['width'])) {
+			$width = $this->config['attr']['width'] - ($padding['left'] ?? 0) - ($padding['right'] ?? 0);
+			$this->config['attr']['height'] = $width + ($padding['top'] ?? 0) + ($padding['bottom'] ?? 0);
+		}
 		$this->config['attr']['style'] = [
-			'max-width' => '100%',
-			'height' => 'auto'
+			'max-width' => '100%'
 		];
 
 		// make the container 1:1

@@ -4,8 +4,13 @@ namespace hexydec\ugraph;
 
 class pie extends graph {
 
-	const RADIANS = 0.0174532925;
+	const RADIANS = M_PI / 180;
 
+	/**
+	 * Constructs a pie chart graph
+	 *
+	 * @param array $config Configuration array for the pie chart
+	 */
 	public function __construct(array $config) {
 
 		// create default dataset
@@ -37,8 +42,8 @@ class pie extends graph {
 			'legend' => [
 				'display' => false
 			],
-			'labels' => [ //  adds percentage onto the label
-				'decorator' => function (string|int|float $key, array $data, array $options) use ($config) : ?string {
+			'labels' => [
+				'decorator' => function (string|int|float $key, array $data, array $options) use ($config) : ?string { // default percentage decorator
 					$field = $config['datasets'][0]['field'];
 					if (($column = $options['data']->get($field)) !== null) {
 						$total = \array_sum($column);
@@ -50,9 +55,20 @@ class pie extends graph {
 			],
 			'radius' => 0 // for doughnuts, how big the hole in the middle is, in %
 		], $config);
+
+		// construct parent
 		parent::__construct($config);
 	}
 
+	/**
+	 * Draws the pie chart labels as SVG text elements
+	 *
+	 * @param axis $axis The axis object containing label configuration
+	 * @param piedata $set The pie data set to generate labels for
+	 * @param array $padding The padding array, updated by reference
+	 * @param array $extra Extra padding values, updated by reference
+	 * @return string The rendered SVG labels string
+	 */
 	protected function drawLabels(axis $axis, piedata $set, array &$padding, array &$extra = []) : string {
 		$size = $axis->labels['size'] ?? $this->config['config']['size'];
 		$width = $axis->labels['font-width'] ?? $this->config['config']['font-width'];
@@ -60,7 +76,8 @@ class pie extends graph {
 		// setup variables
 		$rad = 50;
 		$pad = $axis->ticks['padding'] + ($axis->ticks['display'] ? $axis->ticks['width'] : 0);
-		$deg = 360 / \array_sum($set->get()); // how many degrees per data item
+		$sum = \array_sum($set->get());
+		$deg = $sum > 0 ? 360 / $sum : 0; // how many degrees per data item
 		$prec = $this->config['precision']; // roudning precision
 		$height = $this->config['attr']['height'];
 
@@ -86,7 +103,7 @@ class pie extends graph {
 					'x' => ($pad / 90) * ($rotate > 90 ? 180 - $rotate : $rotate),
 					'y' => ($pad / 90) * ($angle > 90 ? 180 - $angle : $angle) + ($y ? 0 : $size / -2) + ($y < 100 ? 0 : $size / 2), // raise top item, lower bottom
 					'text-anchor' => \in_array($angle, [-90, 90]) ? 'middle' : ($angle > 90 ? 'end' : null),
-					'dominant-baseline' => \in_array($angle, [0, 180]) ? 'middle' : ($angle < 180 && $angle > 0 ? 'hanging' : 'text-top'),
+					'dominant-baseline' => \in_array($angle, [0, 180]) ? 'middle' : ($angle < 180 && $angle > 0 ? 'hanging' : 'auto'),
 					'font-family' => $axis->labels['font'],
 					'font-weight' => $axis->labels['weight'],
 					'font-style' => $axis->labels['style'],
@@ -131,6 +148,15 @@ class pie extends graph {
 		return \implode('', $text);
 	}
 
+	/**
+	 * Draws the complete pie chart with labels, slices, and layout
+	 *
+	 * @param array $axes Array of axis objects (unused for pie charts)
+	 * @param array $sets Array of piedata dataset objects
+	 * @param axis $labels The labels axis object
+	 * @param array $padding The padding array, updated by reference
+	 * @return string|null The rendered chart HTML/SVG string or null
+	 */
 	protected function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : ?string {
 		if (\array_sum($sets[0]->get()) > 0) {
 			$svg = '';
@@ -139,7 +165,7 @@ class pie extends graph {
 			$legend = $padding['top'];
 
 			// render labels
-			if ($labels->display && $labels->labels['display'] ?? false) {
+			if ($labels->display && ($labels->labels['display'] ?? false)) {
 				$svg .= $this->drawLabels($labels, $sets[0], $padding, $extra);
 			}
 
@@ -215,8 +241,7 @@ class pie extends graph {
 					'height' => '100%'
 				], $this->config['responsive'][1]);
 				$this->css('.i', [
-					'padding' => [$legend.'px', '0', '0', '0', '!important'],
-					'height' => '100%'
+					'padding' => [$legend.'px', '0', '0', '0', '!important']
 				], $this->config['responsive'][1]);
 			}
 

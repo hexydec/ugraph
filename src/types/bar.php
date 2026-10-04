@@ -14,6 +14,13 @@ class bar extends line {
 	 */
 	const FILL = true;
 
+	/**
+	 * Constructs a bar chart dataset
+	 *
+	 * @param graph $graph The parent graph object
+	 * @param array $config Configuration array for the bar dataset
+	 * @param data|null $data Optional data object
+	 */
 	public function __construct(graph $graph, array $config, ?data $data = null) {
 
 		// set background
@@ -24,7 +31,7 @@ class bar extends line {
 			}
 		}
 		
-		// set default point color
+		// set default point colour
 		if (empty($config['points']['background'])) {
 			$colour = \is_string($config['background']) ? $config['background'] : $config['color'];
 			$config['points']['background'] = colour::brightness($colour, colour::isDark($colour) ? 30 : -30);
@@ -32,18 +39,27 @@ class bar extends line {
 		parent::__construct($graph, $config, $data);
 	}
 
+	/**
+	 * Draws the bar graph as an SVG path
+	 *
+	 * @param axis $labels The labels axis object
+	 * @param array $defs SVG definitions array, passed by reference
+	 * @param bool $compare Whether to draw the comparison graph
+	 * @return string|null The rendered SVG string or null if no points
+	 */
 	public function drawGraph(axis $labels, array &$defs = [], bool $compare = false) : ?string {
 		if (($points = $this->getPoints($labels, $compare)) !== false) {
 			$prec = $this->precision;
 			$bars = [];
+			// $start = [];
 
 			// render data points
 			foreach ($points AS $item) {
-				$left = \round($item->x + $item->offset, $prec);
-				$right = \round($item->x + $item->offset + $item->width, $prec);
+				$left = \round($item->x, $prec);
+				$right = \round($item->x + $item->width, $prec);
 				$top = \round($item->y, $prec);
 				$bottom = \round($item->y + $item->height, $prec);
-				$bars[] = 'M'.$left.','.$bottom.' L'.$left.','.$top.'L'.$right.','.$top.'L'.$right.','.$bottom.($bottom !== 100 ? 'Z' : '');
+				$bars[] = 'M'.$left.','.$bottom.' L'.$left.','.$top.'L'.$right.','.$top.'L'.$right.','.$bottom.($bottom !== 100.0 ? 'Z' : '');
 			}
 
 			// render path
@@ -57,13 +73,20 @@ class bar extends line {
 				'fill-opacity' => $this->background->opacity,
 				'vector-effect' => $this->responsive && $this->width ? 'non-scaling-stroke' : null
 			];
-			return graph::tag('path', $attr, $animation ?? null);
+			return graph::tag('path', $attr);
 		}
 		return null;
 	}
 
-	public function getPoints(axis $labels, bool $compare = false) : array {
-		$key = $compare ? 'points' : 'comparepoints';
+	/**
+	 * Retrieves the bar point objects for the dataset
+	 *
+	 * @param axis $labels The labels axis object
+	 * @param bool $compare Whether to retrieve comparison points
+	 * @return array|false Array of barpoint objects or false if no data
+	 */
+	public function getPoints(axis $labels, bool $compare = false) : array|false {
+		$key = $compare ? 'comparepoints' : 'points';
 		if (empty($this->{$key})) {
 			$i = 0;
 			$field = $compare ? $this->comparefield : $this->field;
@@ -73,6 +96,6 @@ class bar extends line {
 				$i++;
 			}
 		}
-		return $this->{$key};
+		return $this->{$key} ?: false;
 	}
 }
