@@ -4,8 +4,19 @@ namespace hexydec\ugraph;
 
 class axis {
 
-	protected string $position = 'left'; // axis position (cartesian)
-	protected ?string $type = null; // type of axis - labels|date|time|number, null to autodetect
+	/**
+	 * @var string $position Axis position (cartesian), "left" or "right"
+	 */
+	protected string $position = 'left';
+
+	/**
+	 * @var ?string $type Type of axis - "labels", "date", "number", null to autodetect
+	 */
+	protected ?string $type = null;
+
+	/**
+	 * @var bool $display Whether to display the axis
+	 */
 	protected bool $display = true; // whether to display the axis
 	protected ?float $min = null; // minimum value, null for auto
 	protected ?float $max = null; // maximum value, null for auto
@@ -63,6 +74,12 @@ class axis {
 
 	protected array $sets;
 
+	/**
+	 * Constructs an axis object
+	 * 
+	 * @param array $config A configuration array
+	 * @param array<dataset> $sets An array of dataset objects
+	 */
 	public function __construct(array $config, array $sets) {
 		$this->data = $sets[0]->data;
 
@@ -79,7 +96,7 @@ class axis {
 
 		// work out type
 		if (empty($this->type)) {
-			$this->type = $this->getType($sets[0]);
+			$this->type = $sets[0]->type;
 		}
 
 		// work out min and max and steps
@@ -127,18 +144,15 @@ class axis {
 		$this->sets = $sets;
 	}
 
-	protected function getType(dataset $set) {
-		if (($value = $set->get(0)) !== false) {
-			if (\is_string($value)) {
-				return 'labels';
-			} elseif ($value instanceof \DateTime) {
-				return 'date';
-			}
-		}
-		return 'number';
-	}
-
-	protected function getMin(?array $sets, string $type, bool $nice = false) : float|int {
+	/**
+	 * Determine the minimum axis value
+	 * 
+	 * @param array<dataset> $sets An array of dataset objects
+	 * @param string $type The type of value
+	 * @param bool $nice Whether to round the number down to the nearst good multiple
+	 * @return float|int The minimum value of the axis
+	 */
+	protected function getMin(array $sets, string $type, bool $nice = false) : float|int {
 		$min = null;
 		foreach ($sets AS $item) {
 			$setmin = $type === 'labels' ? 0 : $item->min;
@@ -149,7 +163,15 @@ class axis {
 		return $nice && $min !== null ? $this->getNiceNumber($min, false) : ($min ?? 0);
 	}
 
-	protected function getMax(?array $sets, string $type, bool $nice = false) : float|int {
+	/**
+	 * Determine the maximum axis value
+	 * 
+	 * @param array<dataset> $sets An array of dataset objects
+	 * @param string $type The type of value
+	 * @param bool $nice Whether to round the number down to the nearst good multiple
+	 * @return float|int The maximum value of the axis
+	 */
+	protected function getMax(array $sets, string $type, bool $nice = false) : float|int {
 		$max = null;
 		foreach ($sets AS $item) {
 			$setmax = $type === 'labels' ? $item->data->length-1 : $item->max;
@@ -160,6 +182,16 @@ class axis {
 		return $nice && $max !== null ? $this->getNiceNumber($max, true) : ($max ?? 0);
 	}
 
+	/**
+	 * Determine the number of unit steps between each axis tick
+	 * 
+	 * @param float $min The minimum axis value
+	 * @param float Max The maximum axis value
+	 * @param int $lines The number of lines across the axis to split the range into
+	 * @param bool $round Whether to round the output value down to the nearest integer
+	 * @param bool $nice Whether to determine a nice multiple as a step number
+	 * @return float The number of steps per tick
+	 */
 	protected function getSteps(float $min, float $max, int $lines = 10, bool $round = false, bool $nice = false) : float {
 		$reverse = $min > $max;
 		$range = $max - $min;
@@ -175,6 +207,13 @@ class axis {
 		}
 	}
 
+	/**
+	 * Generate a nicer more rounded number from the input value
+	 * 
+	 * @param float $value The input value
+	 * @param bool $up Whether to round up or down
+	 * @return float The nice number
+	 */
 	protected function getNiceNumber(float $value, bool $up = false) : float {
 		$prec = (int) \strpos(\strrev(\strval($value)), ".") * -1;
 		$max = $up ? $value * 1.1 : $value / 1.1; // allowed to be up to 10% bigger or smaller
@@ -187,13 +226,28 @@ class axis {
 		return $value;
 	}
 
-	public function getLabel(int $i, string|\Closure|null $decorator = null, array $options = []) : ?string {
+	/**
+	 * Retrieves the corresponding label for the requested data point
+	 * 
+	 * @param int $i The index of the data item to select the label for
+	 * @param ?\Closure $decorator An optional callback to decorate the label
+	 * @param array $config A configration array to pass to the callback
+	 * @return ?string The decorated label, or null if there is no label
+	 */
+	public function getLabel(int $i, ?\Closure $decorator = null, array $config = []) : ?string {
 		if ($this->type !== 'labels' || ($label = $this->sets[0]->get($i)) !== false) {
-			return graph::decorate($label ?? $i, $decorator, \array_merge(['data' => $this->sets[0]->data, 'index' => $i], $options));
+			return graph::decorate($label ?? $i, $decorator, \array_merge(['data' => $this->sets[0]->data, 'index' => $i], $config));
 		}
 		return null;
 	}
 
+	/**
+	 * Retrieve a specific data value
+	 * 
+	 * @param int $i The index of the data item to retrieve
+	 * @param string $field The key of the value in the data array to select
+	 * @return ?string The requested value
+	 */
 	public function getValue(int $i, string $field) : ?string {
 		if (($href = $this->sets[0]->data->get($field, null, $i)) !== false) {
 			return $href;
@@ -201,6 +255,12 @@ class axis {
 		return null;
 	}
 
+	/**
+	 * Read class properties
+	 * 
+	 * @param string $var The amr of the property to retrieve
+	 * @return mixed The property value
+	 */
 	public function __get(string $var) {
 		return $this->{$var};
 	}

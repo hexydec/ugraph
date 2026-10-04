@@ -342,7 +342,7 @@ class graph {
 		return $css;
 	}
 
-	public static function decorate(int|float|string|array|null $value, \Closure|string|null $decorator = null, array $config = []) : ?string {
+	public static function decorate(int|float|string|array|null $value, ?\Closure $decorator = null, array $config = []) : ?string {
 		if (\is_array($value)) {
 			$value = [];
 			foreach (\array_filter($value) AS $item) {

@@ -7,6 +7,7 @@ class dataset {
 	protected graph $graph;
 	protected array $config = [];
 	protected ?string $title = null;
+	protected string $type = 'number';
 	protected ?array $responsive = null;
 
 	// mapping
@@ -35,7 +36,7 @@ class dataset {
 	protected array|int|float|null $comparedash = [6, 3];
 	protected ?colour $comparebackground = null;
 	protected ?float $animation = 0.5;
-	protected \Closure|string|null $decorator = null;
+	protected ?\Closure $decorator = null;
 	protected int $spacing = 0; // how far apart items should be spaced
 	protected int $precision = 2; // to how many decimal places should the SVG positions be calculated to; makes the SVG smaller
 
@@ -104,6 +105,15 @@ class dataset {
 			} else {
 				$this->min = $data->min($this->field, $this->rangefield, 0);
 				$this->max = $data->max($this->field, $this->rangefield, 0);
+			}
+		}
+
+		// set type
+		if (($value = $this->get(0)) !== false) {
+			if (\is_string($value)) {
+				$this->type = 'labels';
+			} elseif ($value instanceof \DateTime) {
+				$this->type = 'date';
 			}
 		}
 	}

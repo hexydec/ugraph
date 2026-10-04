@@ -9,7 +9,16 @@ class builderView extends graph {
 		$this->model = $model;
 	}
 
-	public function drawBuilder(array $source = null, int $axes = null, array $config = null) : ?string {
+	protected function compile(array $content, string $template) : string {
+		\extract($content);
+		\ob_start();
+		require $template;
+		$html = \ob_get_contents();
+		\ob_end_clean();
+		return $html;
+	}
+
+	public function drawBuilder(?array $source = null, ?int $axes = null, ?array $config = null) : ?string {
 		// var_dump($_POST, $config);
 		$content = [
 			'source' => $source,
