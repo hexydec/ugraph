@@ -234,9 +234,9 @@ class axis {
 		$range = $max - $min;
 		$steps = $range / \max($lines - 1, 1); // where there is only one row of data, $lines may be 1
 
-		// where the labels are fixed, steps canot be fractional
+		// where the labels are fixed, steps cannot be fractional, or less than one as the axis would never be stepped through
 		if ($round) {
-			return \floor($steps);
+			return \max(\floor($steps), 1);
 
 		// find a good number to step up with
 		} else {

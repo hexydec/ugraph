@@ -132,10 +132,10 @@ class dataset {
 			};
 		}
 
-		// copy config to properties
+		// copy config to properties - the type in the config is the class of the dataset, not the type of its values
 		$colours = ['color', 'background', 'comparecolor', 'comparebackground'];
 		foreach (\array_keys(\get_object_vars($this)) AS $key) {
-			if ($key !== 'points' && \array_key_exists($key, $config)) {
+			if ($key !== 'points' && $key !== 'type' && \array_key_exists($key, $config)) {
 				if (\in_array($key, $colours)) {
 					$colour = $config[$key];
 					$config[$key] = new colour($colour['color'] ?? $colour, $colour['opacity'] ?? null, $colour['offset'] ?? null);
