@@ -22,6 +22,23 @@ final class pieTest extends TestCase {
 		$this->assertStringContainsString('A100,100 0,0,1 0,100A100,100 0,0,1', $paths[0]);
 	}
 
+	public function testTooltipsAreAnchoredInTheMiddleOfTheirSlice() : void {
+		$svg = $this->render([
+			'type' => 'pie',
+			'labels' => ['field' => 'label'],
+			'datasets' => [['field' => 'value']]
+		], [
+			['label' => 'A', 'value' => 25],
+			['label' => 'B', 'value' => 25],
+			['label' => 'C', 'value' => 25],
+			['label' => 'D', 'value' => 25],
+		]);
+
+		// clockwise from the top, the quarters are top right, bottom right, bottom left and top left
+		$this->assertSame(['67.68%', '67.68%', '32.32%', '32.32%'], $this->getAttributes($svg, '//s:svg[@class="u"]', 'x'));
+		$this->assertSame(['32.32%', '67.68%', '67.68%', '32.32%'], $this->getAttributes($svg, '//s:svg[@class="u"]', 'y'));
+	}
+
 	public function testRendersWithoutDatasets() : void {
 		$this->render(['type' => 'pie'], [2, 5, 7, 8, 3]);
 	}

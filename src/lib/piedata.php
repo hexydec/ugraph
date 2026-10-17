@@ -71,18 +71,12 @@ class piedata extends dataset {
 					$midy2 = \round($bottom * \sin($mid), $prec);
 					$path .= 'L'.$x2.','.$y2.'A'.$bottom.','.$bottom.' 0,0,0 '.$midx2.','.$midy2.'A'.$bottom.','.$bottom.' 0,0,0 '.$prevx2.','.$prevy2.'Z';
 				} else {
-					$x2 = $y2 = 0;
 					$path .= 'L0,0Z';
 				}
 
-				// work out tooltip positions
-				$ty = \min($prevy1, $y1, $midy1, $prevy2, $y2);
-				$left = \min($prevx1, $x1, $midx1, $prevx2, $x2);
-				$right = \max($prevx1, $x1, $midx1, $prevx2, $x2);
-				$tx = ($left + $right) / 2;
-
-				// create slice
-				$this->points[] = new slice($tx / 2 + 50, $ty / 2 + 50, $path);
+				// anchor the tooltip in the middle of the slice, halfway between its inner and outer edge
+				$anchor = (($bottom ?? 0) + $top) / 2;
+				$this->points[] = new slice($anchor * \cos($mid) / 2 + 50, $anchor * \sin($mid) / 2 + 50, $path);
 
 				// remember values for next item
 				$prevpercent = $percent;
