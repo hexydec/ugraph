@@ -51,7 +51,7 @@ class pie extends circular {
 		return function (mixed $value, ?context $context) use ($field) : ?string {
 			$result = null;
 			if ($context !== null && $context->index !== null) {
-				$column = \array_map(fn (mixed $item) : float => \is_numeric($item) ? \floatval($item) : 0, $context->data->get($field));
+				$column = \array_map(fn (int|float|null $value) : int|float => $value ?? 0, $context->data->get($field));
 				$total = \array_sum($column);
 				if ($total > 0) {
 					$percent = 100 / $total * $column[$context->index];
@@ -77,7 +77,7 @@ class pie extends circular {
 
 		// setup variables
 		$pad = $config->ticks->padding + ($config->ticks->display ? $config->ticks->width : 0);
-		$values = \array_map(fn (mixed $item) : float => \is_numeric($item) ? \floatval($item) : 0, $set->get());
+		$values = \array_map(fn (int|float|null $value) : int|float => $value ?? 0, $set->get());
 		$sum = \array_sum($values);
 		$deg = $sum > 0 ? 360 / $sum : 0; // how many degrees per data item
 
@@ -113,7 +113,7 @@ class pie extends circular {
 	 */
 	protected function drawChart(array $axes, array $sets, axis $labels, array &$padding) : ?string {
 		$first = $sets ? $sets[\array_key_first($sets)] : null;
-		$values = $first instanceof piedata ? \array_map(fn (mixed $item) : float => \is_numeric($item) ? \floatval($item) : 0, $first->get()) : [];
+		$values = $first instanceof piedata ? \array_map(fn (int|float|null $value) : int|float => $value ?? 0, $first->get()) : [];
 		if ($first instanceof piedata && \array_sum($values) > 0) {
 			$svg = '';
 			$graphs = [];

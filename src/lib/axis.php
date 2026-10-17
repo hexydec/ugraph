@@ -230,7 +230,7 @@ class axis {
 	 */
 	public function getIndexOffset(int $i) : ?float {
 		$value = $this->type === valuetype::number ? $this->sets[0]->get($i) : $i;
-		return \is_numeric($value) ? $this->getOffset(\floatval($value)) : null;
+		return $value !== null && $value !== false ? $this->getOffset($value) : null;
 	}
 
 	/**

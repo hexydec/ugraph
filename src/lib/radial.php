@@ -44,8 +44,8 @@ class radial extends dataset {
 			// pre-calculate point positions, the axis is already reversed by swapping its min and max
 			$i = 0;
 			while (($item = $this->data->get($compare ? $this->config->comparefield : $this->config->field, null, $i)) !== false) {
-				if (\is_numeric($item)) {
-					$radius = $rad / 100 * $axis->getOffset(\floatval($item)); // work out the radius position
+				if ($item !== null) {
+					$radius = $rad / 100 * $axis->getOffset($item); // work out the radius position
 					$angle = ($i * $deg - 90) * self::RADIANS; // work out the angle, rotate backwards 90deg
 					$points[] = new point($config, $background, $prec, $rad + $radius * \cos($angle), $rad + $radius * \sin($angle));
 				} else {

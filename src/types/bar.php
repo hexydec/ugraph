@@ -90,10 +90,7 @@ class bar extends line {
 			[$slot, $slots] = $this->getSlot();
 			$i = 0;
 			while (($item = $this->get($i, $compare)) !== false) {
-				[$y, $y2] = \array_map(
-					fn (mixed $value) : ?float => \is_numeric($value) ? \floatval($value) : null,
-					\is_array($item) ? $item : [$item, null]
-				);
+				[$y, $y2] = \is_array($item) ? $item : [$item, null];
 				$points[] = new barpoint($this, $labels, $axis, $i, $y, $y2, $slot, $slots);
 				$i++;
 			}

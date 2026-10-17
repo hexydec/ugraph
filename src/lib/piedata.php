@@ -33,7 +33,7 @@ class piedata extends dataset {
 			$div = ($radius - $this->width - $hole) / $count; // minus off width so the stroke doesn't overflow
 			$top = $div * ($count - $index) + $hole;
 			$bottom = $count === 1 && $hole === 0 ? null : ($div * ($count - ($index + 1))) + $hole + $this->config->spacing;
-			$data = \array_map(fn (mixed $value) : float => \is_numeric($value) ? \floatval($value) : 0, $this->get());
+			$data = \array_map(fn (int|float|null $value) : int|float => $value ?? 0, $this->get());
 			$max = \array_sum($data);
 			$pi = \pi();
 

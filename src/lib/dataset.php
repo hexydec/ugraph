@@ -88,7 +88,7 @@ class dataset {
 
 		// set type
 		$value = $this->get(0);
-		if (\is_string($value) && !\is_numeric($value)) {
+		if (\is_string($value)) {
 			$this->type = valuetype::labels;
 		}
 	}
@@ -161,9 +161,9 @@ class dataset {
 	protected function getDefaultDecorator() : \Closure {
 		return function (mixed $value) : ?string {
 			$result = $value === null ? null : \strval($value);
-			if (\is_numeric($value)) {
+			if (\is_int($value) || \is_float($value)) {
 				$dec = \strpos(\strrev(\strval($value)), '.');
-				$result = \number_format(\floatval($value), $dec !== false ? $dec : 0);
+				$result = \number_format($value, $dec !== false ? $dec : 0);
 			}
 			return $result;
 		};
