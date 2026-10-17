@@ -56,8 +56,6 @@ class dataset {
 	 * @param colour $color The line or border colour, from the config or the chart palette
 	 * @param int $index The index of this dataset within the chart
 	 * @param int $total The number of datasets in the chart
-	 * @param int $slot The position of this dataset amongst the bar datasets, which sets where its bars sit within each label
-	 * @param int $slots The number of bar datasets in the chart
 	 */
 	public function __construct(
 		public readonly graph $graph,
@@ -65,9 +63,7 @@ class dataset {
 		public readonly data $data,
 		public readonly colour $color,
 		public readonly int $index = 0,
-		public readonly int $total = 1,
-		public readonly int $slot = 0,
-		public readonly int $slots = 1
+		public readonly int $total = 1
 	) {
 
 		// resolve the settings that default to values derived from the dataset type and colour
