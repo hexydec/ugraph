@@ -40,6 +40,7 @@ final readonly class dataset extends options {
 	 * @param ?float $animation The duration of the drawing animation in seconds, or null for no animation
 	 * @param \Closure|false|null $decorator Formats each value, receiving the value and a context object, numbers are formatted when not set, false shows values as they are
 	 * @param int $spacing The gap in pixels between the rings of a multi-dataset pie chart
+	 * @param ?float $gap The share of each label's space left empty between its bars and the next label's, set by the dataset type when not set
 	 * @param points $points The markers drawn at each data point
 	 */
 	public function __construct(
@@ -61,6 +62,7 @@ final readonly class dataset extends options {
 		#[range(min: 0)] public ?float $animation = 0.5,
 		public \Closure|false|null $decorator = null,
 		#[range(min: 0)] public int $spacing = 0,
+		#[range(min: 0, max: 0.9)] public ?float $gap = null,
 		public points $points = new points()
 	) {
 		$this->color = colour::from($color);

@@ -27,6 +27,7 @@ class barpoint {
 	 * @param ?float $y2 The secondary range value
 	 * @param int $slot The position of the bar within the label
 	 * @param int $slots The number of bars each label is divided into
+	 * @param float $gap The share of the label's band left empty, split either side of its group of bars
 	 */
 	public function __construct(
 		public readonly bar $dataset,
@@ -36,13 +37,14 @@ class barpoint {
 		?float $y = null,
 		?float $y2 = null,
 		int $slot = 0,
-		int $slots = 1
+		int $slots = 1,
+		float $gap = 0
 	) {
 
-		// calculate width and X position from the slot the bar occupies within the band of its label
-		$band = $labels->getBand();
-		$this->width = $band / \max($slots, 1);
-		$this->x = ($labels->getIndexOffset($i) ?? 0) - $band / 2 + $this->width * $slot;
+		// calculate width and X position from the slot the bar occupies within its label's group of bars, which is centred with the gap either side
+		$group = $labels->getBand() * (1 - $gap);
+		$this->width = $group / \max($slots, 1);
+		$this->x = ($labels->getIndexOffset($i) ?? 0) - $group / 2 + $this->width * $slot;
 
 		// bars grow from zero, or the nearest edge of the axis when it doesn't cross zero, and range bars span from one value to the other
 		$base = \max(\min($axis->min, $axis->max), \min(0, \max($axis->min, $axis->max)));
@@ -71,7 +73,7 @@ class barpoint {
 	public function draw(array &$defs = []) : string {
 		$dataset = $this->dataset;
 		$prec = $dataset->graph->config->precision;
-		$colour = $dataset->config->points->color;
+		$colour = $dataset->config->points->color ?? $dataset->border;
 		$background = $dataset->pointbackground;
 		$width = $dataset->width;
 		return graph::tag('rect', [
@@ -81,8 +83,8 @@ class barpoint {
 			'height' => \round($this->height, $prec).'%',
 			'fill' => $background?->getFill($defs),
 			'fill-opacity' => $background?->getOpacity(),
-			'stroke' => $width ? $colour?->getFill($defs) : null,
-			'stroke-opacity' => $width ? $colour?->getOpacity() : null,
+			'stroke' => $width ? $colour->getFill($defs) : null,
+			'stroke-opacity' => $width ? $colour->getOpacity() : null,
 			'stroke-width' => $width ?: null,
 			'vector-effect' => $dataset->graph->config->responsive && $width ? 'non-scaling-stroke' : null
 		]);

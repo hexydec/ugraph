@@ -100,6 +100,31 @@ final class axisTest extends TestCase {
 		$this->assertLessThanOrEqual(-37, $axis->min);
 	}
 
+	#[\PHPUnit\Framework\Attributes\TestWith([110, 200.0])]
+	#[\PHPUnit\Framework\Attributes\TestWith([100, 100.0])]
+	#[\PHPUnit\Framework\Attributes\TestWith([0.13, 0.2])]
+	#[\PHPUnit\Framework\Attributes\TestWith([3, 5.0])]
+	#[\PHPUnit\Framework\Attributes\TestWith([2.2, 2.5])]
+	#[\PHPUnit\Framework\Attributes\TestWith([7, 10.0])]
+	#[\PHPUnit\Framework\Attributes\TestWith([0.07, 0.1])]
+	#[\PHPUnit\Framework\Attributes\TestWith([2700, 5000.0])]
+	public function testNiceStep(float $steps, float $expected) : void {
+		$this->assertSame($expected, axis::getNiceStep($steps));
+	}
+
+	public function testCalculatedRangeExtendsToWholeSteps() : void {
+		$axis = $this->createAxis([['value' => 804], ['value' => 1802]]);
+		$this->assertSame(800.0, $axis->min);
+		$this->assertSame(1900.0, $axis->max);
+		$this->assertSame(100.0, $axis->steps);
+	}
+
+	public function testConfiguredMinIsKept() : void {
+		$axis = $this->createAxis([['value' => 804], ['value' => 1950]], ['min' => 0]);
+		$this->assertSame(0.0, $axis->min);
+		$this->assertSame(2000.0, $axis->max);
+	}
+
 	public function testZeroStepsThrows() : void {
 		$this->expectException(config\exception::class);
 		$this->expectExceptionMessage('steps: must be greater than 0, got 0');

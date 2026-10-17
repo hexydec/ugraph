@@ -26,6 +26,9 @@ class dataset {
 	/** @var int The line or border width in pixels */
 	public private(set) int $width;
 
+	/** @var colour The colour the line or border is drawn in, which a dataset type may shade differently from its colour */
+	public private(set) colour $border;
+
 	/** @var ?colour The fill colour, or null for no fill */
 	public private(set) ?colour $background;
 
@@ -69,6 +72,7 @@ class dataset {
 		// resolve the settings that default to values derived from the dataset type and colour
 		$this->width = $config->width ?? $this->getDefaultWidth();
 		$this->background = $config->background === true ? $this->getDefaultBackground() : $config->background;
+		$this->border = $this->getBorderColour();
 		$this->comparecolor = $config->comparecolor ?? $this->getDefaultCompareColor();
 		$this->comparebackground = $config->comparebackground;
 		$this->pointbackground = $config->points->background ?? $this->getDefaultPointBackground();
@@ -91,6 +95,15 @@ class dataset {
 		if (\is_string($value)) {
 			$this->type = valuetype::labels;
 		}
+	}
+
+	/**
+	 * Retrieves the colour the line or border is drawn in
+	 *
+	 * @return colour The border colour
+	 */
+	protected function getBorderColour() : colour {
+		return $this->color;
 	}
 
 	/**

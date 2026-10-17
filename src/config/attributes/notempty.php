@@ -13,6 +13,6 @@ final readonly class notempty implements constraint {
 	}
 
 	public function describe() : string {
-		return 'not empty';
+		return 'non-empty';
 	}
 }
