@@ -55,8 +55,10 @@ class barpoint {
 	 * @param float|null $x The data index position
 	 * @param float|null $y The primary data value
 	 * @param float|null $y2 The secondary range value
+	 * @param int $slot The position of the bar within the label
+	 * @param int $slots The number of bars each label is divided into
 	 */
-	public function __construct(bar $dataset, axis $labels, axis $axis, ?float $x = null, ?float $y = null, ?float $y2 = null) {
+	public function __construct(bar $dataset, axis $labels, axis $axis, ?float $x = null, ?float $y = null, ?float $y2 = null, int $slot = 0, int $slots = 1) {
 		$this->dataset = $dataset;
 		$this->labels = $labels;
 		$this->axis = $axis;
@@ -73,11 +75,11 @@ class barpoint {
 			}
 		}
 
-		// calculate width and X position, each bar dataset has its own slot within the label
+		// calculate width and X position from the slot the bar occupies within the label
 		$count = $labels->sets[0]->data->length;
-		$slots = \max($dataset->slots, 1);
+		$slots = \max($slots, 1);
 		$this->width = 100 / $slots / $count;
-		$this->x = ($this->width * $x * $slots) + ($this->width * $dataset->slot);
+		$this->x = ($this->width * $x * $slots) + ($this->width * $slot);
 
 		// bars grow from zero, or the nearest edge of the axis when it doesn't cross zero, and range bars span from one value to the other
 		$base = \max(\min($axis->min, $axis->max), \min(0, \max($axis->min, $axis->max)));

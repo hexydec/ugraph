@@ -51,6 +51,9 @@ class graph {
 	/** @var array<string, mixed> Attributes of the outer SVG for the current render, copied from the config on each draw */
 	protected array $attr = [];
 
+	/** @var array<int|string, dataset> The datasets of the current render, so each dataset type can arrange itself amongst the others */
+	public array $datasets = [];
+
 	/**
 	 * Initialises the graph with the given configuration.
 	 *
@@ -75,12 +78,8 @@ class graph {
 		$objects = [];
 		$i = 0;
 		$total = \count($sets);
-
-		// count the datasets that render as side by side bars, so each can be given its own slot
-		$classes = [];
-		$slots = 0;
-		foreach ($sets AS $key => $item) {
-			$classes[$key] = match ($item['type'] ?? 'dataset') {
+		foreach ($sets AS $item) {
+			$obj = match ($item['type'] ?? 'dataset') {
 				'dataset' => dataset::class,
 				'line' => line::class,
 				'bar' => bar::class,
@@ -88,20 +87,6 @@ class graph {
 				'piedata' => piedata::class,
 				default => throw new \InvalidArgumentException('Dataset type "'.$item['type'].'" is not supported')
 			};
-			if (\constant($classes[$key].'::SPACE')) {
-				$slots++;
-			}
-		}
-
-		$slot = 0;
-		foreach ($sets AS $key => $item) {
-			$obj = $classes[$key];
-
-			// assign the bar slot
-			if (\constant($obj.'::SPACE')) {
-				$item['slot'] = $slot++;
-				$item['slots'] = $slots;
-			}
 
 			// set precision
 			$item['responsive'] = $responsive;
@@ -292,6 +277,7 @@ class graph {
 	protected function reset() : void {
 		$this->defs = [];
 		$this->css = [];
+		$this->datasets = [];
 		$this->attr = $this->config['attr'];
 		$this->attr['id'] ??= \uniqid('ugraph');
 	}
@@ -312,7 +298,7 @@ class graph {
 			];
 			$this->reset();
 			$data = new data($data);
-			$sets = $this->getDatasets($this->config['datasets'] ?? [[]], $data);
+			$sets = $this->datasets = $this->getDatasets($this->config['datasets'] ?? [[]], $data);
 			$axes = $this->getAxes($this->config['axes'] ?? [[]], $sets);
 			$labels = $this->getLabels($this->config['labels'], $data);
 

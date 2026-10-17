@@ -2,10 +2,6 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph;
 
-/**
- * @property-read int $slot
- * @property-read int $slots
- */
 class bar extends line {
 
 	/**
@@ -17,12 +13,6 @@ class bar extends line {
 	 * @var bool Whether the chart representation is filled by default
 	 */
 	const FILL = true;
-
-	/** @var int The position of this dataset amongst the bar datasets, which sets where its bars sit within each label */
-	protected int $slot = 0;
-
-	/** @var int The number of bar datasets in the chart */
-	protected int $slots = 1;
 
 	/**
 	 * Constructs a bar chart dataset
@@ -107,15 +97,26 @@ class bar extends line {
 			$i = 0;
 			$field = $compare ? $this->comparefield : $this->field;
 			$range= $compare ? $this->comparerangefield : $this->rangefield;
+			[$slot, $slots] = $this->getSlot();
 			while (($item = $this->data->get($field, $range, $i)) !== false) {
 				[$y, $y2] = \array_map(
 					fn (mixed $value) : ?float => \is_numeric($value) ? \floatval($value) : null,
 					\is_array($item) ? $item : [$item, null]
 				);
-				$this->{$key}[] = new barpoint($this, $labels, $this->axisobj, $i, $y, $y2);
+				$this->{$key}[] = new barpoint($this, $labels, $this->axisobj, $i, $y, $y2, $slot, $slots);
 				$i++;
 			}
 		}
 		return $this->{$key} ?: false;
+	}
+
+	/**
+	 * Retrieves where the bars of this dataset sit within each label, side by side with the other bar datasets in the chart
+	 *
+	 * @return array{int, int} The slot of this dataset, and the number of slots each label is divided into
+	 */
+	public function getSlot() : array {
+		$bars = \array_values(\array_filter($this->graph->datasets, fn (dataset $set) : bool => $set instanceof bar));
+		return [\intval(\array_search($this, $bars, true)), \max(\count($bars), 1)];
 	}
 }
