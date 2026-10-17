@@ -2,8 +2,6 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph;
 
-use hexydec\ugraph\config\valuetype;
-
 class line extends dataset {
 
 	/**
@@ -189,28 +187,22 @@ class line extends dataset {
 			$background = $this->pointbackground;
 			$prec = $this->graph->config->precision;
 
-			// make point objects, positioned by their index or the numeric value of their label
+			// make point objects, points with a missing value have no position, which leaves a gap in the line
 			$i = 0;
 			while (($item = $this->get($i, $compare)) !== false) {
-				$value = $i;
-				if ($labels->type === valuetype::number) {
-					$label = $labels->sets[0]->get($i);
-					$value = \is_numeric($label) ? $label - $labels->min : null;
-				}
-
-				// points with a missing value have no position, which leaves a gap in the line
+				$x = $labels->getIndexOffset($i);
 				$values = \is_array($item) ? $item : [$item];
-				if ($value === null || \in_array(null, $values, true)) {
+				if ($x === null || \in_array(null, $values, true)) {
 					$points[] = new point($config, $background, $prec);
 				} elseif (\is_array($item)) {
 					$range = [];
 					foreach ($item AS $val) {
-						$pos = $this->getPosition($labels, $value, \floatval($val));
+						$pos = $this->getPosition($x, \floatval($val));
 						$range[] = new point($config, $background, $prec, $pos['x'], $pos['y']);
 					}
 					$points[] = $range;
 				} else {
-					$pos = $this->getPosition($labels, $value, \floatval($item));
+					$pos = $this->getPosition($x, \floatval($item));
 					$points[] = new point($config, $background, $prec, $pos['x'], $pos['y']);
 				}
 				$i++;
@@ -229,17 +221,15 @@ class line extends dataset {
 	/**
 	 * Calculates the x and y position for a data point within the chart area.
 	 *
-	 * @param axis $labels The label axis used for x-coordinate scaling
-	 * @param float $x The x data value
+	 * @param float $x The x position as a percentage, from the labels axis
 	 * @param float $y The y data value
 	 * @return array{x: float, y: float} The x and y percentage positions
 	 */
-	protected function getPosition(axis $labels, float $x, float $y) : array {
+	protected function getPosition(float $x, float $y) : array {
 		$axis = $this->getAxis();
-		$xdiv = $labels->max - $labels->min === 0.0 ? 0 : (1 / ($labels->max - $labels->min)) * 100;
 		$ydiv = $axis->max - $axis->min === 0.0 ? 0 : (1 / ($axis->max - $axis->min)) * 100;
 		return [
-			'x' => $xdiv * $x,
+			'x' => $x,
 			'y' => ($axis->max - $y) * $ydiv
 		];
 	}

@@ -53,10 +53,9 @@ class cartesian extends graph {
 	 * @param axis $axis The axis object to render labels for
 	 * @param array<string, int|float> $padding The padding array, updated by reference
 	 * @param array<string, int|float> $extra Extra padding values, updated by reference
-	 * @param float $spacing The spacing offset for bar charts
 	 * @return string The rendered SVG labels string
 	 */
-	protected function drawAxisLabels(axis $axis, array &$padding, array &$extra = [], float $spacing = 0) : string {
+	protected function drawAxisLabels(axis $axis, array &$padding, array &$extra = []) : string {
 		$config = $axis->config->labels;
 		$pos = $axis->getPosition();
 		$size = $config->size ?? $this->config->font->size;
@@ -67,13 +66,12 @@ class cartesian extends graph {
 		$text = [];
 		$x = $pos->isHorizontal();
 		$end = $pos->isEnd();
-		$percent = (100 - $spacing * 2) / ($axis->max - $axis->min);
 		$max = 0;
 
 		// generate labels
 		foreach ($axis->getStepValues($axis->labelsteps) AS $i) {
 			if (($content = $axis->getLabel($i, $config->decorator, labelposition::axis)) !== null) {
-				$offset = $percent * ($i - $axis->min) + $spacing;
+				$offset = $axis->getOffset($i);
 				$attr = [
 					$x ? 'y' : 'x' => \round(($padding[$pos->value] + ($x ? $size / 2 : 0)) * ($end ? 1 : -1), $prec),
 					$x ? 'x' : 'y' => \round($x ? $offset : 100 - $offset, $prec).'%'
@@ -169,10 +167,9 @@ class cartesian extends graph {
 	 *
 	 * @param axis $axis The axis object to render ticks for
 	 * @param int|float $padding The current padding value, updated by reference
-	 * @param float $spacing The spacing offset for bar charts
 	 * @return string The rendered SVG ticks string
 	 */
-	protected function drawAxisTicks(axis $axis, int|float &$padding = 0, float $spacing = 0) : string {
+	protected function drawAxisTicks(axis $axis, int|float &$padding = 0) : string {
 		$pos = $axis->getPosition();
 		$x = $pos->isHorizontal();
 		$end = $pos->isEnd();
@@ -216,7 +213,7 @@ class cartesian extends graph {
 			$x ? 'y' : 'x' => $end ? '100%' : '-'.$ticks->width,
 			'width' => $x ? '100%' : $ticks->width,
 			'height' => $x ? $ticks->width : '100%',
-			'viewBox' => (0 - $spacing).' 0 '.(($x ? 100 : $ticks->width) + ($spacing * 2)).' '.($x ? $ticks->width : '100'),
+			'viewBox' => '0 0 '.($x ? 100 : $ticks->width).' '.($x ? $ticks->width : '100'),
 			'preserveAspectRatio' => 'none',
 			'stroke' => $ticks->color,
 			'stroke-width' => $ticks->stroke,
@@ -227,10 +224,9 @@ class cartesian extends graph {
 	 * Draws the axis grid lines as SVG elements
 	 *
 	 * @param axis $axis The axis object to render grid lines for
-	 * @param float $spacing The spacing offset for bar charts
 	 * @return string The rendered SVG grid string
 	 */
-	protected function drawAxisGrid(axis $axis, float $spacing = 0) : string {
+	protected function drawAxisGrid(axis $axis) : string {
 		$grid = [];
 		$x = $axis->getPosition()->isHorizontal();
 		$prec = $this->config->precision;
@@ -240,8 +236,8 @@ class cartesian extends graph {
 		foreach ($axis->getStepValues($axis->gridsteps) AS $value) {
 			$offset = \round($x ? $axis->getOffset($value) : 100 - $axis->getOffset($value), $prec);
 			$grid[] = $this->tag('line', [
-				($x ? 'y' : 'x').'1' => 0 - $spacing,
-				($x ? 'y' : 'x').'2' => 100 + $spacing,
+				($x ? 'y' : 'x').'1' => 0,
+				($x ? 'y' : 'x').'2' => 100,
 				($x ? 'x' : 'y').'1' => $offset,
 				($x ? 'x' : 'y').'2' => $offset,
 				'vector-effect' => $resp ? 'non-scaling-stroke' : null,
@@ -259,7 +255,7 @@ class cartesian extends graph {
 			'stroke' => $axis->config->grid->color,
 			'stroke-width' => $axis->config->grid->stroke,
 			'preserveAspectRatio' => 'none',
-			'viewBox' => (0 - $spacing).' 0 '.(100 + ($spacing * 2)).' 100'
+			'viewBox' => '0 0 100 100'
 		], \implode('', $grid), false);
 	}
 
@@ -294,19 +290,19 @@ class cartesian extends graph {
 	}
 
 	/**
-	 * Calculates the horizontal spacing for bar-type datasets
+	 * Creates the labels axis, leaving space at each end when a dataset is drawn either side of each value, such as bars
 	 *
-	 * @param array<int|string, dataset> $sets The dataset objects
-	 * @return float The spacing value as a percentage
+	 * @param data $data The data object containing chart data
+	 * @param bool $space Whether to leave space at each end of the axis, regardless of the datasets
+	 * @return axis The labels axis object
 	 */
-	protected function getSpacing(array $sets) : float {
-		$count = 0;
-		foreach ($sets AS $item) {
-			if ($item::SPACE && !$count) {
-				$count = $item->data->length;
+	protected function getLabels(data $data, bool $space = false) : axis {
+		foreach ($this->datasets AS $item) {
+			if ($item::SPACE) {
+				$space = true;
 			}
 		}
-		return $count ? 100 / $count / 2 : 0;
+		return parent::getLabels($data, $space);
 	}
 
 	/**
@@ -322,7 +318,6 @@ class cartesian extends graph {
 		if ($labels->min !== $labels->max) {
 			$svg = '';
 			$extra = [];
-			$spacing = $this->getSpacing($sets);
 
 			// render x-axis
 			$config = $labels->config;
@@ -331,17 +326,17 @@ class cartesian extends graph {
 
 				// render gridlines
 				if ($config->grid->display) {
-					$svg .= $this->drawAxisGrid($labels, $spacing);
+					$svg .= $this->drawAxisGrid($labels);
 				}
 
 				// render ticks
 				if ($config->ticks->display) {
-					$svg .= $this->drawAxisTicks($labels, $padding[$pos], $spacing);
+					$svg .= $this->drawAxisTicks($labels, $padding[$pos]);
 				}
 
 				// render labels
 				if ($config->labels->display) {
-					$svg .= $this->drawAxisLabels($labels, $padding, $extra, $spacing);
+					$svg .= $this->drawAxisLabels($labels, $padding, $extra);
 				}
 
 				// render title

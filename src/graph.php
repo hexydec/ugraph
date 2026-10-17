@@ -86,11 +86,12 @@ abstract class graph {
 	 * Creates the labels axis from the given configuration and data.
 	 *
 	 * @param data $data The data object containing chart data
+	 * @param bool $space Whether to leave space at each end of the axis for items drawn either side of each value
 	 * @return axis The labels axis object
 	 */
-	protected function getLabels(data $data) : axis {
+	protected function getLabels(data $data, bool $space = false) : axis {
 		$set = new dataset($this, new config\dataset(field: $this->config->labels->field), $data, new colour(null));
-		return new axis($this->config->labels, [$set]);
+		return new axis($this->config->labels, [$set], $space);
 	}
 
 	/**

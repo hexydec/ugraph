@@ -39,10 +39,10 @@ class barpoint {
 		int $slots = 1
 	) {
 
-		// calculate width and X position from the slot the bar occupies within the label
-		$slots = \max($slots, 1);
-		$this->width = 100 / $slots / $labels->data->length;
-		$this->x = ($this->width * $i * $slots) + ($this->width * $slot);
+		// calculate width and X position from the slot the bar occupies within the band of its label
+		$band = $labels->getBand();
+		$this->width = $band / \max($slots, 1);
+		$this->x = ($labels->getIndexOffset($i) ?? 0) - $band / 2 + $this->width * $slot;
 
 		// bars grow from zero, or the nearest edge of the axis when it doesn't cross zero, and range bars span from one value to the other
 		$base = \max(\min($axis->min, $axis->max), \min(0, \max($axis->min, $axis->max)));
