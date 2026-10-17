@@ -51,35 +51,39 @@ class axis {
 
 		// work out min and max and steps
 		$nice = $this->type === valuetype::number;
-		$reverse = $config->reverse;
-		$min = $config->min ?? ($reverse ? $this->getMax($sets, $nice) : $this->getMin($sets, $nice));
-		$max = $config->max ?? ($reverse ? $this->getMin($sets) : $this->getMax($sets));
+		$low = $config->min ?? $this->getMin($sets);
+		$high = $config->max ?? $this->getMax($sets);
 
-		// a reversed axis runs from its largest to smallest value, which a configured min and max must also do
-		if ($reverse && $min < $max) {
-			[$min, $max] = [$max, $min];
+		// a configured min and max may be given either way round
+		if ($low > $high) {
+			[$low, $high] = [$high, $low];
 		}
-		if (\floatval($min) === \floatval($max)) {
+		if (\floatval($low) === \floatval($high)) {
 			if ($config->min === null) {
-				${$reverse ? 'max' : 'min'}--;
+				$low--;
 			}
 			if ($config->max === null) {
-				${$reverse ? 'min' : 'max'}++;
+				$high++;
 			}
 		}
 
 		// calculate lines and steps, an axis of labels cannot have more lines than there are labels
 		$lines = $nice ? $config->lines : \min($config->lines, $this->data->length);
-		$steps = $config->steps ?? $this->getSteps($min, $max, $lines, !$nice, $nice);
+		$steps = $config->steps ?? $this->getSteps($low, $high, $lines, $nice);
 
-		// add up to next step to top
-		if ($config->max === null && $nice && ($remain = \fmod($max - $min, $steps)) > 0) {
-			$max += $steps - $remain;
+		// extend a calculated min and max out to the nearest step, rounding to remove floating point noise
+		if ($nice) {
+			if ($config->min === null) {
+				$low = \round(\floor(\round($low / $steps, 6)) * $steps, 10);
+			}
+			if ($config->max === null) {
+				$high = \round(\ceil(\round($high / $steps, 6)) * $steps, 10);
+			}
 		}
 
-		// set the values
-		$this->min = \floatval($min);
-		$this->max = \floatval($max);
+		// set the values, a reversed axis runs from its largest to smallest value
+		$this->min = \floatval($config->reverse ? $high : $low);
+		$this->max = \floatval($config->reverse ? $low : $high);
 		$this->steps = $steps;
 		$this->labelsteps = $config->labels->steps ?? $steps;
 		$this->ticksteps = $config->ticks->steps ?? $steps;
@@ -105,10 +109,9 @@ class axis {
 	 * Determine the minimum axis value
 	 *
 	 * @param array<dataset> $sets An array of dataset objects
-	 * @param bool $nice Whether to round the number down to the nearst good multiple
 	 * @return float|int The minimum value of the axis
 	 */
-	protected function getMin(array $sets, bool $nice = false) : float|int {
+	protected function getMin(array $sets) : float|int {
 		$min = null;
 		foreach ($sets AS $item) {
 			$setmin = $this->type === valuetype::labels ? 0 : $item->min;
@@ -116,17 +119,16 @@ class axis {
 				$min = $setmin;
 			}
 		}
-		return $nice && $min !== null ? $this->getNiceNumber($min, false) : ($min ?? 0);
+		return $min ?? 0;
 	}
 
 	/**
 	 * Determine the maximum axis value
 	 *
 	 * @param array<dataset> $sets An array of dataset objects
-	 * @param bool $nice Whether to round the number up to the nearst good multiple
 	 * @return float|int The maximum value of the axis
 	 */
-	protected function getMax(array $sets, bool $nice = false) : float|int {
+	protected function getMax(array $sets) : float|int {
 		$max = null;
 		foreach ($sets AS $item) {
 			$setmax = $this->type === valuetype::labels ? $item->data->length - 1 : $item->max;
@@ -134,7 +136,7 @@ class axis {
 				$max = $setmax;
 			}
 		}
-		return $nice && $max !== null ? $this->getNiceNumber($max, true) : ($max ?? 0);
+		return $max ?? 0;
 	}
 
 	/**
@@ -143,47 +145,30 @@ class axis {
 	 * @param float $min The minimum axis value
 	 * @param float $max The maximum axis value
 	 * @param int $lines The number of grid lines to target
-	 * @param bool $round Whether to round steps to whole numbers
-	 * @param bool $nice Whether to use nice number rounding
-	 * @return float The calculated step size, which is always positive, even when the axis is reversed
+	 * @param bool $nice Whether to round to a human-friendly step, otherwise the step is a whole number as each row is a label
+	 * @return float The calculated step size, which is always positive
 	 */
-	protected function getSteps(float $min, float $max, int $lines = 10, bool $round = false, bool $nice = false) : float {
-		$range = \abs($max - $min);
-		$steps = $range / \max($lines - 1, 1); // where there is only one row of data, $lines may be 1
-
-		// where the labels are fixed, steps cannot be fractional, or less than one as the axis would never be stepped through
-		if ($round) {
-			return \max(\floor($steps), 1);
-
-		// find a good number to step up with
-		} else {
-			return $nice ? $this->getNiceNumber($steps, true) : $steps;
-		}
+	protected function getSteps(float $min, float $max, int $lines = 10, bool $nice = false) : float {
+		$steps = \abs($max - $min) / \max($lines - 1, 1); // where there is only one row of data, $lines may be 1
+		return $nice ? self::getNiceStep($steps) : \max(\floor($steps), 1);
 	}
 
 	/**
-	 * Rounds a value to a human-friendly number.
+	 * Rounds a step up to a human-friendly number, which is 1, 2, 2.5 or 5 multiplied by a power of 10
 	 *
-	 * @param float $value The value to round
-	 * @param bool $up Whether to round up or down
-	 * @return float The rounded nice number
+	 * @param float $steps The step to round
+	 * @return float The rounded step
 	 */
-	protected function getNiceNumber(float $value, bool $up = false) : float {
-
-		// negative numbers are rounded as positive numbers in the opposite direction
-		if ($value < 0) {
-			return $this->getNiceNumber($value * -1, !$up) * -1;
-		} else {
-			$prec = (int) \strpos(\strrev(\strval($value)), ".") * -1;
-			$max = $up ? $value * 1.1 : $value / 1.1; // allowed to be up to 10% bigger or smaller
-			$test = $value;
-			do {
-				$value = $test;
-				$multiplier = \pow(10, ++$prec);
-				$test = $up ? \ceil($value / $multiplier) * $multiplier : \floor($value / $multiplier) * $multiplier;
-			} while ($up ? $test < $max : $test > $max);
-			return $value;
+	public static function getNiceStep(float $steps) : float {
+		$magnitude = \pow(10, \floor(\log10($steps)));
+		$normalised = \round($steps / $magnitude, 6);
+		$nice = 10;
+		foreach ([5, 2.5, 2, 1] AS $item) {
+			if ($normalised <= $item) {
+				$nice = $item;
+			}
 		}
+		return \round($nice * $magnitude, 10);
 	}
 
 	/**

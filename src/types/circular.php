@@ -66,18 +66,27 @@ abstract class circular extends graph {
 		], $obj, false);
 	}
 
+	/** @var array<string> The selectors of the items to hide when the chart is narrow */
+	protected array $hidden = [];
+
 	/**
-	 * Hides the labels around the edge at the second responsive breakpoint
+	 * Hides items, such as the labels around the edge, when the chart is narrow
 	 *
 	 * @param string $selector The selector of the items to hide
 	 * @return void
 	 */
 	protected function hideResponsive(string $selector) : void {
-		if (isset($this->config->responsive[1])) {
-			$this->css($selector, [
-				'display' => 'none'
-			], $this->config->responsive[1]);
-		}
+		$this->hidden[] = $selector;
+	}
+
+	/**
+	 * Clears the items to hide on each render
+	 *
+	 * @return void
+	 */
+	protected function reset() : void {
+		parent::reset();
+		$this->hidden = [];
 	}
 
 	/**
@@ -146,9 +155,14 @@ abstract class circular extends graph {
 			'padding' => \array_map(fn (float $value) : string => $value ? $value.'px' : '0', [$padding['top'], $padding['right'], $padding['bottom'], $padding['left']])
 		]);
 
-		// at the smallest size the labels are hidden and the chart fills the container, the overlay is the centred square the chart is drawn in
+		// the labels are hidden at the second breakpoint, or when the chart is squeezed to half of its width, so the chart fills the container and the overlay is the centred square it is drawn in
 		if (isset($this->config->responsive[1])) {
-			$at = $this->config->responsive[1];
+			$at = \is_numeric($this->attr['width']) ? \min($this->config->responsive[1], \intval($this->attr['width'] / 2)) : $this->config->responsive[1];
+			if ($this->hidden) {
+				$this->css(\implode(',', $this->hidden), [
+					'display' => 'none'
+				], $at);
+			}
 			$this->css('.ns', [
 				'width' => 'min(100cqw, 100cqh)',
 				'height' => 'min(100cqw, 100cqh)',
