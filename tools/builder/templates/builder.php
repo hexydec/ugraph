@@ -25,8 +25,9 @@
 				<h3>Chart Config</h3>
 				<label for="type">Type</labels>
 				<fieldset id="type">
-					<label><input type="radio" name="type" value="line"<?= ($config['type'] ?? '') == 'line' ? ' checked="checked"' : '' ?> />Line</label>
-					<label><input type="radio" name="type" value="radar"<?= ($config['type'] ?? '') == 'radar' ? ' checked="checked"' : '' ?> />Radar</label>
+					<?php foreach (['line' => 'Line', 'bar' => 'Bar', 'radar' => 'Radar', 'pie' => 'Pie'] AS $value => $name) { ?>
+						<label><input type="radio" name="type" value="<?= $value; ?>"<?= ($config['type'] ?? 'line') === $value ? ' checked="checked"' : '' ?> /><?= $name; ?></label>
+					<?php } ?>
 				</fieldset>
 				<label for="labels">Labels</labels>
 				<select name="labels" id="labels">
@@ -78,7 +79,7 @@
 							<th>Field</th>
 							<th>Title</th>
 							<th>Axis</th>
-							<th>Colour</th>
+							<th>Color</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -100,7 +101,7 @@
 										</select>
 									</td>
 									<td>
-										<input type="input" name="datasets[<?= htmlspecialchars($key); ?>][colour]" value="<?= htmlspecialchars($config['datasets'][$i]['colour'] ?? ''); ?>" />
+										<input type="input" name="datasets[<?= htmlspecialchars($key); ?>][color]" value="<?= htmlspecialchars($config['datasets'][$key]['color'] ?? ''); ?>" />
 									</td>
 								</tr>
 							<?php }
@@ -111,6 +112,9 @@
 			<?php } ?>
 			<input type="submit" value="<?= $source ? 'Build' : 'Configure'; ?>" />
 		</form>
+		<?php if ($error) { ?>
+			<p style="padding:5px 10px;background:red;color:#fff;"><?= htmlspecialchars($error); ?></p>
+		<?php } ?>
 		<?= $graph; ?>
 	</body>
 </html>
