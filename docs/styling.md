@@ -45,7 +45,7 @@ Charts use CSS container queries to adapt to the width they are shown at. At eac
 new chart(responsive: [1000, 600]);
 ```
 
-Radar and pie charts hide their labels around the edge at the second width, or when squeezed to half of their own width, whichever is smaller. Set `responsive: []` to turn this off.
+Radar and pie charts hide their labels around the edge when there is no longer room for the chart beside them at half of its full size, so the chart can fill the space instead. When the chart's width is a percentage, they are hidden at the second width. Set `responsive: []` to turn this off.
 
 ## CSS
 

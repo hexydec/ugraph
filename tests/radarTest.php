@@ -105,6 +105,26 @@ final class radarTest extends TestCase {
 		$this->assertStringContainsString('<path', $svg);
 	}
 
+	public function testLabelsAreHiddenBeforeTheyLeaveNoRoomForTheChart() : void {
+		$svg = $this->render([
+			'type' => 'radar',
+			'attr' => ['height' => 400],
+			'labels' => ['field' => 'label'],
+			'datasets' => [['field' => 'value']]
+		], [
+			['label' => 'A very long label on the first item', 'value' => 3],
+			['label' => 'Another long label', 'value' => 2],
+			['label' => 'A third long label for the chart', 'value' => 4],
+		]);
+
+		// the breakpoint leaves the chart at least half of its full size beside the labels
+		\preg_match('/\.i\{padding:([\d.]+)px ([\d.]+)px ([\d.]+)px ([\d.]+)px;\}/', $svg, $padding);
+		\preg_match('/@container\(max-width:(\d+)px\)\{[^}]*\.lx\{display:none;\}/', $svg, $breakpoint);
+		$width = \intval($this->getAttributes($svg, '/s:svg', 'width')[0]);
+		$square = $width - $padding[2] - $padding[4];
+		$this->assertGreaterThanOrEqual($padding[2] + $padding[4] + $square / 2, \intval($breakpoint[1]));
+	}
+
 	public function testRadarChartContainsLabels() : void {
 		$chart = new ugraph([
 			'type' => 'radar',

@@ -155,9 +155,9 @@ abstract class circular extends graph {
 			'padding' => \array_map(fn (float $value) : string => $value ? $value.'px' : '0', [$padding['top'], $padding['right'], $padding['bottom'], $padding['left']])
 		]);
 
-		// the labels are hidden at the second breakpoint, or when the chart is squeezed to half of its width, so the chart fills the container and the overlay is the centred square it is drawn in
+		// the labels are hidden when the chart would be squeezed to less than half of its size beside them, so the chart fills the container and the overlay is the centred square it is drawn in
 		if (isset($this->config->responsive[1])) {
-			$at = \is_numeric($this->attr['width']) ? \min($this->config->responsive[1], \intval($this->attr['width'] / 2)) : $this->config->responsive[1];
+			$at = \is_numeric($this->attr['width']) ? \intval(\ceil(($this->attr['width'] + $padding['left'] + $padding['right']) / 2)) : $this->config->responsive[1];
 			if ($this->hidden) {
 				$this->css(\implode(',', $this->hidden), [
 					'display' => 'none'
