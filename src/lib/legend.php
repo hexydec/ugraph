@@ -2,57 +2,41 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph;
 
+use hexydec\ugraph\config\labelposition;
+
 class legend {
-
-	/** @var graph The parent graph object */
-	protected graph $graph;
-
-	/** @var ?string Font family for legend text */
-	protected ?string $font = null;
-
-	/** @var ?int Font size in pixels */
-	protected ?int $size = null;
-
-	/** @var ?float Character width multiplier for calculating legend width */
-	protected ?float $fontwidth = null;
-
-	/** @var ?int Spacing between legend items in pixels */
-	protected ?int $spacing = 5;
-
-	/** @var ?\Closure Optional decorator callback for formatting legend text */
-	protected ?\Closure $decorator= null;
 
 	/**
 	 * Constructs a legend object
 	 *
 	 * @param graph $graph The parent graph object
-	 * @param array $config Configuration array for the legend
+	 * @param config\legend $config The legend configuration
 	 */
-	public function __construct(graph $graph, array $config) {
-		$this->graph = $graph;
+	public function __construct(
+		public readonly graph $graph,
+		public readonly config\legend $config
+	) {}
 
-		// copy config to properties
-		$map = ['fontwidth' => 'font-width'];
-		foreach (\array_keys(\get_object_vars($this)) AS $key) {
-			if (\array_key_exists($map[$key] ?? $key, $config)) {
-				$this->{$key} = $config[$map[$key] ?? $key];
-			}
-		}
-	}
-
-	public function draw(array $sets, ?int &$height = null) : ?string {
-
-		// make class props local
-		$size = $this->size;
-		$spacing = $this->spacing;
-		$width = $this->fontwidth;
+	/**
+	 * Draws a swatch and the title of each dataset that has a title
+	 *
+	 * @param array<int|string, dataset> $sets The dataset objects
+	 * @param int|float $height The height of the area above the chart, increased by the height of the legend
+	 * @return ?string The rendered legend, or null if no datasets have a title
+	 */
+	public function draw(array $sets, int|float &$height = 0) : ?string {
+		$font = $this->graph->config->font;
+		$size = $this->config->size ?? $font->size;
+		$spacing = $this->config->spacing;
+		$width = $this->config->fontwidth ?? $font->fontwidth;
+		$decorator = $this->config->decorator;
 
 		// go through each dataset and render
 		$svg = '';
 		$x = 0;
 		$maxwidth = 0;
 		foreach ($sets AS $item) {
-			if ($item->title !== null && $item->min !== null) {
+			if ($item->config->title !== null && $item->min !== null) {
 
 				// render box
 				$svg .= graph::tag('rect', [
@@ -60,28 +44,25 @@ class legend {
 					'y' => $item->width,
 					'width' => $size - $item->width,
 					'height' => $size - $item->width,
-					'stroke' => $item->color?->getFill($this->graph->defs),
-					'stroke-opacity' => $item->color?->getOpacity(),
+					'stroke' => $item->color->getFill($this->graph->defs),
+					'stroke-opacity' => $item->color->getOpacity(),
 					'stroke-width' => $item->width,
-					'stroke-dasharray' => \is_null($item->dash) ? null : \implode(' ', \array_map(
-						fn ($item) : float => $item / 2,
-						\is_array($item->dash) ? $item->dash : [$item->dash]
-					)),
+					'stroke-dasharray' => dataset::getDash($item->config->dash, 0.5),
 					'fill' => $item->background?->getFill($this->graph->defs) ?? 'none',
 					'fill-opacity' => $item->background?->getOpacity(),
 				]);
 				$x += $size + $spacing;
 
 				// render text, a decorator returns SVG markup so is not encoded
-				$svg .= graph::tag($this->decorator !== null ? 'svg' : 'text', [
+				$svg .= graph::tag($decorator !== null ? 'svg' : 'text', [
 					'x' => $x,
 					'y' => 0,
 					'dominant-baseline' => 'hanging',
 					'role' => 'graphics-category',
-					'font-family' => $this->font,
-					'font-size' => $this->size
-				], $this->graph->decorate($item->title, $this->decorator, ['position' => 'legend']), $this->decorator === null);
-				$x += \mb_strlen($item->title) * $size * $width;
+					'font-family' => $this->config->font,
+					'font-size' => $this->config->size
+				], graph::decorate($item->config->title, $decorator, graph::context($item->data, null, labelposition::legend)), $decorator === null);
+				$x += \mb_strlen($item->config->title) * $size * $width;
 				$x += 10;
 				if ($item->width > $maxwidth) {
 					$maxwidth = $item->width;

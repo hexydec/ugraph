@@ -2,25 +2,21 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph;
 
-/**
- * @property-read string|array<colour>|null $colour
- * @property-read ?string $offset
- */
 class colour {
 
 	/** @var string|array<colour>|null The colour value, gradient stops array, or null */
-	protected string|array|null $colour = null;
+	public private(set) string|array|null $colour = null;
 
 	/** @var ?float Opacity value between 0 and 1 */
 	public ?float $opacity = null;
 
 	/** @var ?string Gradient stop offset percentage */
-	protected ?string $offset = null;
+	public private(set) ?string $offset = null;
 
 	/**
 	 * Initialises a colour object with the given colour, opacity, and offset.
 	 *
-	 * @param string|array|null $colour A colour string, array of gradient stops (strings or arrays with color, opacity and offset keys), or null
+	 * @param string|array<string|array{color?: string, opacity?: float, offset?: string}>|null $colour A colour string, array of gradient stops (strings or arrays with color, opacity and offset keys), or null
 	 * @param ?float $opacity Optional opacity value between 0 and 1
 	 * @param ?string $offset Optional gradient stop offset
 	 */
@@ -43,13 +39,13 @@ class colour {
 	}
 
 	/**
-	 * Retrieves a protected property by name.
+	 * Creates a colour from a configuration value.
 	 *
-	 * @param string $var The property name to retrieve
-	 * @return mixed The property value
+	 * @param colour|string|array<mixed>|null $colour A colour object, a colour string, an array with color, opacity and offset keys, or an array of gradient stops
+	 * @return ?colour The colour object, or null when no colour is set
 	 */
-	public function __get(string $var) : mixed {
-		return $this->{$var};
+	public static function from(colour|string|array|null $colour) : ?colour {
+		return $colour === null || $colour instanceof colour ? $colour : new colour($colour['color'] ?? $colour, $colour['opacity'] ?? null, $colour['offset'] ?? null);
 	}
 
 	/**
@@ -77,7 +73,7 @@ class colour {
 	 *
 	 * Hex colours carry their opacity as an alpha channel; any other colour carries it in the attribute returned by getOpacity().
 	 *
-	 * @param array $defs SVG definitions array modified by reference for gradients
+	 * @param array<string, string> $defs SVG definitions array modified by reference for gradients
 	 * @return string The fill colour string, gradient URL reference, or 'none'
 	 */
 	public function getFill(array &$defs = []) : string {
@@ -95,7 +91,7 @@ class colour {
 				fn (colour $value) : array => [$value->colour, $value->opacity, $value->offset],
 				$this->colour
 			);
-			$key = 'c'.\substr(\md5(\json_encode([$colours, $this->opacity])), 0, 12);
+			$key = 'c'.\substr(\md5(\serialize([$colours, $this->opacity])), 0, 12);
 			if (!isset($defs[$key])) {
 
 				// render gradient points, combining the stop opacity with the overall opacity
@@ -147,7 +143,7 @@ class colour {
 			foreach ($values AS &$item) {
 				$limit = $brightness < 0 ? $item : 255 - $item;
 				$diff = \intval(\ceil($limit * $brightness / 100));
-				$item = \str_pad(\dechex($item + $diff), 2, '0', STR_PAD_LEFT);
+				$item = \str_pad(\dechex(\intval($item + $diff)), 2, '0', STR_PAD_LEFT);
 			}
 			unset($item);
 			return '#'.\implode($values);

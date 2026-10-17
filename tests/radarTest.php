@@ -38,7 +38,7 @@ final class radarTest extends TestCase {
 	public function testDecoratorReturningNullSkipsOnlyThatLabel() : void {
 		$svg = $this->render([
 			'type' => 'radar',
-			'labels' => ['field' => 'label', 'decorator' => fn (mixed $value) : ?string => $value === 'Power' ? null : $value],
+			'labels' => ['field' => 'label', 'labels' => ['decorator' => fn (mixed $value) : ?string => $value === 'Power' ? null : $value]],
 			'datasets' => [['field' => 'value']]
 		], self::$data);
 		$labels = new \DOMXPath($this->assertValidSvg($svg));

@@ -1,18 +1,16 @@
 <?php
 declare(strict_types = 1);
-use hexydec\ugraph\{axis, dataset, graph, data};
+use hexydec\ugraph\{axis, cartesian, colour, data, line};
+use hexydec\ugraph\config;
+use hexydec\ugraph\config\valuetype;
 use PHPUnit\Framework\TestCase;
 
 final class axisTest extends TestCase {
 
 	protected function createAxis(array $data, array $config = []) : axis {
-		$graph = new graph(['colors' => ['#000']]);
-		$dataObj = new data($data);
-		$set = new dataset($graph, ['field' => 'value'], $dataObj);
-		return new axis(\array_merge([
-			'position' => 'left',
-			'lines' => 11
-		], $config), [$set]);
+		$graph = new cartesian(new config\chart());
+		$set = new line($graph, new config\dataset(field: 'value'), new data($data), new colour('#000'));
+		return new axis(config\axis::fromArray($config), [$set]);
 	}
 
 	public function testAutoDetectsNumberType() : void {
@@ -20,7 +18,7 @@ final class axisTest extends TestCase {
 			['value' => 10],
 			['value' => 20],
 		]);
-		$this->assertSame('number', $axis->type);
+		$this->assertSame(valuetype::number, $axis->type);
 	}
 
 	public function testAutoDetectsLabelsType() : void {
@@ -28,7 +26,7 @@ final class axisTest extends TestCase {
 			['value' => 'Jan'],
 			['value' => 'Feb'],
 		]);
-		$this->assertSame('labels', $axis->type);
+		$this->assertSame(valuetype::labels, $axis->type);
 	}
 
 	public function testCalculatesMinMax() : void {
@@ -68,7 +66,7 @@ final class axisTest extends TestCase {
 
 	public function testFractionalStepsHaveDistinctLabels() : void {
 		$axis = $this->createAxis([['value' => 0.1], ['value' => 0.7], ['value' => 1.4]], ['min' => 0, 'max' => 1, 'steps' => 0.25]);
-		$values = $axis->getStepValues($axis->labels['steps']);
+		$values = $axis->getStepValues($axis->labelsteps);
 		$this->assertSame([0.0, 0.25, 0.5, 0.75, 1.0], $values);
 		$this->assertSame(['0', '0.25', '0.5', '0.75', '1'], \array_map(fn (float $value) : ?string => $axis->getLabel($value), $values));
 	}
@@ -93,8 +91,8 @@ final class axisTest extends TestCase {
 		$this->assertGreaterThan(0, $axis->steps);
 		$values = $axis->getStepValues($axis->steps);
 		$this->assertSame($axis->min, \reset($values));
-		$this->assertEqualsWithDelta(0, $axis->getPosition($axis->min), 0.001);
-		$this->assertEqualsWithDelta(100, $axis->getPosition($axis->max), 0.001);
+		$this->assertEqualsWithDelta(0, $axis->getOffset($axis->min), 0.001);
+		$this->assertEqualsWithDelta(100, $axis->getOffset($axis->max), 0.001);
 	}
 
 	public function testNegativeMinimumIsRoundedDown() : void {
@@ -103,7 +101,8 @@ final class axisTest extends TestCase {
 	}
 
 	public function testZeroStepsThrows() : void {
-		$this->expectException(\InvalidArgumentException::class);
+		$this->expectException(config\exception::class);
+		$this->expectExceptionMessage('steps: must be greater than 0, got 0');
 		$this->createAxis([['value' => 1], ['value' => 2]], ['steps' => 0]);
 	}
 

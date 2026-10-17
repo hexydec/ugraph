@@ -46,7 +46,7 @@ final class lineTest extends TestCase {
 
 	public function testLabelHrefFieldLinksLabels() : void {
 		$config = self::$config;
-		$config['labels']['hreffield'] = 'url';
+		$config['labels']['labels'] = ['hreffield' => 'url'];
 		$svg = $this->render($config, [
 			['label' => 'Jan', 'value' => 1, 'url' => '/jan'],
 			['label' => 'Feb', 'value' => 2, 'url' => '/feb'],

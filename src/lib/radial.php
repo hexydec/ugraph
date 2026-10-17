@@ -4,38 +4,24 @@ namespace hexydec\ugraph;
 
 class radial extends dataset {
 
-	const RADIANS = 0.0174532925;
+	const RADIANS = M_PI / 180;
 
 	/**
-	 * Constructs a radial dataset
+	 * Radar areas are filled with a fade from the dataset colour
 	 *
-	 * @param graph $graph The parent graph object
-	 * @param array $config Configuration array for the radial dataset
-	 * @param data $data The data object
+	 * @return ?colour The fill colour
 	 */
-	public function __construct(graph $graph, array $config, data $data) {
+	protected function getDefaultBackground() : ?colour {
+		return $this->getFade();
+	}
 
-		// set background to a default fade
-		if (!\array_key_exists('background', $config)) {
-			$config['background'] = [
-				[
-					'color' => $config['color'],
-					'opacity' => 0.3,
-					'offset' => '0%'
-				],
-				[
-					'color' => $config['color'],
-					'opacity' => 0,
-					'offset' => '100%'
-				]
-			];
-		}
-		
-		// set default point color
-		if (empty($config['points']['background'])) {
-			$config['points']['background'] = $config['color'];
-		}
-		parent::__construct($graph, $config, $data);
+	/**
+	 * Comparison areas are a faded version of the dataset colour
+	 *
+	 * @return ?colour The line colour
+	 */
+	protected function getDefaultCompareColor() : ?colour {
+		return $this->getFaded(0.4);
 	}
 
 	/**
@@ -43,45 +29,52 @@ class radial extends dataset {
 	 *
 	 * @param axis $labels The labels axis object
 	 * @param bool $compare Whether to retrieve comparison points
-	 * @return array|false Array of point objects or false if no data
+	 * @return array<point>|false Array of point objects or false if no data
 	 */
 	public function getPoints(axis $labels, bool $compare = false) : array|false {
-		$key = $compare ? 'comparepoints' : 'points';
-		if (empty($this->{$key})) {
-			$config = $this->config['points'];
+		$points = $compare ? $this->comparepoints : $this->points;
+		if (!$points) {
+			$config = $this->config->points;
+			$background = $this->pointbackground;
+			$prec = $this->graph->config->precision;
+			$axis = $this->getAxis();
 			$rad = 50;
-
-			// setup variables
-			$axis = $this->axisobj;
 			$deg = 360 / $labels->data->length; // how many degrees per data item
 
 			// pre-calculate point positions, the axis is already reversed by swapping its min and max
 			$i = 0;
-			while (($item = $this->data->get($compare ? $this->comparefield : $this->field, null, $i)) !== false) {
+			while (($item = $this->data->get($compare ? $this->config->comparefield : $this->config->field, null, $i)) !== false) {
 				if ($item !== null) {
-					$radius = $rad / 100 * $axis->getPosition($item); // work out the radius position
+					$radius = $rad / 100 * $axis->getOffset($item); // work out the radius position
 					$angle = ($i * $deg - 90) * self::RADIANS; // work out the angle, rotate backwards 90deg
-					$this->{$key}[] = new point($config, $rad + $radius * \cos($angle), $rad + $radius * \sin($angle));
+					$points[] = new point($config, $background, $prec, $rad + $radius * \cos($angle), $rad + $radius * \sin($angle));
 				} else {
-					$this->{$key}[] = new point($config);
+					$points[] = new point($config, $background, $prec);
 				}
 				$i++;
 			}
+
+			// cache the points
+			if ($compare) {
+				$this->comparepoints = $points;
+			} else {
+				$this->points = $points;
+			}
 		}
-		return $this->{$key} ?: false;
+		return $points ?: false;
 	}
 
 	/**
 	 * Draws the radial graph as an SVG path
 	 *
 	 * @param axis $labels The labels axis object
-	 * @param array $defs SVG definitions array, passed by reference
+	 * @param array<string, string> $defs SVG definitions array, passed by reference
 	 * @param bool $compare Whether to draw the comparison graph
-	 * @return string|null The rendered SVG string or null if no points
+	 * @return ?string The rendered SVG string or null if no points
 	 */
 	public function drawGraph(axis $labels, array &$defs = [], bool $compare = false) : ?string {
 		if (($points = $this->getPoints($labels, $compare)) !== false) {
-			$prec = $this->precision;
+			$prec = $this->graph->config->precision;
 			$lines = [];
 			$move = true;
 			foreach ($points AS $item) {
@@ -98,30 +91,26 @@ class radial extends dataset {
 				$lines[] = 'L'.\round($points[0]->x, $prec).','.\round($points[0]->y, $prec);
 			}
 
-			// get colour
-			if ($compare && $this->color !== null) {
-				$stroke = clone $this->color;
-				$stroke->opacity = 0.4;
-			} else {
-				$stroke = $this->color;
+			// comparison data is faded
+			$stroke = $compare ? $this->comparecolor : $this->color;
+			$background = $this->background;
+			if ($compare && $this->comparebackground !== null) {
+				$background = $this->comparebackground;
+			} elseif ($compare && $background !== null) {
+				$background = clone $background;
+				$background->opacity = 0.4;
 			}
 
-			// get background
-			if ($compare && $this->background !== null) {
-				$background = clone $this->background;
-				$background->opacity = 0.4;
-			} else {
-				$background = $this->background;
-			}
-	
 			// render path
-			 return graph::tag('path', [
+			return graph::tag('path', [
 				'd' => \implode('', $lines),
-				'stroke' => $stroke !== null ? $stroke->getFill($defs) : null,
+				'stroke' => $stroke?->getFill($defs),
+				'stroke-opacity' => $stroke?->getOpacity(),
 				'stroke-width' => $stroke !== null ? $this->width : null,
-				'stroke-dasharray' => \is_array($this->dash) ? \implode(' ', $this->dash) : $this->dash,
-				'fill' => $background !== null ? $background->getFill($defs) : 'none',
-				'vector-effect' => $this->responsive ? 'non-scaling-stroke' : null
+				'stroke-dasharray' => self::getDash($compare ? $this->config->comparedash : $this->config->dash),
+				'fill' => $background?->getFill($defs) ?? 'none',
+				'fill-opacity' => $background?->getOpacity(),
+				'vector-effect' => $this->graph->config->responsive ? 'non-scaling-stroke' : null
 			]);
 		}
 		return null;

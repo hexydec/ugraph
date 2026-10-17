@@ -2,176 +2,129 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph;
 
-/**
- * @property-read array $config
- * @property-read int $index
- * @property-read ?array $responsive
- * @property-read ?int $width
- */
 class line extends dataset {
 
-	/** @var graph The parent graph object */
-	protected graph $graph;
-
-	/** @var ?axis The resolved axis object for this dataset */
-	public ?axis $axisobj = null;
-
 	/**
-	 * @var bool Whether the chart needs spacing left and right of the tick
-	 */
-	const SPACE = false;
-
-	/**
-	 * @var bool Whether the chart representation is filled by default
-	 */
-	const FILL = false;
-
-	/**
-	 * Initialises the line chart dataset with default colours and settings.
+	 * Lines are filled with a fade from the dataset colour
 	 *
-	 * @param graph $graph The parent graph object
-	 * @param array $config Configuration options for the line chart
-	 * @param data $data The data object containing the dataset values
+	 * @return ?colour The fill colour
 	 */
-	public function __construct(graph $graph, array $config, data $data) {
-
-		// set background to a default fade
-		if (!\array_key_exists('background', $config)) {
-			$config['background'] = [
-				[
-					'color' => $config['color'],
-					'opacity' => 0.3,
-					'offset' => '0%'
-				],
-				[
-					'color' => $config['color'],
-					'opacity' => 0,
-					'offset' => '100%'
-				]
-			];
-		}
-		
-		// set default point color
-		if (empty($config['points']['background'])) {
-			$config['points']['background'] = $config['color'];
-		}
-
-		// set comparison display
-		if (!\array_key_exists('comparecolor', $config)) {
-			$config['comparecolor'] = [
-				'color' => $config['color'],
-				'opacity' => 0.5
-			];
-		}
-
-		// construct parent
-		parent::__construct($graph, $config, $data);
+	protected function getDefaultBackground() : ?colour {
+		return $this->getFade();
 	}
 
 	/**
-	 * Retrieves a protected property value by name.
+	 * Comparison lines are a faded version of the dataset colour
 	 *
-	 * @param string $var The property name to retrieve
-	 * @return mixed The value of the requested property
+	 * @return ?colour The line colour
 	 */
-	public function __get(string $var) : mixed {
-		return $this->{$var};
+	protected function getDefaultCompareColor() : ?colour {
+		return $this->getFaded(0.5);
 	}
 
 	/**
 	 * Renders the line chart as an SVG path element.
 	 *
 	 * @param axis $labels The label axis used for positioning
-	 * @param array $defs SVG defs array, passed by reference for gradient definitions
+	 * @param array<string, string> $defs SVG defs array, passed by reference for gradient definitions
 	 * @param bool $compare Whether to render the comparison dataset
 	 * @return ?string The SVG path markup, or null if no points exist
 	 */
 	public function drawGraph(axis $labels, array &$defs = [], bool $compare = false) : ?string {
-		if (($points = $this->getPoints($labels, $compare)) !== false) {
+		$svg = null;
+		if (($points = $this->getPoints($labels, $compare)) !== false && ($runs = $this->getRuns($points))) {
 
-			// split the points into runs, each gap in the data ends a run
-			$runs = [];
-			$run = [];
-			foreach ($points AS $item) {
-				if (\is_array($item) || ($item->x !== null && $item->y !== null)) {
-					$run[] = $item;
-				} elseif ($run) {
-					$runs[] = $run;
-					$run = [];
-				}
-			}
-			if ($run) {
-				$runs[] = $run;
-			}
+			// get render line and fill settings
+			$colour = $compare ? $this->comparecolor : $this->color;
+			$background = $compare ? $this->comparebackground : $this->background;
+			$width = $compare ? $this->config->comparewidth : $this->width;
+			$dash = $compare ? $this->config->comparedash : $this->config->dash;
+			$stroke = [
+				'stroke' => $colour?->getFill($defs),
+				'stroke-opacity' => $colour?->getOpacity(),
+				'stroke-width' => $colour !== null ? $width : null,
+				'stroke-dasharray' => $colour !== null ? self::getDash($dash) : null
+			];
+			$fill = [
+				'fill' => $background?->getFill($defs) ?? 'none',
+				'fill-opacity' => $background?->getOpacity()
+			];
 
-			if ($runs) {
-
-				// get render line and fill settings
-				$colour = $compare ? $this->comparecolor : $this->color;
-				$background = $compare ? $this->comparebackground : $this->background;
-				$width = $compare ? $this->comparewidth : $this->width;
-				$dash = $compare ? $this->comparedash : $this->dash;
-				$stroke = [
-					'stroke' => $colour?->getFill($defs),
-					'stroke-opacity' => $colour?->getOpacity(),
-					'stroke-width' => $colour !== null ? $width : null,
-					'stroke-dasharray' => $colour !== null ? (\is_array($dash) ? \implode(' ', $dash) : $dash) : null
-				];
-				$fill = [
-					'fill' => $background?->getFill($defs) ?? 'none',
-					'fill-opacity' => $background?->getOpacity()
-				];
-
-				// an area with gaps is filled and stroked separately, so the stroke does not run down the edges of each gap
-				$range = \is_array($runs[0][0]);
-				$area = !$range && $background !== null;
-				$gaps = \count($runs) > 1 || $runs[0][0] !== $points[0] || \end($runs[0]) !== \end($points);
-				if ($area && $gaps) {
-					return $this->drawPath($this->getRunPaths($runs, $points, true), ['fill' => $fill['fill'], 'fill-opacity' => $fill['fill-opacity']])
-						.$this->drawPath($this->getRunPaths($runs, $points, false), \array_merge($stroke, ['fill' => 'none']));
-				}
-				return $this->drawPath($this->getRunPaths($runs, $points, $area), \array_merge($stroke, $fill));
+			// an area with gaps is filled and stroked separately, so the stroke does not run down the edges of each gap
+			$area = !$runs[0]['range'] && $background !== null;
+			$gaps = \count($runs) > 1 || !$runs[0]['first'] || !$runs[0]['last'];
+			if ($area && $gaps) {
+				$svg = $this->drawPath($this->getRunPaths($runs, true), $fill).$this->drawPath($this->getRunPaths($runs, false), \array_merge($stroke, ['fill' => 'none']));
+			} else {
+				$svg = $this->drawPath($this->getRunPaths($runs, $area), \array_merge($stroke, $fill));
 			}
 		}
-		return null;
+		return $svg;
+	}
+
+	/**
+	 * Splits the points into runs of consecutive coordinates, each gap in the data ends a run
+	 *
+	 * @param array<point|array<point>> $points The points of the line, or pairs of points for a range
+	 * @return list<array{first: bool, last: bool, range: bool, coords: list<array{0: float, 1: float, 2?: float, 3?: float}>}> Each run, whether it starts at the first point and ends at the last, and its coordinates, where a range has the coordinates of its second point appended
+	 */
+	protected function getRuns(array $points) : array {
+		$runs = [];
+		$coords = [];
+		$start = 0;
+		$range = false;
+		foreach (\array_values($points) AS $i => $item) {
+			$low = \is_array($item) ? ($item[0] ?? null) : $item;
+			$high = \is_array($item) ? ($item[1] ?? null) : null;
+			if ($low?->x !== null && $low->y !== null && (!\is_array($item) || ($high?->x !== null && $high->y !== null))) {
+				if (!$coords) {
+					$start = $i;
+				}
+				$range = $high !== null;
+				$coords[] = $high !== null ? [$low->x, $low->y, $high->x, $high->y] : [$low->x, $low->y];
+			} elseif ($coords) {
+				$runs[] = ['first' => $start === 0, 'last' => false, 'range' => $range, 'coords' => $coords];
+				$coords = [];
+			}
+		}
+		if ($coords) {
+			$runs[] = ['first' => $start === 0, 'last' => true, 'range' => $range, 'coords' => $coords];
+		}
+		return $runs;
 	}
 
 	/**
 	 * Builds the path data for each run of points, along with the matching path to animate from.
 	 *
-	 * @param array<array<point|array<point>>> $runs The runs of consecutive points
-	 * @param array<point|array<point>> $points All of the points, used to determine whether a run reaches the edge of the chart
+	 * @param list<array{first: bool, last: bool, range: bool, coords: list<array{0: float, 1: float, 2?: float, 3?: float}>}> $runs The runs of consecutive coordinates
 	 * @param bool $close Whether to close each run into a filled area below the line
 	 * @return array{0: string, 1: string} The path data and the path data to animate from
 	 */
-	protected function getRunPaths(array $runs, array $points, bool $close) : array {
-		$prec = $this->precision;
+	protected function getRunPaths(array $runs, bool $close) : array {
+		$prec = $this->graph->config->precision;
 		$low = [];
 		$start = [];
 		foreach ($runs AS $run) {
-			$first = $run[0] === $points[0];
-			$last = \end($run) === \end($points);
+			$coords = $run['coords'];
 			$high = [];
 			$base = [];
 			$cmd = 'M';
 
 			// extend the first area off the left of the chart
-			if ($close && $first) {
-				$low[] = 'M-10,'.\round($run[0]->y, $prec);
+			if ($close && $run['first']) {
+				$low[] = 'M-10,'.\round($coords[0][1], $prec);
 				$start[] = 'M-10,100';
 				$cmd = 'L';
 			}
 
-			// render data points
-			foreach ($run AS $item) {
-				if (\is_array($item)) {
-					$low[] = $cmd.\round($item[0]->x, $prec).','.\round($item[0]->y, $prec);
-					$start[] = $cmd.\round($item[0]->x, $prec).',100';
-					$high[] = 'L'.\round($item[1]->x, $prec).','.\round($item[1]->y, $prec);
-					$base[] = 'L'.\round($item[1]->x, $prec).',100';
-				} else {
-					$low[] = $cmd.\round($item->x, $prec).','.\round($item->y, $prec);
-					$start[] = $cmd.\round($item->x, $prec).',100';
+			// render data points, and the second point of each range
+			foreach ($coords AS $item) {
+				$x = \round($item[0], $prec);
+				$low[] = $cmd.$x.','.\round($item[1], $prec);
+				$start[] = $cmd.$x.',100';
+				if (isset($item[2], $item[3])) {
+					$high[] = 'L'.\round($item[2], $prec).','.\round($item[3], $prec);
+					$base[] = 'L'.\round($item[2], $prec).',100';
 				}
 				$cmd = 'L';
 			}
@@ -181,13 +134,14 @@ class line extends dataset {
 				\array_push($low, ...\array_reverse($high));
 				\array_push($start, ...\array_reverse($base));
 			} elseif ($close) {
-				$end = ($last ? 'h10' : '').'V110H'.($first ? '-10' : \round($run[0]->x, $prec)).'Z';
+				$end = ($run['last'] ? 'h10' : '').'V110H'.($run['first'] ? '-10' : \round($coords[0][0], $prec)).'Z';
 				$low[] = $end;
 				$start[] = $end;
 			}
 		}
 		return [\implode('', $low), \implode('', $start)];
 	}
+
 
 	/**
 	 * Renders a path for the line chart, animating it from the bottom of the chart when animation is on.
@@ -198,23 +152,24 @@ class line extends dataset {
 	 */
 	protected function drawPath(array $paths, array $attr) : string {
 		[$d, $start] = $paths;
+		$duration = $this->config->animation;
 		$animation = null;
-		if ($this->animation !== null) {
+		if ($duration !== null) {
 			$animation = graph::tag('animate', [
 				'attributeName' => 'd',
-				'dur' => $this->animation.'s',
+				'dur' => $duration.'s',
 				'values' => $start.';'.$d,
 				'fill' => 'freeze',
 				'calcMode' => 'spline',
 				'keySplines' => '0 0.25 0.25 1',
-				'begin' => $this->index ? ($this->index * $this->animation).'s' : null
+				'begin' => $this->index ? ($this->index * $duration).'s' : null
 			]);
 		}
 		return graph::tag('path', \array_merge([
 			'class' => 'l',
-			'd' => $this->animation ? null : $d,
+			'd' => $duration ? null : $d,
 		], $attr, [
-			'vector-effect' => $this->responsive ? 'non-scaling-stroke' : null
+			'vector-effect' => $this->graph->config->responsive ? 'non-scaling-stroke' : null
 		]), $animation, false);
 	}
 
@@ -223,36 +178,44 @@ class line extends dataset {
 	 *
 	 * @param axis $labels The label axis used for calculating positions
 	 * @param bool $compare Whether to generate comparison points
-	 * @return array|false Array of point objects, or false if no data exists
+	 * @return array<point|array<point>>|false Array of point objects, or false if no data exists
 	 */
 	public function getPoints(axis $labels, bool $compare = false) : array|false {
-		$key = $compare ? 'comparepoints' : 'points';
-		if (empty($this->{$key})) {
-			$config = $this->config['points'];
+		$points = $compare ? $this->comparepoints : $this->points;
+		if (!$points) {
+			$config = $this->config->points;
+			$background = $this->pointbackground;
+			$prec = $this->graph->config->precision;
 
-			// make point objects
+			// make point objects, points with a missing value have no position, which leaves a gap in the line
 			$i = 0;
 			while (($item = $this->get($i, $compare)) !== false) {
-				// points with a missing value have no position, which leaves a gap in the line
-				$x = $labels->getIndexPosition($i);
+				$x = $labels->getIndexOffset($i);
 				$values = \is_array($item) ? $item : [$item];
 				if ($x === null || \in_array(null, $values, true)) {
-					$this->{$key}[] = new point($config);
+					$points[] = new point($config, $background, $prec);
 				} elseif (\is_array($item)) {
-					$points = [];
+					$range = [];
 					foreach ($item AS $val) {
 						$pos = $this->getPosition($x, \floatval($val));
-						$points[] = new point($config, $pos['x'], $pos['y']);
+						$range[] = new point($config, $background, $prec, $pos['x'], $pos['y']);
 					}
-					$this->{$key}[] = $points;
+					$points[] = $range;
 				} else {
 					$pos = $this->getPosition($x, \floatval($item));
-					$this->{$key}[] = new point($config, $pos['x'], $pos['y']);
+					$points[] = new point($config, $background, $prec, $pos['x'], $pos['y']);
 				}
 				$i++;
 			}
+
+			// cache the points
+			if ($compare) {
+				$this->comparepoints = $points;
+			} else {
+				$this->points = $points;
+			}
 		}
-		return $this->{$key} ?: false;
+		return $points ?: false;
 	}
 
 	/**
@@ -260,15 +223,14 @@ class line extends dataset {
 	 *
 	 * @param float $x The x position as a percentage, from the labels axis
 	 * @param float $y The y data value
-	 * @return array Associative array with 'x' and 'y' percentage positions
+	 * @return array{x: float, y: float} The x and y percentage positions
 	 */
 	protected function getPosition(float $x, float $y) : array {
-		$min = $this->axisobj->min;
-		$max = $this->axisobj->max;
-		$ydiv = $max - $min === 0.0 ? 0 : (1 / ($max - $min)) * 100;
+		$axis = $this->getAxis();
+		$ydiv = $axis->max - $axis->min === 0.0 ? 0 : (1 / ($axis->max - $axis->min)) * 100;
 		return [
 			'x' => $x,
-			'y' => ($this->axisobj->max - $y) * $ydiv
+			'y' => ($axis->max - $y) * $ydiv
 		];
 	}
 }

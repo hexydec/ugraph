@@ -10,55 +10,48 @@ class bar extends line {
 	const SPACE = true;
 
 	/**
-	 * @var bool Whether the chart representation is filled by default
+	 * Bars have no border unless they set their own fill
+	 *
+	 * @return int The width in pixels
 	 */
-	const FILL = true;
+	protected function getDefaultWidth() : int {
+		return $this->config->background === true ? 0 : 2;
+	}
 
 	/**
-	 * Constructs a bar chart dataset
+	 * Bars are filled with the dataset colour
 	 *
-	 * @param graph $graph The parent graph object
-	 * @param array $config Configuration array for the bar dataset
-	 * @param data|null $data Optional data object
+	 * @return ?colour The fill colour
 	 */
-	public function __construct(graph $graph, array $config, ?data $data = null) {
+	protected function getDefaultBackground() : ?colour {
+		return $this->color;
+	}
 
-		// set background
-		if (!\array_key_exists('background', $config)) {
-			$config['background'] = $config['color'];
-			if (empty($config['width'])) {
-				$config['width'] = 0; // no border
-			}
-		}
-		
-		// set default point colour
-		if (empty($config['points']['background'])) {
-			$colour = $config['background']['color'] ?? $config['background'];
-			if (!\is_string($colour)) {
-				$colour = $config['color']['color'] ?? $config['color'];
-			}
-			if (\is_string($colour)) {
-				$config['points']['background'] = colour::brightness($colour, colour::isDark($colour) ? 30 : -30);
-			}
-		}
-		parent::__construct($graph, $config, $data);
+	/**
+	 * Hovered bars are a lighter or darker shade of their fill
+	 *
+	 * @return ?colour The fill colour
+	 */
+	protected function getDefaultPointBackground() : ?colour {
+		$fill = $this->config->background instanceof colour ? $this->config->background->colour : null;
+		$colour = \is_string($fill) ? $fill : $this->color->colour;
+		return \is_string($colour) ? new colour(colour::brightness($colour, colour::isDark($colour) ? 30 : -30)) : null;
 	}
 
 	/**
 	 * Draws the bar graph as an SVG path
 	 *
 	 * @param axis $labels The labels axis object
-	 * @param array $defs SVG definitions array, passed by reference
+	 * @param array<string, string> $defs SVG definitions array, passed by reference
 	 * @param bool $compare Whether to draw the comparison graph
-	 * @return string|null The rendered SVG string or null if no points
+	 * @return ?string The rendered SVG string or null if no points
 	 */
 	public function drawGraph(axis $labels, array &$defs = [], bool $compare = false) : ?string {
 		if (($points = $this->getPoints($labels, $compare)) !== false) {
-			$prec = $this->precision;
+			$prec = $this->graph->config->precision;
 			$bars = [];
-			// $start = [];
 
-			// render data points
+			// render data points, leaving the bottom edge open when it sits on the bottom of the chart
 			foreach ($points AS $item) {
 				$left = \round($item->x, $prec);
 				$right = \round($item->x + $item->width, $prec);
@@ -68,18 +61,17 @@ class bar extends line {
 			}
 
 			// render path
-			$attr = [
+			return graph::tag('path', [
 				'class' => 'l',
 				'd' => \implode(' ', $bars),
-				'stroke' => $this->width ? $this->color?->getFill($defs) : null,
-				'stroke-opacity' => $this->width ? $this->color?->getOpacity() : null,
+				'stroke' => $this->width ? $this->color->getFill($defs) : null,
+				'stroke-opacity' => $this->width ? $this->color->getOpacity() : null,
 				'stroke-width' => $this->width ?: null,
-				'stroke-dasharray' => $this->width ? $this->dash : null,
+				'stroke-dasharray' => $this->width ? self::getDash($this->config->dash) : null,
 				'fill' => $this->background?->getFill($defs) ?? 'none',
 				'fill-opacity' => $this->background?->getOpacity(),
-				'vector-effect' => $this->responsive && $this->width ? 'non-scaling-stroke' : null
-			];
-			return graph::tag('path', $attr);
+				'vector-effect' => $this->graph->config->responsive && $this->width ? 'non-scaling-stroke' : null
+			]);
 		}
 		return null;
 	}
@@ -89,22 +81,28 @@ class bar extends line {
 	 *
 	 * @param axis $labels The labels axis object
 	 * @param bool $compare Whether to retrieve comparison points
-	 * @return array|false Array of barpoint objects or false if no data
+	 * @return array<barpoint>|false Array of barpoint objects or false if no data
 	 */
 	public function getPoints(axis $labels, bool $compare = false) : array|false {
-		$key = $compare ? 'comparepoints' : 'points';
-		if (empty($this->{$key})) {
-			$i = 0;
-			$field = $compare ? $this->comparefield : $this->field;
-			$range= $compare ? $this->comparerangefield : $this->rangefield;
+		$points = $compare ? $this->comparepoints : $this->points;
+		if (!$points) {
+			$axis = $this->getAxis();
 			[$slot, $slots] = $this->getSlot();
-			while (($item = $this->data->get($field, $range, $i)) !== false) {
+			$i = 0;
+			while (($item = $this->get($i, $compare)) !== false) {
 				[$y, $y2] = \is_array($item) ? $item : [$item, null];
-				$this->{$key}[] = new barpoint($this, $labels, $this->axisobj, $i, $y, $y2, $slot, $slots);
+				$points[] = new barpoint($this, $labels, $axis, $i, $y, $y2, $slot, $slots);
 				$i++;
 			}
+
+			// cache the points
+			if ($compare) {
+				$this->comparepoints = $points;
+			} else {
+				$this->points = $points;
+			}
 		}
-		return $this->{$key} ?: false;
+		return $points ?: false;
 	}
 
 	/**

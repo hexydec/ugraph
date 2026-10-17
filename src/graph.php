@@ -2,46 +2,10 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph;
 
-class graph {
+use hexydec\ugraph\config\{chart, context, labelposition};
 
-	/** @var array<string, mixed> Graph configuration options */
-	protected array $config = [
-		'type' => 'cartesian', // type of graph, currently line or radar
-		'precision' => 2, // to how many decimal places should the SVG positions be calculated to, makes the SVG smaller
-		'responsive' => [1000, 600], // widths at which axis data is hidden, multiplies - removes every 2 / 4 / 8
-		'config' => [
-			'font' => null,
-			'size' => 16,
-			'font-width' => 0.5
-		],
-		'colors' => [], // default colour pool, pick from here when no colours are explicitly set
-		'attr' => [
-			'overflow' => 'visible',
-			'height' => 400,
-			'width' => '100%',
-			'role' => 'graphics-datachart',
-			'style' => [
-				'display' => 'block'
-			],
-			'id' => null // will be set automatically if not set here, to prevent CSS leakage
-		],
-		'legend' => [
-			'display' => true
-		],
-		'labels' => [ // specify any label options - this is the x-axis
-			'position' => 'bottom',
-			'type' => 'labels',
-			'lines' => 30
-		],
-		'axes' => null,
-		'datasets' => null,
-		'radius' => 0,  // for pie charts, how big the doughnut hole is in the middle, in %
-		'tooltips' => [
-			'display' => true,
-			'duration' => '.3s'
-		],
-		'hreffield' => null
-	];
+abstract class graph {
+
 	/** @var array<string, string> SVG gradient and filter definitions */
 	public array $defs = [];
 
@@ -51,59 +15,46 @@ class graph {
 	/** @var array<string, mixed> Attributes of the outer SVG for the current render, copied from the config on each draw */
 	protected array $attr = [];
 
-	/** @var array<int|string, dataset> The datasets of the current render, so each dataset type can arrange itself amongst the others */
-	public array $datasets = [];
+	/** @var array<int|string, line|radial|piedata> The datasets of the current render, so each dataset type can arrange itself amongst the others */
+	public protected(set) array $datasets = [];
 
 	/**
 	 * Initialises the graph with the given configuration.
 	 *
-	 * @param array $config Configuration options to merge with defaults
+	 * @param chart $config The chart configuration
 	 */
-	public function __construct(array $config) {
-		$this->config = \array_replace_recursive($this->config, $config);
+	public function __construct(
+		public readonly chart $config
+	) {}
+
+	/**
+	 * Retrieves the class that draws a dataset
+	 *
+	 * @param config\dataset $config The dataset configuration
+	 * @return class-string<line|radial|piedata> The dataset class
+	 */
+	protected function getDatasetClass(config\dataset $config) : string {
+		return ($config->type ?? $this->config->type->getDatasetType())->getClass();
 	}
 
 	/**
 	 * Creates dataset objects from the given configuration.
 	 *
-	 * @param array $sets Array of dataset configurations
 	 * @param data $data The data object containing chart data
-	 * @return array Array of dataset objects
+	 * @return array<int|string, line|radial|piedata> The dataset objects
 	 */
-	protected function getDatasets(array $sets, data $data) : array {
-		$colours = $this->config['colors'];
-		$responsive = $this->config['responsive'];
-		$prec = $this->config['precision'];
+	protected function getDatasets(data $data) : array {
+		$sets = $this->config->datasets;
+		$colours = $this->config->colors;
 		$len = \count($colours);
+		$total = \count($sets);
+
+		// create each dataset, with its default colour picked from the palette
 		$objects = [];
 		$i = 0;
-		$total = \count($sets);
-		foreach ($sets AS $item) {
-			$obj = match ($item['type'] ?? 'dataset') {
-				'dataset' => dataset::class,
-				'line' => line::class,
-				'bar' => bar::class,
-				'radial' => radial::class,
-				'piedata' => piedata::class,
-				default => throw new \InvalidArgumentException('Dataset type "'.$item['type'].'" is not supported')
-			};
-
-			// set precision
-			$item['responsive'] = $responsive;
-			$item['precision'] = $prec;
-			$item['colors'] = $colours;
-
-			// set default colour
-			if (empty($item['color'])) {
-				$item['color'] = $colours[$i % $len];
-			}
-
-			// set dataset info
-			$item['index'] = $i; // the index of this dataset
-			$item['datasets'] = $total; // the total number of datasets
-
-			// create dataset
-			$objects[] = new $obj($this, $item, $data);
+		foreach ($sets AS $key => $item) {
+			$class = $this->getDatasetClass($item);
+			$objects[$key] = new $class($this, $item, $data, $item->color ?? new colour($colours[$i % $len]), $i, $total);
 			$i++;
 		}
 		return $objects;
@@ -112,22 +63,19 @@ class graph {
 	/**
 	 * Creates axis objects from the given configuration and datasets.
 	 *
-	 * @param array $axes Array of axis configurations
-	 * @param array $sets Array of dataset objects
-	 * @return array Array of axis objects keyed by axis name
+	 * @param array<int|string, dataset> $sets The dataset objects
+	 * @return array<int|string, axis> The axis objects keyed by axis name
 	 */
-	protected function getAxes(array $axes, array $sets) : array {
-
-		// prepare axis
+	protected function getAxes(array $sets) : array {
 		$obj = [];
-		foreach ($axes AS $key => $item) {
+		foreach ($this->config->axes AS $key => $item) {
 			$axissets = [];
 			foreach ($sets AS $set) {
-				if ($set->axis === $key) {
+				if ($set->config->axis === $key) {
 					$axissets[] = $set;
 				}
 			}
-			if (!empty($axissets)) {
+			if ($axissets) {
 				$obj[$key] = new axis($item, $axissets);
 			}
 		}
@@ -137,71 +85,76 @@ class graph {
 	/**
 	 * Creates the labels axis from the given configuration and data.
 	 *
-	 * @param array $axis Label axis configuration
 	 * @param data $data The data object containing chart data
 	 * @param bool $space Whether to leave space at each end of the axis for items drawn either side of each value
 	 * @return axis The labels axis object
 	 */
-	protected function getLabels(array $axis, data $data, bool $space = false) : axis {
-
-		// create a dataset object to hold the label data
-		$set = new dataset($this, [
-			'field' => $axis['field'] ?? null
-		], $data);
-
-		$axis['labels'] = $axis; // must merge config as axis labels also
-
-		// get the axis
-		return new axis($axis, [$set], $space);
+	protected function getLabels(data $data, bool $space = false) : axis {
+		$set = new dataset($this, new config\dataset(field: $this->config->labels->field), $data, new colour(null));
+		return new axis($this->config->labels, [$set], $space);
 	}
 
 	/**
 	 * Draws the chart content for the given axes, datasets, and labels.
 	 *
-	 * @param array $axes Array of axis objects
-	 * @param array $sets Array of dataset objects
+	 * @param array<int|string, axis> $axes The value axis objects
+	 * @param array<int|string, dataset> $sets The dataset objects
 	 * @param axis $labels The labels axis object
-	 * @param array $padding Padding values modified by reference
+	 * @param array<string, int|float> $padding Padding values modified by reference
 	 * @return ?string The rendered chart SVG or null
 	 */
-	protected function drawChart(array $axes, array $sets, axis $labels, array &$padding = []) : ?string {
-		return null;
+	abstract protected function drawChart(array $axes, array $sets, axis $labels, array &$padding) : ?string;
+
+	/**
+	 * Draws the legend above the chart
+	 *
+	 * @param array<int|string, dataset> $sets The dataset objects
+	 * @param array<string, int|float> $padding Padding values, the top padding is increased by the height of the legend
+	 * @return ?string The rendered legend, or null when there is nothing to show
+	 */
+	protected function drawLegend(array $sets, array &$padding) : ?string {
+		$svg = null;
+		if ($this->config->legend->display) {
+			$obj = new legend($this, $this->config->legend);
+			$svg = $obj->draw($sets, $padding['top']);
+		}
+		return $svg;
 	}
 
 	/**
 	 * Draws data points and tooltips for the chart datasets.
 	 *
 	 * @param axis $labels The labels axis object
-	 * @param array $sets Array of dataset objects
-	 * @param array $padding Padding values modified by reference
+	 * @param array<int|string, dataset> $sets The dataset objects
+	 * @param array<string, int|float> $padding Padding values modified by reference
 	 * @return ?string The rendered points SVG or null
 	 */
-	protected function drawPoints(axis $labels, array $sets, &$padding = []) : ?string {
+	protected function drawPoints(axis $labels, array $sets, array &$padding) : ?string {
 		$groups = [];
 		$points = [];
 
 		// precalculate
 		foreach ($sets AS $i => $item) {
-			if ($item->min !== null && ($items = $item->getPoints($labels)) !== false && ($items[0]->display ?? $items[0][0]->display)) {
+			if ($item->min !== null && ($items = $item->getPoints($labels)) !== false && $item->config->points->display) {
 				$points[$i] = $items;
-				$config = \is_array($items[0]) ? $items[0][0] : $items[0];
 
 				// add some padding
+				$width = $item->config->points->radius + $item->config->points->width;
 				if (empty($padding['left'])) {
-					$padding['left'] = ($config->radius ?? 0) + $config->width;
+					$padding['left'] = $width;
 				}
 				if (empty($padding['right'])) {
-					$padding['right'] = ($config->radius ?? 0) + $config->width;
+					$padding['right'] = $width;
 				}
 			}
 		}
 
 		if ($points) {
-			$prec = $this->config['precision'];
-			$tooltip = new tooltip($this, \array_merge($this->config['config'], $this->config['tooltips']));
+			$prec = $this->config->precision;
+			$tooltip = new tooltip($this, $this->config->tooltip);
 
 			// render points
-			$count = \count($points[\key($points)]);
+			$count = \count($points[\array_key_first($points)]);
 			for ($i = 0; $i < $count; $i++) {
 				$group = [];
 				$min = 100; // highest point to place to the tooltips
@@ -209,7 +162,7 @@ class graph {
 				foreach ($points AS $item) {
 					$point = $item[$i] ?? [];
 					foreach (\is_array($point) ? $point : [$point] AS $value) {
-						$group[] = $value->draw(null, $this->defs);
+						$group[] = $value->draw($this->defs);
 
 						if ($value->x !== null && $value->y !== null) {
 
@@ -227,7 +180,7 @@ class graph {
 				}
 
 				// render tooltips
-				if ($this->config['tooltips']['display'] && $labels->data->length && $x !== null) {
+				if ($this->config->tooltip->display && $labels->data->length && $x !== null) {
 					$group[] = $tooltip->draw(
 						$sets,
 						$labels,
@@ -248,7 +201,7 @@ class graph {
 			// turn on an off on hover
 			$this->css('.p g', [
 				'opacity' => 0,
-				'transition' => 'all '.$this->config['tooltips']['duration']
+				'transition' => 'all '.$this->config->tooltip->duration
 			]);
 			$this->css('.p g:hover,.p g:focus', [
 				'opacity' => 1,
@@ -258,9 +211,8 @@ class graph {
 			// render outer SVG
 			return $this->tag('svg', [
 				'class' => 'p',
-
 				'width' => '100%',
-				'height' => '100%', // allow extra so that the line of the graph doesn't get cut off by the bounding box
+				'height' => '100%',
 				'x' => '0',
 				'y' => '0',
 				'overflow' => 'visible'
@@ -278,18 +230,19 @@ class graph {
 		$this->defs = [];
 		$this->css = [];
 		$this->datasets = [];
-		$this->attr = $this->config['attr'];
+		$this->attr = $this->config->attr->toArray();
 		$this->attr['id'] ??= \uniqid('ugraph');
 	}
 
 	/**
 	 * Renders the complete SVG graph from the given data.
 	 *
-	 * @param array $data Array of data records to chart
+	 * @param array<mixed>|data $data The data records to chart
 	 * @return ?string The complete SVG markup or null if data is empty
 	 */
-	public function draw(array $data) : ?string {
-		if (!empty($data)) {
+	public function draw(array|data $data) : ?string {
+		$data = $data instanceof data ? $data : new data($data);
+		if ($data->length) {
 			$padding = [
 				'top' => 0,
 				'right' => 0,
@@ -297,17 +250,12 @@ class graph {
 				'left' => 0
 			];
 			$this->reset();
-			$data = new data($data);
-			$sets = $this->datasets = $this->getDatasets($this->config['datasets'] ?? [[]], $data);
-			$axes = $this->getAxes($this->config['axes'] ?? [[]], $sets);
-			$labels = $this->getLabels($this->config['labels'], $data);
+			$sets = $this->datasets = $this->getDatasets($data);
+			$axes = $this->getAxes($sets);
+			$labels = $this->getLabels($data);
 
 			// render legend
-			$svg = '';
-			if ($this->config['legend']['display']) {
-				$obj = new legend($this, \array_merge($this->config['config'], $this->config['legend']));
-				$svg = $obj->draw($sets, $padding['top']);
-			}
+			$svg = $this->drawLegend($sets, $padding) ?? '';
 
 			// render chart
 			if (($chart = $this->drawChart($axes, $sets, $labels, $padding)) !== null) {
@@ -319,7 +267,7 @@ class graph {
 
 				// render CSS
 				if ($this->css) {
-					$svg = $this->tag('style', [], $this->drawCss($this->attr['id']), false, true).$svg;
+					$svg = $this->tag('style', [], $this->drawCss((string) $this->attr['id']), false, true).$svg;
 				}
 
 				// render container
@@ -333,8 +281,8 @@ class graph {
 
 				// compile final SVG
 				return $this->tag('svg', \array_merge([
-					'font-family' => $this->config['config']['font'],
-					'font-size' => $this->config['config']['size'],
+					'font-family' => $this->config->font->font,
+					'font-size' => $this->config->font->size,
 					'xmlns' => 'http://www.w3.org/2000/svg'
 				], $this->attr), $svg, false);
 			}
@@ -346,7 +294,7 @@ class graph {
 	 * Generates an SVG/XML tag with attributes and optional content.
 	 *
 	 * @param string $tag The tag name
-	 * @param array $attr Associative array of attributes
+	 * @param array<string, mixed> $attr Associative array of attributes
 	 * @param string|int|float|null $content The tag content or null for self-closing
 	 * @param bool $encode Whether to HTML encode the content, pass false when the content is already encoded or is markup
 	 * @param bool $cdata Whether to wrap content in a CDATA section
@@ -357,7 +305,7 @@ class graph {
 		foreach ($attr AS $key => $item) {
 			if ($item !== null) {
 				$xml .= ' '.$key.'="';
-				if ($key === 'style') {
+				if ($key === 'style' && \is_array($item)) {
 					foreach ($item AS $index => $value) {
 						$xml .= \htmlspecialchars($index.':'.$value.';');
 					}
@@ -386,7 +334,7 @@ class graph {
 	 * Registers CSS properties for the given selector.
 	 *
 	 * @param string $selector The CSS selector
-	 * @param array $properties Associative array of CSS properties
+	 * @param array<string, mixed> $properties Associative array of CSS properties
 	 * @param int|string $at The responsive breakpoint or at-rule identifier
 	 * @return void
 	 */
@@ -407,7 +355,12 @@ class graph {
 	protected function drawCss(string $id) : string {
 		$css = '';
 		$named = false;
-		foreach ($this->css AS $at => $selectors) {
+
+		// write the base rules first and the breakpoints from widest to narrowest, so a breakpoint overrides the rules before it whatever order they were registered in
+		$groups = $this->css;
+		$order = fn (int|string $at) : array => [\is_string($at) ? 1 : ($at ? 2 : 0), \is_int($at) ? -$at : 0];
+		\uksort($groups, fn (int|string $a, int|string $b) : int => $order($a) <=> $order($b));
+		foreach ($groups AS $at => $selectors) {
 
 			// merge selectors
 			$props = [];
@@ -459,12 +412,12 @@ class graph {
 	/**
 	 * Formats a value using an optional decorator callback.
 	 *
-	 * @param int|float|string|array|null $value The value to decorate
-	 * @param ?\Closure $decorator Optional callback to format the value
-	 * @param array $config Additional configuration passed to the decorator
+	 * @param int|float|string|array<mixed>|null $value The value to decorate, the values of an array are decorated separately and joined
+	 * @param ?\Closure $decorator Optional callback to format the value, built-in functions only receive the value
+	 * @param ?context $context Describes what is being decorated, passed to the decorator
 	 * @return ?string The decorated string value or null
 	 */
-	public static function decorate(int|float|string|array|null $value, ?\Closure $decorator = null, array $config = []) : ?string {
+	public static function decorate(int|float|string|array|null $value, ?\Closure $decorator = null, ?context $context = null) : ?string {
 
 		// built-in functions passed as a first-class callable, e.g. number_format(...), reject extra arguments so only receive the value
 		if ($decorator !== null && (new \ReflectionFunction($decorator))->isInternal()) {
@@ -474,11 +427,24 @@ class graph {
 		if (\is_array($value)) {
 			$result = [];
 			foreach (\array_filter($value, fn (mixed $item) : bool => $item !== null) AS $item) {
-				$result[] = $decorator === null ? \strval($item) : $decorator($item, [], $config);
+				$result[] = $decorator === null ? \strval($item) : $decorator($item, $context);
 			}
 			return \implode(' - ', $result);
 		} else {
-			return $decorator !== null ? $decorator($value, [], $config) : \strval($value);
+			$result = $decorator !== null ? $decorator($value, $context) : \strval($value);
+			return $result === null ? null : \strval($result);
 		}
+	}
+
+	/**
+	 * Creates the context passed to a decorator
+	 *
+	 * @param data $data The chart data
+	 * @param ?int $index The index of the row being decorated
+	 * @param labelposition $position Where the decorated text is drawn
+	 * @return context The context object
+	 */
+	public static function context(data $data, ?int $index, labelposition $position) : context {
+		return new context($data, $index, $position);
 	}
 }

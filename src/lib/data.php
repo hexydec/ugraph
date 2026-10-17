@@ -2,9 +2,12 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph;
 
+/**
+ * @implements \ArrayAccess<int, mixed>
+ */
 class data implements \ArrayAccess {
 
-	/** @var array<int, array<string|int, mixed>> The data records */
+	/** @var list<mixed> The data records, each is an array of fields or a single value */
 	protected array $data;
 
 	/** @var int The number of data records */
@@ -13,10 +16,10 @@ class data implements \ArrayAccess {
 	/**
 	 * Initialises the data object with the given array of records.
 	 *
-	 * @param array $data Array of data records
+	 * @param array<mixed> $data The data records, each is an array of fields or a single value, the keys are discarded
 	 */
 	public function __construct(array $data) {
-		$this->data = $data;
+		$this->data = \array_values($data);
 		$this->length = \count($data);
 	}
 
@@ -28,29 +31,33 @@ class data implements \ArrayAccess {
 		return $this->data[$i];
 	}
 
+	/**
+	 * The data cannot be changed once loaded
+	 *
+	 * @throws \LogicException Always
+	 */
 	public function offsetSet(mixed $i, mixed $value): void {
-		$this->data[$i] = $value;
+		throw new \LogicException('Chart data cannot be changed');
 	}
 
+	/**
+	 * The data cannot be changed once loaded
+	 *
+	 * @throws \LogicException Always
+	 */
 	public function offsetUnset(mixed $i): void {
-		unset($this->data[$i]);
+		throw new \LogicException('Chart data cannot be changed');
 	}
 
 	/**
 	 * Retrieves data values by field name, optional range field, and optional index.
 	 *
 	 * @param string|int|null $field The field name to retrieve, or null for all data
-	 * @param string|int|null $range Optional range field or index shorthand
+	 * @param string|int|null $range Optional range field
 	 * @param ?int $i Optional index to retrieve a single record
 	 * @return mixed The requested data value, array of values, or false if not found
 	 */
 	public function get(string|int|null $field, string|int|null $range = null, ?int $i = null) : mixed {
-
-		// sort out arguments
-		if (\is_int($range)) {
-			$i = $range;
-			$range = null;
-		}
 
 		// single item
 		if ($i !== null) {
@@ -89,10 +96,10 @@ class data implements \ArrayAccess {
 	 * Returns the minimum value for the given field.
 	 *
 	 * @param string|int|null $field The field name to find the minimum of
-	 * @param ?string $range Optional range field to include
+	 * @param string|int|null $range Optional range field to include
 	 * @return int|float|null The minimum value or null if no data
 	 */
-	public function min(string|int|null $field = null, ?string $range = null) : int|float|null {
+	public function min(string|int|null $field = null, string|int|null $range = null) : int|float|null {
 		$values = $this->getValues($field, $range);
 		return $values ? \min($values) : null;
 	}
@@ -101,10 +108,10 @@ class data implements \ArrayAccess {
 	 * Returns the maximum value for the given field.
 	 *
 	 * @param string|int|null $field The field name to find the maximum of
-	 * @param ?string $range Optional range field to include
+	 * @param string|int|null $range Optional range field to include
 	 * @return int|float|null The maximum value or null if no data
 	 */
-	public function max(string|int|null $field = null, ?string $range = null) : int|float|null {
+	public function max(string|int|null $field = null, string|int|null $range = null) : int|float|null {
 		$values = $this->getValues($field, $range);
 		return $values ? \max($values) : null;
 	}
@@ -113,11 +120,12 @@ class data implements \ArrayAccess {
 	 * Retrieves the values of a field to find the extent of, labels are represented by their index.
 	 *
 	 * @param string|int|null $field The field name to retrieve
-	 * @param ?string $range Optional range field to include
+	 * @param string|int|null $range Optional range field to include
 	 * @return array<int|float> The numeric values
 	 */
-	protected function getValues(string|int|null $field, ?string $range) : array {
-		$data = \array_filter($this->get($field, $range), fn (mixed $value) : bool => $value !== null);
+	protected function getValues(string|int|null $field, string|int|null $range) : array {
+		$values = $this->get($field, $range);
+		$data = \array_filter(\is_array($values) ? $values : [], fn (mixed $value) : bool => $value !== null);
 		$first = \reset($data);
 		return \is_int($first) || \is_float($first) ? $data : \array_keys($data);
 	}
