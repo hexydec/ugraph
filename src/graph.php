@@ -355,7 +355,12 @@ abstract class graph {
 	protected function drawCss(string $id) : string {
 		$css = '';
 		$named = false;
-		foreach ($this->css AS $at => $selectors) {
+
+		// write the base rules first and the breakpoints from widest to narrowest, so a breakpoint overrides the rules before it whatever order they were registered in
+		$groups = $this->css;
+		$order = fn (int|string $at) : array => [\is_string($at) ? 1 : ($at ? 2 : 0), \is_int($at) ? -$at : 0];
+		\uksort($groups, fn (int|string $a, int|string $b) : int => $order($a) <=> $order($b));
+		foreach ($groups AS $at => $selectors) {
 
 			// merge selectors
 			$props = [];

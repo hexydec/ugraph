@@ -146,16 +146,19 @@ abstract class circular extends graph {
 			'padding' => \array_map(fn (float $value) : string => $value ? $value.'px' : '0', [$padding['top'], $padding['right'], $padding['bottom'], $padding['left']])
 		]);
 
-		// at the smallest size the labels are hidden, so the chart fills the container
+		// at the smallest size the labels are hidden and the chart fills the container, the overlay is the centred square the chart is drawn in
 		if (isset($this->config->responsive[1])) {
 			$at = $this->config->responsive[1];
 			$this->css('.ns', [
-				'width' => 'auto',
+				'width' => 'min(100cqw, 100cqh)',
+				'height' => 'min(100cqw, 100cqh)',
 				'right' => 0,
+				'bottom' => 0,
 				'margin' => 'auto'
 			], $at);
 			$this->css('.w', [
-				'height' => '100%'
+				'height' => '100%',
+				'container-type' => 'size'
 			], $at);
 			$this->css('.i', [
 				'padding' => [$legend.'px', '0', '0', '0', '!important'],

@@ -54,6 +54,24 @@ final class pieTest extends TestCase {
 		$this->assertSame($slices, $this->getAttributes($svg, '//s:svg[@class="u"]/s:rect[@x]', 'fill'));
 	}
 
+	public function testBreakpointRulesFollowTheBaseRules() : void {
+		$svg = $this->render([
+			'type' => 'pie',
+			'labels' => ['field' => 'label'],
+			'datasets' => [['field' => 'value']]
+		], [
+			['label' => 'A', 'value' => 50],
+			['label' => 'B', 'value' => 50],
+		]);
+
+		// the labels register their breakpoint before the overlay registers its base rule, but the overlay's breakpoint must still win
+		$base = \strpos($svg, '.ns{position:absolute');
+		$breakpoint = \strpos($svg, '.ns{width:min(100cqw, 100cqh)');
+		$this->assertNotFalse($base);
+		$this->assertNotFalse($breakpoint);
+		$this->assertGreaterThan($base, $breakpoint);
+	}
+
 	public function testRendersWithoutDatasets() : void {
 		$this->render(['type' => 'pie'], [2, 5, 7, 8, 3]);
 	}
