@@ -6,14 +6,18 @@ jobs:
   build-test:
     runs-on: ubuntu-latest
 
+    strategy:
+      matrix:
+        php: ['8.4', '8.5']
+
     steps:
       - uses: actions/checkout@v4
 
       - name: Install PHP
         uses: shivammathur/setup-php@v2
         with:
-            php-version: '8.4'
-            extensions: mbstring xdebug
+            php-version: ${{ matrix.php }}
+            extensions: mbstring dom xdebug
             coverage: xdebug
 
       - name: Get Composer cache directory
@@ -24,7 +28,7 @@ jobs:
         uses: actions/cache@v4
         with:
             path: ${{ steps.composer-cache.outputs.dir }}
-            key: ${{ runner.os }}-${{ hashFiles('**/composer.lock') }}
+            key: ${{ runner.os }}-php${{ matrix.php }}-${{ hashFiles('**/composer.lock') }}
 
       - run: composer install --no-interaction --prefer-dist
 
@@ -37,6 +41,7 @@ jobs:
           XDEBUG_MODE: coverage
 
       - name: Upload coverage to Codecov
+        if: matrix.php == '8.4'
         uses: codecov/codecov-action@v5
         with:
             files: ./coverage/result.xml

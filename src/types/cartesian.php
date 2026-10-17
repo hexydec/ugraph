@@ -214,7 +214,7 @@ class cartesian extends graph {
 	 * @param float|null $padding The current padding value, updated by reference
 	 * @return string The rendered SVG ticks string
 	 */
-	protected function drawAxisTicks(axis $axis, ?float &$padding = null) : string {
+	protected function drawAxisTicks(axis $axis, int|float|null &$padding = null) : string {
 		$x = \in_array($axis->position, ['top', 'bottom']);
 		$end = \in_array($axis->position, ['right', 'bottom']);
 		$prec = $this->config['precision'];
