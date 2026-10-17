@@ -14,6 +14,17 @@ class piedata extends dataset {
 	}
 
 	/**
+	 * Each slice is filled with the next colour from the chart palette
+	 *
+	 * @param int $i The index of the slice
+	 * @return colour The fill colour
+	 */
+	public function getBackgroundAt(int $i) : colour {
+		$colours = $this->graph->config->colors;
+		return new colour($colours[$i % \count($colours)]);
+	}
+
+	/**
 	 * Retrieves the slice objects for the pie dataset
 	 *
 	 * @param axis $labels The labels axis object, which is not used as slices are positioned by their share of the total
@@ -101,11 +112,9 @@ class piedata extends dataset {
 	 */
 	public function drawGraph(axis $labels, array &$defs = [], bool $compare = false) : ?string {
 		if (($points = $this->getPoints($labels)) !== false) {
-			$colours = $this->graph->config->colors;
-			$len = \count($colours);
 			$svg = '';
 			foreach ($points AS $c => $item) {
-				$colour = new colour($colours[$c % $len]);
+				$colour = $this->getBackgroundAt($c);
 				$svg .= graph::tag('path', [
 					'class' => 'l',
 					'd' => $item->path,

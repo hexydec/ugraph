@@ -39,6 +39,21 @@ final class pieTest extends TestCase {
 		$this->assertSame(['32.32%', '67.68%', '67.68%', '32.32%'], $this->getAttributes($svg, '//s:svg[@class="u"]', 'y'));
 	}
 
+	public function testTooltipSwatchesMatchTheirSlice() : void {
+		$svg = $this->render([
+			'type' => 'pie',
+			'labels' => ['field' => 'label'],
+			'datasets' => [['title' => 'Value', 'field' => 'value']]
+		], [
+			['label' => 'A', 'value' => 50],
+			['label' => 'B', 'value' => 30],
+			['label' => 'C', 'value' => 20],
+		]);
+		$slices = $this->getAttributes($svg, '//s:path[@class="l"][@fill]', 'fill');
+		$this->assertCount(3, \array_unique($slices));
+		$this->assertSame($slices, $this->getAttributes($svg, '//s:svg[@class="u"]/s:rect[@x]', 'fill'));
+	}
+
 	public function testRendersWithoutDatasets() : void {
 		$this->render(['type' => 'pie'], [2, 5, 7, 8, 3]);
 	}

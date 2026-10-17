@@ -71,6 +71,7 @@ class tooltip {
 			if (($value = $item->decorate($i)) !== null) {
 
 				// render icon
+				$background = $item->getBackgroundAt($i);
 				$svg[] = graph::tag('rect', [
 					'x' => $item->width + $left,
 					'y' => $height - ($size / 2),
@@ -80,8 +81,8 @@ class tooltip {
 					'stroke-opacity' => $item->color->getOpacity(),
 					'stroke-width' => $item->width,
 					'stroke-dasharray' => dataset::getDash($item->config->dash, 0.5),
-					'fill' => $item->background?->getFill($defs) ?? 'none',
-					'fill-opacity' => $item->background?->getOpacity()
+					'fill' => $background?->getFill($defs) ?? 'none',
+					'fill-opacity' => $background?->getOpacity()
 				]);
 
 				// render set name and value

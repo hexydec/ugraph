@@ -170,6 +170,16 @@ class dataset {
 	}
 
 	/**
+	 * Retrieves the fill colour of a data point, which dataset types that colour each point differently override
+	 *
+	 * @param int $i The index of the data point
+	 * @return ?colour The fill colour, or null for no fill
+	 */
+	public function getBackgroundAt(int $i) : ?colour {
+		return $this->background;
+	}
+
+	/**
 	 * Binds the dataset to the axis it is plotted against
 	 *
 	 * @param axis $axis The axis
