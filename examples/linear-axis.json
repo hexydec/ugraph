@@ -21,13 +21,13 @@
 			"height": 200
 		},
 		"labels": {
-			"Title": "X",
+			"title": "X",
 			"type": "labels",
 			"field": 0
 		},
 		"datasets": [
 			{
-				"Title": "Y",
+				"title": "Y",
 				"field": 1
 			}
 		]

@@ -2,203 +2,117 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph;
 
-/**
- * @property-read string $position
- * @property-read ?string $type
- * @property-read bool $display
- * @property-read ?float $min
- * @property-read ?float $max
- * @property-read bool $reverse
- * @property-read data $data
- * @property-read array|string|null $title
- * @property-read array $labels
- * @property-read array $tooltip
- * @property-read array $ticks
- * @property-read array $grid
- * @property-read array $sets
- */
+use hexydec\ugraph\config\{position, valuetype, labelposition};
+
 class axis {
 
-	/** @var string Axis position: left, right, top, or bottom */
-	protected string $position = 'left';
+	/** @var valuetype The type of value the axis represents */
+	public private(set) valuetype $type;
 
-	/** @var ?string Axis type: labels, date, time, number, or null to autodetect */
-	protected ?string $type = null;
+	/** @var float The value at the start of the axis, which is larger than the max when the axis is reversed */
+	public private(set) float $min;
 
-	/** @var bool Whether to display the axis */
-	protected bool $display = true;
+	/** @var float The value at the end of the axis */
+	public private(set) float $max;
 
-	/** @var ?float Minimum axis value, null for auto-calculated */
-	protected ?float $min = null;
+	/** @var float The interval between each value on the axis */
+	public private(set) float $steps;
 
-	/** @var ?float Maximum axis value, null for auto-calculated */
-	protected ?float $max = null;
+	/** @var float The interval between each label */
+	public private(set) float $labelsteps;
 
-	/** @var ?float Step size between axis ticks, null for auto-calculated */
-	protected ?float $steps = null;
+	/** @var float The interval between each tick */
+	public private(set) float $ticksteps;
 
-	/** @var int Target number of grid lines */
-	protected int $lines = 11;
+	/** @var float The interval between each grid line */
+	public private(set) float $gridsteps;
 
-	/** @var int Width of available space for rendering bars */
-	protected int $width = 80;
+	/** @var bool Whether a dataset on the axis needs space either side of each value, such as bars */
+	public private(set) bool $space = false;
 
-	/** @var bool Whether to flip the axis direction */
-	protected bool $reverse = false;
-
-	/** @var float The space at each end of the axis as a percentage, so items drawn either side of the first and last values fit within the chart */
-	protected float $padding = 0;
-
-	/** @var data The data object for this axis */
-	protected data $data;
-
-	/** @var array<string, mixed>|string|null Title configuration or text string */
-	protected array|string|null $title = [
-		'text' => null,
-		'font' => null,
-		'size' => null,
-		'weight' => null,
-		'style' => null,
-		'color' => null,
-		'decorator' => null, // callable
-		'padding' => 10,
-		'display' => true
-	];
-	/** @var array<string, mixed> Label display configuration */
-	protected array $labels = [
-		'font' => null,
-		'size' => null,
-		'weight' => null,
-		'style' => null,
-		'color' => null,
-		'decorator' => null, // callable
-		'steps' => null,
-		'display' => true,
-		'angle' => null, // what angle the labels display at
-		'hreffield' => null // The key in the data that contains the href
-	];
-	/** @var array<string, mixed> Tooltip label configuration */
-	protected array $tooltip = [
-		'font' => null,
-		'size' => null,
-		'weight' => 'bold',
-		'style' => null,
-		'color' => null,
-		'decorator' => null, // callable
-		'display' => true,
-	];
-	/** @var array<string, mixed> Tick mark configuration */
-	protected array $ticks = [
-		'width' => 5,
-		'stroke' => 1,
-		'padding' => 5,
-		'steps' => null,
-		'color' => '#999',
-		'display' => true
-	];
-	/** @var array<string, mixed> Grid line configuration */
-	protected array $grid = [
-		'stroke' => 1,
-		'steps' => null,
-		'color' => '#DDD',
-		'display' => true
-	];
-
-	/** @var array<dataset> The dataset objects bound to this axis */
-	protected array $sets;
+	/** @var data The data the axis labels are read from */
+	public private(set) data $data;
 
 	/**
 	 * Constructs an axis object
-	 * 
-	 * @param array $config A configuration array
-	 * @param array<dataset> $sets An array of dataset objects
-	 * @param bool $space Whether to leave space at each end of the axis for items drawn either side of each value, such as bars
+	 *
+	 * @param config\axis $config The axis configuration
+	 * @param non-empty-array<dataset> $sets The dataset objects plotted against the axis
 	 */
-	public function __construct(array $config, array $sets, bool $space = false) {
-		$this->data = $sets[0]->data;
-
-		// copy config to properties
-		$colours = ['color', 'background'];
-		foreach (\array_keys(\get_object_vars($this)) AS $key) {
-			if (\array_key_exists($key, $config)) {
-				if (\in_array($key, $colours)) {
-					$config[$key] = new colour($config[$key]['color'] ?? $config[$key], $config[$key]['opacity'] ?? null);
-				}
-				$this->{$key} = \is_array($this->{$key}) && \is_array($config[$key]) ? \array_merge($this->{$key}, $config[$key]) : $config[$key];
-			}
-		}
-
-		// work out type
-		if (empty($this->type)) {
-			$this->type = $sets[0]->type;
-		}
+	public function __construct(
+		public readonly config\axis $config,
+		public readonly array $sets
+	) {
+		$first = \reset($sets);
+		$this->data = $first->data;
+		$this->type = $config->type ?? $first->type;
 
 		// work out min and max and steps
-		$nice = $this->type === 'number';
-		$reverse = $this->reverse;
-
-		// set the axis min and max
-		$min = $this->min ?? $this->{$reverse ? 'getMax' : 'getMin'}($sets, $this->type, $nice);
-		$max = $this->max ?? $this->{$reverse ? 'getMin' : 'getMax'}($sets, $this->type);
+		$nice = $this->type === valuetype::number;
+		$reverse = $config->reverse;
+		$min = $config->min ?? ($reverse ? $this->getMax($sets, $nice) : $this->getMin($sets, $nice));
+		$max = $config->max ?? ($reverse ? $this->getMin($sets) : $this->getMax($sets));
 
 		// a reversed axis runs from its largest to smallest value, which a configured min and max must also do
 		if ($reverse && $min < $max) {
 			[$min, $max] = [$max, $min];
 		}
 		if (\floatval($min) === \floatval($max)) {
-			if ($this->min === null) {
+			if ($config->min === null) {
 				${$reverse ? 'max' : 'min'}--;
 			}
-			if ($this->max === null) {
+			if ($config->max === null) {
 				${$reverse ? 'min' : 'max'}++;
 			}
 		}
 
 		// calculate lines and steps, an axis of labels cannot have more lines than there are labels
-		if ($this->steps !== null && $this->steps <= 0) {
-			throw new \InvalidArgumentException('Axis steps must be greater than zero');
-		}
-		$lines = $nice ? $this->lines : \min($this->lines, $sets[0]->data->length);
-		$steps = $this->steps ?? $this->getSteps($min, $max, $lines, !$nice, $nice);
+		$lines = $nice ? $config->lines : \min($config->lines, $this->data->length);
+		$steps = $config->steps ?? $this->getSteps($min, $max, $lines, !$nice, $nice);
 
 		// add up to next step to top
-		if ($this->max === null && $nice && ($remain = \fmod($max - $min, $steps)) > 0) {
+		if ($config->max === null && $nice && ($remain = \fmod($max - $min, $steps)) > 0) {
 			$max += $steps - $remain;
 		}
 
 		// set the values
-		$this->min = $min;
-		$this->max = $max;
+		$this->min = \floatval($min);
+		$this->max = \floatval($max);
 		$this->steps = $steps;
+		$this->labelsteps = $config->labels->steps ?? $steps;
+		$this->ticksteps = $config->ticks->steps ?? $steps;
+		$this->gridsteps = $config->grid->steps ?? $steps;
 
-		// sort out steps
-		foreach (['grid', 'ticks', 'labels'] AS $item) {
-			if ($this->{$item}['steps'] === null) {
-				$this->{$item}['steps'] = $steps;
-			}
-		}
-
-		// leave half a band at each end when spaced, and set the axis to the dataset
-		$this->padding = $space && $this->data->length ? 50 / $this->data->length : 0;
+		// bind the datasets, and note whether any take up space either side of each value
 		foreach ($sets AS $item) {
-			$item->axisobj = $this;
+			if ($item::SPACE) {
+				$this->space = true;
+			}
+			$item->bind($this);
 		}
-		$this->sets = $sets;
+	}
+
+	/**
+	 * Retrieves the edge of the chart the axis is drawn on
+	 *
+	 * @return position The position
+	 */
+	public function getPosition() : position {
+		return $this->config->position;
 	}
 
 	/**
 	 * Determine the minimum axis value
-	 * 
+	 *
 	 * @param array<dataset> $sets An array of dataset objects
-	 * @param string $type The type of value
 	 * @param bool $nice Whether to round the number down to the nearst good multiple
 	 * @return float|int The minimum value of the axis
 	 */
-	protected function getMin(array $sets, string $type, bool $nice = false) : float|int {
+	protected function getMin(array $sets, bool $nice = false) : float|int {
 		$min = null;
 		foreach ($sets AS $item) {
-			$setmin = $type === 'labels' ? 0 : $item->min;
-			if ($min === null || $min > $setmin) {
+			$setmin = $this->type === valuetype::labels ? 0 : $item->min;
+			if ($setmin !== null && ($min === null || $min > $setmin)) {
 				$min = $setmin;
 			}
 		}
@@ -207,17 +121,16 @@ class axis {
 
 	/**
 	 * Determine the maximum axis value
-	 * 
+	 *
 	 * @param array<dataset> $sets An array of dataset objects
-	 * @param string $type The type of value
-	 * @param bool $nice Whether to round the number down to the nearst good multiple
+	 * @param bool $nice Whether to round the number up to the nearst good multiple
 	 * @return float|int The maximum value of the axis
 	 */
-	protected function getMax(array $sets, string $type, bool $nice = false) : float|int {
+	protected function getMax(array $sets, bool $nice = false) : float|int {
 		$max = null;
 		foreach ($sets AS $item) {
-			$setmax = $type === 'labels' ? $item->data->length-1 : $item->max;
-			if ($max === null || $max < $setmax) {
+			$setmax = $this->type === valuetype::labels ? $item->data->length - 1 : $item->max;
+			if ($setmax !== null && ($max === null || $max < $setmax)) {
 				$max = $setmax;
 			}
 		}
@@ -291,33 +204,13 @@ class axis {
 	}
 
 	/**
-	 * Converts an axis value to its percentage position along the axis, measured from the min value and inset by the padding at each end.
+	 * Converts an axis value to its percentage position along the axis, measured from the min value.
 	 *
 	 * @param float $value The axis value
 	 * @return float The percentage position
 	 */
-	public function getPosition(float $value) : float {
-		return $this->padding + (100 - $this->padding * 2) / ($this->max - $this->min) * ($value - $this->min);
-	}
-
-	/**
-	 * Retrieves the width of the band each value occupies on a spaced axis.
-	 *
-	 * @return float The band width as a percentage, or 0 when the axis is not spaced
-	 */
-	public function getBand() : float {
-		return $this->padding * 2;
-	}
-
-	/**
-	 * Converts the index of a data row to its percentage position along the axis, using the value of the row on a number axis.
-	 *
-	 * @param int $i The index of the data row
-	 * @return ?float The percentage position, or null when the row has no value
-	 */
-	public function getIndexPosition(int $i) : ?float {
-		$value = $this->type === 'number' ? $this->sets[0]->get($i) : $i;
-		return $value !== null && $value !== false ? $this->getPosition($value) : null;
+	public function getOffset(float $value) : float {
+		return 100 / ($this->max - $this->min) * ($value - $this->min);
 	}
 
 	/**
@@ -325,13 +218,13 @@ class axis {
 	 *
 	 * @param int|float $i The index of the data item to select the label for, or the value for a numeric axis
 	 * @param ?\Closure $decorator An optional callback to decorate the label
-	 * @param array $config A configration array to pass to the callback
+	 * @param labelposition $position Where the label is drawn, which is passed to the decorator
 	 * @return ?string The decorated label, or null if there is no label
 	 */
-	public function getLabel(int|float $i, ?\Closure $decorator = null, array $config = []) : ?string {
-		$label = $this->type === 'labels' ? $this->sets[0]->get((int) $i) : $i;
+	public function getLabel(int|float $i, ?\Closure $decorator = null, labelposition $position = labelposition::axis) : ?string {
+		$label = $this->type === valuetype::labels ? $this->sets[0]->get((int) $i) : $i;
 		if ($label !== false) {
-			return graph::decorate($label ?? $i, $decorator, \array_merge(['data' => $this->sets[0]->data, 'index' => (int) $i], $config));
+			return graph::decorate($label ?? $i, $decorator, graph::context($this->data, (int) $i, $position));
 		}
 		return null;
 	}
@@ -344,17 +237,7 @@ class axis {
 	 * @return ?string The value, or null if not found
 	 */
 	public function getValue(int|float $i, string|int $field) : ?string {
-		$value = $this->sets[0]->data->get($field, null, (int) $i);
+		$value = $this->data->get($field, null, (int) $i);
 		return $value === false || $value === null ? null : \strval($value);
-	}
-
-	/**
-	 * Retrieves a protected property value by name.
-	 *
-	 * @param string $var The property name to retrieve
-	 * @return mixed The value of the requested property
-	 */
-	public function __get(string $var) : mixed {
-		return $this->{$var};
 	}
 }

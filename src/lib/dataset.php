@@ -2,193 +2,195 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph;
 
-/**
- * @property-read array $config
- * @property-read ?string $title
- * @property-read string $type
- * @property-read int $index
- * @property-read int|string $axis
- * @property-read string|int|null $field
- * @property-read string|int|null $comparefield
- * @property-read float|int|null $min
- * @property-read float|int|null $max
- * @property-read data $data
- * @property-read ?colour $color
- * @property-read ?colour $background
- * @property-read ?int $width
- * @property-read array<int|float>|int|float|null $dash
- * @property-read int $precision
- */
+use hexydec\ugraph\config\{valuetype, labelposition};
+
 class dataset {
-
-	/** @var graph The parent graph object */
-	protected graph $graph;
-
-	/** @var array<string, mixed> Raw configuration array */
-	protected array $config = [];
-
-	/** @var ?string Dataset title shown in legends and tooltips */
-	protected ?string $title = null;
-	protected string $type = 'number';
-
-	/** @var ?array<int> Responsive breakpoint widths */
-	protected ?array $responsive = null;
-
-	/** @var int Index of this dataset within the chart */
-	protected int $index = 0;
-
-	/** @var int|string The axis key this dataset is bound to */
-	protected int|string $axis = 0;
-
-	/** @var ?axis The resolved axis object for this dataset */
-	public ?axis $axisobj = null;
-
-	/** @var string|int|null Data field key for primary values */
-	protected string|int|null $field = null;
-
-	/** @var string|int|null Data field key for range upper bound values */
-	protected string|int|null $rangefield = null;
-
-	/** @var float|int|null Minimum value across all data points */
-	protected float|int|null $min = null;
-
-	/** @var float|int|null Maximum value across all data points */
-	protected float|int|null $max = null;
-
-	/** @var string|int|null Data field key for comparison values */
-	protected string|int|null $comparefield = null;
-
-	/** @var string|int|null Data field key for comparison range values */
-	protected string|int|null $comparerangefield = null;
-
-	/** @var data The data object containing dataset values */
-	protected data $data;
-
-	/** @var array<point|barpoint|slice|array<point>> Calculated data points */
-	protected array $points = [];
-
-	/** @var array<point|barpoint|array<point>> Calculated comparison data points */
-	protected array $comparepoints = [];
-
-	/** @var ?colour Stroke colour for the dataset line or border */
-	protected ?colour $color = null;
-
-	/** @var ?int Stroke width in pixels */
-	protected ?int $width = 2;
-
-	/** @var array<int|float>|int|float|null Dash pattern for the stroke */
-	protected array|int|float|null $dash = null;
-
-	/** @var ?colour Fill colour for the dataset area */
-	protected ?colour $background = null;
-
-	/** @var ?colour Stroke colour for comparison data */
-	protected ?colour $comparecolor = null;
-
-	/** @var ?int Stroke width for comparison data in pixels */
-	protected ?int $comparewidth = 2;
-
-	/** @var array<int|float>|int|float|null Dash pattern for comparison stroke */
-	protected array|int|float|null $comparedash = [6, 3];
-
-	/** @var ?colour Fill colour for comparison data area */
-	protected ?colour $comparebackground = null;
-
-	/** @var ?float Animation duration in seconds */
-	protected ?float $animation = 0.5;
-
-	/** @var ?\Closure Decorator callback for formatting data values, pass built-in functions as a first-class callable e.g. strval(...) */
-	protected ?\Closure $decorator = null;
-
-	/** @var int Spacing between items in pixels */
-	protected int $spacing = 0;
-
-	/** @var int Decimal places for SVG coordinate rounding */
-	protected int $precision = 2;
 
 	/**
 	 * @var bool Whether the chart needs spacing left and right of the tick
 	 */
 	const SPACE = false;
 
-	/**
-	 * @var bool Whether the chart representation is filled by default
-	 */
-	const FILL = false;
+	/** @var valuetype Whether the values of the dataset are categories or numbers, detected from the first value */
+	public private(set) valuetype $type = valuetype::number;
+
+	/** @var ?axis The axis the dataset is plotted against */
+	public private(set) ?axis $axis = null;
+
+	/** @var float|int|null Minimum value across all data points */
+	public private(set) float|int|null $min = null;
+
+	/** @var float|int|null Maximum value across all data points */
+	public private(set) float|int|null $max = null;
+
+	/** @var int The line or border width in pixels */
+	public private(set) int $width;
+
+	/** @var ?colour The fill colour, or null for no fill */
+	public private(set) ?colour $background;
+
+	/** @var ?colour The line colour of the comparison data */
+	public private(set) ?colour $comparecolor;
+
+	/** @var ?colour The fill colour of the comparison data */
+	public private(set) ?colour $comparebackground;
+
+	/** @var ?colour The fill colour of the points */
+	public private(set) ?colour $pointbackground;
+
+	/** @var ?\Closure Formats each value */
+	public private(set) ?\Closure $decorator;
+
+	/** @var array<int, mixed> Calculated data points, typed by each subclass */
+	protected array $points = [];
+
+	/** @var array<int, mixed> Calculated comparison data points, typed by each subclass */
+	protected array $comparepoints = [];
 
 	/**
 	 * Initialises the dataset with graph configuration and data.
 	 *
 	 * @param graph $graph The parent graph object
-	 * @param array $config Configuration options for the dataset
+	 * @param config\dataset $config The dataset configuration
 	 * @param data $data The data object containing the dataset values
+	 * @param colour $color The line or border colour, from the config or the chart palette
+	 * @param int $index The index of this dataset within the chart
+	 * @param int $total The number of datasets in the chart
+	 * @param int $slot The position of this dataset amongst the bar datasets, which sets where its bars sit within each label
+	 * @param int $slots The number of bar datasets in the chart
 	 */
-	public function __construct(graph $graph, array $config, data $data) {
-		$this->graph = $graph;
-		$this->data = $data;
-		$this->config = $config;
+	public function __construct(
+		public readonly graph $graph,
+		public readonly config\dataset $config,
+		public readonly data $data,
+		public readonly colour $color,
+		public readonly int $index = 0,
+		public readonly int $total = 1,
+		public readonly int $slot = 0,
+		public readonly int $slots = 1
+	) {
 
-		// set default decorator
-		if (!\array_key_exists('decorator', $config)) {
-			$config['decorator'] = function (mixed $value) : ?string {
-				if (\is_int($value) || \is_float($value)) {
-					$dec = \strpos(\strrev(\strval($value)), '.');
-					return \number_format($value, $dec !== false ? $dec : 0);
-				}
-				return $value === null ? null : \strval($value);
-			};
-		}
+		// resolve the settings that default to values derived from the dataset type and colour
+		$this->width = $config->width ?? $this->getDefaultWidth();
+		$this->background = $config->background === true ? $this->getDefaultBackground() : $config->background;
+		$this->comparecolor = $config->comparecolor ?? $this->getDefaultCompareColor();
+		$this->comparebackground = $config->comparebackground;
+		$this->pointbackground = $config->points->background ?? $this->getDefaultPointBackground();
+		$this->decorator = $config->decorator === false ? null : ($config->decorator ?? $this->getDefaultDecorator());
 
-		// copy config to properties - the type in the config is the class of the dataset, not the type of its values
-		$colours = ['color', 'background', 'comparecolor', 'comparebackground'];
-		foreach (\array_keys(\get_object_vars($this)) AS $key) {
-			if ($key !== 'points' && $key !== 'type' && \array_key_exists($key, $config)) {
-				if (\in_array($key, $colours) && $config[$key] !== null) {
-					$colour = $config[$key];
-					$config[$key] = new colour($colour['color'] ?? $colour, $colour['opacity'] ?? null, $colour['offset'] ?? null);
-				}
-				$this->{$key} = $config[$key];
-			}
-		}
-
-		// bind data
+		// bind data, comparison data is plotted on an axis that includes zero
 		if ($data->length) {
-			if ($this->comparefield !== null) {
-
-				// filter out null datasets
+			if ($config->comparefield !== null) {
 				$callback = fn (int|float|null $value) : bool => $value !== null;
-				$this->min = \min(\array_filter(
-					[$data->min($this->field, $this->rangefield), $data->min($this->comparefield, $this->comparerangefield), 0],
-					$callback
-				));
-				$this->max = \max(\array_filter(
-					[$data->max($this->field, $this->rangefield), $data->max($this->comparefield, $this->comparerangefield), 0],
-					$callback
-				));
+				$this->min = \min(0, ...\array_filter([$data->min($config->field, $config->rangefield), $data->min($config->comparefield, $config->comparerangefield)], $callback));
+				$this->max = \max(0, ...\array_filter([$data->max($config->field, $config->rangefield), $data->max($config->comparefield, $config->comparerangefield)], $callback));
 			} else {
-				$this->min = $data->min($this->field, $this->rangefield);
-				$this->max = $data->max($this->field, $this->rangefield);
+				$this->min = $data->min($config->field, $config->rangefield);
+				$this->max = $data->max($config->field, $config->rangefield);
 			}
 		}
 
 		// set type
-		if (($value = $this->get(0)) !== false) {
-			if (\is_string($value)) {
-				$this->type = 'labels';
-			} elseif ($value instanceof \DateTime) {
-				$this->type = 'date';
-			}
+		$value = $this->get(0);
+		if (\is_string($value) && !\is_numeric($value)) {
+			$this->type = valuetype::labels;
 		}
 	}
 
 	/**
-	 * Retrieves a protected property value by name.
+	 * Retrieves the default line or border width, when the config does not set it
 	 *
-	 * @param string $var The property name to retrieve
-	 * @return mixed The value of the requested property
+	 * @return int The width in pixels
 	 */
-	public function __get(string $var) : mixed {
-		return $this->{$var};
+	protected function getDefaultWidth() : int {
+		return 2;
+	}
+
+	/**
+	 * Retrieves the default fill colour, when the config does not set it
+	 *
+	 * @return ?colour The fill colour, or null for no fill
+	 */
+	protected function getDefaultBackground() : ?colour {
+		return null;
+	}
+
+	/**
+	 * Retrieves the default line colour of the comparison data, when the config does not set it
+	 *
+	 * @return ?colour The line colour
+	 */
+	protected function getDefaultCompareColor() : ?colour {
+		return null;
+	}
+
+	/**
+	 * Retrieves the default fill colour of the points, when the config does not set it
+	 *
+	 * @return ?colour The fill colour
+	 */
+	protected function getDefaultPointBackground() : ?colour {
+		return $this->color;
+	}
+
+	/**
+	 * Creates a fill that fades from the dataset colour to transparent
+	 *
+	 * @return colour The gradient, or the dataset colour when it is itself a gradient
+	 */
+	protected function getFade() : colour {
+		$colour = $this->color->colour;
+		return \is_string($colour) ? new colour([
+			['color' => $colour, 'opacity' => 0.3, 'offset' => '0%'],
+			['color' => $colour, 'opacity' => 0, 'offset' => '100%']
+		]) : $this->color;
+	}
+
+	/**
+	 * Creates a faded version of the dataset colour
+	 *
+	 * @param float $opacity The opacity of the faded colour
+	 * @return colour The faded colour, or the dataset colour when it is a gradient
+	 */
+	protected function getFaded(float $opacity) : colour {
+		$colour = $this->color->colour;
+		return \is_string($colour) ? new colour($colour, $opacity) : $this->color;
+	}
+
+	/**
+	 * Retrieves the default decorator, which formats numbers with thousand separators, keeping their decimal places
+	 *
+	 * @return \Closure The decorator
+	 */
+	protected function getDefaultDecorator() : \Closure {
+		return function (mixed $value) : ?string {
+			$result = $value === null ? null : \strval($value);
+			if (\is_numeric($value)) {
+				$dec = \strpos(\strrev(\strval($value)), '.');
+				$result = \number_format(\floatval($value), $dec !== false ? $dec : 0);
+			}
+			return $result;
+		};
+	}
+
+	/**
+	 * Binds the dataset to the axis it is plotted against
+	 *
+	 * @param axis $axis The axis
+	 * @return void
+	 */
+	public function bind(axis $axis) : void {
+		$this->axis = $axis;
+	}
+
+	/**
+	 * Retrieves the axis the dataset is plotted against
+	 *
+	 * @return axis The axis
+	 * @throws \LogicException When the dataset refers to an axis that does not exist
+	 */
+	protected function getAxis() : axis {
+		return $this->axis ?? throw new \LogicException('Dataset '.$this->index.' refers to axis "'.$this->config->axis.'", which does not exist');
 	}
 
 	/**
@@ -196,22 +198,57 @@ class dataset {
 	 *
 	 * @param ?int $i The data index to retrieve, or null for all
 	 * @param bool $compare Whether to retrieve comparison data
-	 * @return mixed The data value at the given index
+	 * @return mixed The data value at the given index, or false if the index does not exist
 	 */
 	public function get(?int $i = null, bool $compare = false) : mixed {
-		return $this->data->get($compare ? $this->comparefield : $this->field, $compare ? $this->comparerangefield : $this->rangefield, $i);
+		$config = $this->config;
+		return $this->data->get($compare ? $config->comparefield : $config->field, $compare ? $config->comparerangefield : $config->rangefield, $i);
 	}
 
 	/**
 	 * Formats a data value using the configured or specified decorator.
 	 *
-	 * @param ?int $i The data index to decorate, or null for all
+	 * @param int $i The data index to decorate
 	 * @param ?\Closure $decorator An optional custom decorator function
 	 * @param bool $compare Whether to decorate comparison data
 	 * @return ?string The decorated string value, or null
 	 */
-	public function decorate(?int $i = null, ?\Closure $decorator = null, bool $compare = false) : ?string {
-		$label = $this->data->get($compare ? $this->comparefield : $this->field, $compare ? $this->comparerangefield : $this->rangefield, $i);
-		return $this->graph->decorate($label, $decorator ?? $this->decorator, ['data' => $this->data, 'index' => $i]);
+	public function decorate(int $i, ?\Closure $decorator = null, bool $compare = false) : ?string {
+		$value = $this->get($i, $compare);
+		return graph::decorate($value === false ? null : $value, $decorator ?? $this->decorator, graph::context($this->data, $i, labelposition::tooltip));
+	}
+
+	/**
+	 * Retrieves the point objects for the dataset
+	 *
+	 * @param axis $labels The labels axis object
+	 * @param bool $compare Whether to retrieve comparison points
+	 * @return array<point|barpoint|slice|array<point>>|false The point objects, or false if there are none
+	 */
+	public function getPoints(axis $labels, bool $compare = false) : array|false {
+		return false;
+	}
+
+	/**
+	 * Draws the dataset
+	 *
+	 * @param axis $labels The labels axis object
+	 * @param array<string, string> $defs SVG definitions array, passed by reference
+	 * @param bool $compare Whether to draw the comparison data
+	 * @return ?string The rendered SVG, or null if there is nothing to draw
+	 */
+	public function drawGraph(axis $labels, array &$defs = [], bool $compare = false) : ?string {
+		return null;
+	}
+
+	/**
+	 * Converts the dash pattern from the config to an SVG attribute value
+	 *
+	 * @param array<float>|int|float|null $dash The dash pattern
+	 * @param float $scale A multiplier for each length
+	 * @return ?string The dash pattern attribute, or null for a solid line
+	 */
+	public static function getDash(array|int|float|null $dash, float $scale = 1) : ?string {
+		return $dash === null ? null : \implode(' ', \array_map(fn (int|float $item) : float => $item * $scale, \is_array($dash) ? $dash : [$dash]));
 	}
 }

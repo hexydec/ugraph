@@ -110,14 +110,15 @@ final class ugraphTest extends TestCase {
 	}
 
 	public function testStringDecoratorIsRejected() : void {
-		$this->expectException(\TypeError::class);
-		(new ugraph(['type' => 'line', 'datasets' => [['decorator' => 'strval']]]))->draw([1, 2]);
+		$this->expectException(\hexydec\ugraph\config\exception::class);
+		$this->expectExceptionMessage('datasets[0].decorator: expected Closure|false, got string \'strval\'');
+		new ugraph(['type' => 'line', 'datasets' => [['decorator' => 'strval']]]);
 	}
 
 	public function testFirstClassCallableDecorator() : void {
 		$svg = $this->render([
 			'type' => 'line',
-			'labels' => ['field' => 'label', 'decorator' => \strtolower(...)],
+			'labels' => ['field' => 'label', 'labels' => ['decorator' => \strtolower(...)]],
 			'datasets' => [['field' => 'value', 'decorator' => \number_format(...)]]
 		], [['label' => 'JAN', 'value' => 1234], ['label' => 'FEB', 'value' => 5678]]);
 		$this->assertStringContainsString('>1,234</text>', $svg);

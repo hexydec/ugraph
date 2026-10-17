@@ -25,12 +25,12 @@
 			}
 		},
 		"datasets":{
-			"posts":{"title":"Posts","axis":"posts","colour":"","field":"posts"},
-			"previousposts":{"title":"Posts (Prev)","axis":"posts","colour":"","field":"previousposts"},
-			"sentiment":{"title":"Sentiment","axis":"sentiment","colour":"","field":"sentiment"},
-			"sentimentdiff":{"title":"Sentiment (Prev)","axis":"sentiment","colour":"","field":"sentimentdiff"},
-			"influence":{"title":"Influence","axis":"sentiment","colour":"","field":"influence"},
-			"previousinfluence":{"title":"Influence (Prev)","axis":"sentiment","colour":"","field":"previousinfluence"}
+			"posts":{"title":"Posts","axis":"posts","field":"posts"},
+			"previousposts":{"title":"Posts (Prev)","axis":"posts","field":"previousposts"},
+			"sentiment":{"title":"Sentiment","axis":"sentiment","field":"sentiment"},
+			"sentimentdiff":{"title":"Sentiment (Prev)","axis":"sentiment","field":"sentimentdiff"},
+			"influence":{"title":"Influence","axis":"sentiment","field":"influence"},
+			"previousinfluence":{"title":"Influence (Prev)","axis":"sentiment","field":"previousinfluence"}
 		}
 	}
 }

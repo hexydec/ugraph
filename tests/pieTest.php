@@ -90,7 +90,7 @@ final class pieTest extends TestCase {
 			'type' => 'pie',
 			'labels' => [
 				'field' => 'label',
-				'decorator' => fn ($key, $data) => $data[$key] ?? $key
+				'labels' => ['decorator' => fn (string $value) : string => $value]
 			],
 			'datasets' => [['field' => 'value']]
 		]);
@@ -120,7 +120,7 @@ final class pieTest extends TestCase {
 			'type' => 'pie',
 			'labels' => [
 				'field' => 'label',
-				'decorator' => fn ($key, $data) => 'CUSTOM_' . ($data[$key] ?? $key)
+				'labels' => ['decorator' => fn (string $value) : string => 'CUSTOM_'.$value]
 			],
 			'datasets' => [['field' => 'value']]
 		]);

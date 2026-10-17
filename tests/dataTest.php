@@ -42,10 +42,21 @@ final class dataTest extends TestCase {
 		$this->assertSame(20, $data->get('value', null, 1));
 	}
 
-	public function testGetSingleItemWithIntRange() : void {
-		// int range is treated as index
+	public function testIntegerRangeIsAField() : void {
+		$data = new data([[10, 15], [20, 25]]);
+		$this->assertSame([20, 25], $data->get(0, 1, 1));
+		$this->assertSame(25, $data->max(0, 1));
+	}
+
+	public function testKeysAreDiscarded() : void {
+		$data = new data(['a' => ['value' => 1], 'b' => ['value' => 2]]);
+		$this->assertSame(2, $data->get('value', null, 1));
+	}
+
+	public function testDataCannotBeChanged() : void {
+		$this->expectException(\LogicException::class);
 		$data = new data(self::$dataset);
-		$this->assertSame(20, $data->get('value', 1));
+		$data[0] = ['value' => 1];
 	}
 
 	public function testGetSingleItemWithFieldAndRange() : void {
