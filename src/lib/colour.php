@@ -2,6 +2,10 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph;
 
+/**
+ * @property-read string|array<colour>|null $colour
+ * @property-read ?string $offset
+ */
 class colour {
 
 	/** @var string|array<colour>|null The colour value, gradient stops array, or null */
@@ -16,15 +20,20 @@ class colour {
 	/**
 	 * Initialises a colour object with the given colour, opacity, and offset.
 	 *
-	 * @param string|array|null $colour A hex colour string, array of gradient stops, or null
+	 * @param string|array|null $colour A colour string, array of gradient stops (strings or arrays with color, opacity and offset keys), or null
 	 * @param ?float $opacity Optional opacity value between 0 and 1
 	 * @param ?string $offset Optional gradient stop offset
 	 */
 	public function __construct(string|array|null $colour, ?float $opacity = null, ?string $offset = null) {
 		if (\is_array($colour)) {
+
+			// stops without an offset are spread evenly
 			$this->colour = [];
-			foreach ($colour AS $item) {
-				$this->colour[] = new colour($item['color'], $item['opacity'] ?? null, $item['offset']);
+			$last = \max(\count($colour) - 1, 1);
+			$this->opacity = $opacity;
+			foreach (\array_values($colour) AS $i => $item) {
+				$default = \round(100 / $last * $i, 2).'%';
+				$this->colour[] = \is_array($item) ? new colour($item['color'] ?? null, $item['opacity'] ?? null, $item['offset'] ?? $default) : new colour($item, null, $default);
 			}
 		} else {
 			$this->colour = $colour;
@@ -42,7 +51,7 @@ class colour {
 	public function __get(string $var) : mixed {
 		return $this->{$var};
 	}
-	
+
 	/**
 	 * Converts a float opacity value to a two-digit hex string.
 	 *
@@ -50,27 +59,35 @@ class colour {
 	 * @return string Two-character hex string representing the opacity
 	 */
 	protected function getHexOpacity(float $opacity): string {
-	  // Scale the float by 255
-	  $scaled = \intval($opacity * 255);
-	
-	  // Convert to hex string
-	  $hex = \dechex($scaled);
-	
-	  // Ensure two digits with leading zero padding
-	  return \str_pad($hex, 2, '0', STR_PAD_LEFT);
+		return \str_pad(\dechex(\intval($opacity * 255)), 2, '0', STR_PAD_LEFT);
+	}
+
+	/**
+	 * Determines whether a colour string is a 3 or 6 digit hex colour, to which an alpha channel can be appended.
+	 *
+	 * @param string $colour The colour string to test
+	 * @return bool Whether the colour is a hex colour without an alpha channel
+	 */
+	public static function isHex(string $colour) : bool {
+		return \preg_match('/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i', $colour) === 1;
 	}
 
 	/**
 	 * Returns the fill value for SVG elements, handling gradients and solid colours.
 	 *
+	 * Hex colours carry their opacity as an alpha channel; any other colour carries it in the attribute returned by getOpacity().
+	 *
 	 * @param array $defs SVG definitions array modified by reference for gradients
-	 * @return ?string The fill colour string, gradient URL reference, or 'none'
+	 * @return string The fill colour string, gradient URL reference, or 'none'
 	 */
-	public function getFill(array &$defs = []) : ?string {
+	public function getFill(array &$defs = []) : string {
 
 		// string colour name
 		if (\is_string($this->colour)) {
-		 	return $this->colour.($this->opacity !== null ? $this->getHexOpacity($this->opacity) : '');
+			if ($this->opacity !== null && self::isHex($this->colour)) {
+				return self::normalise($this->colour).$this->getHexOpacity($this->opacity);
+			}
+			return $this->colour;
 
 		// array of gradient colours
 		} elseif (\is_array($this->colour)) {
@@ -81,12 +98,13 @@ class colour {
 			$key = 'c'.\substr(\md5(\json_encode([$colours, $this->opacity])), 0, 12);
 			if (!isset($defs[$key])) {
 
-				// render gradient points
+				// render gradient points, combining the stop opacity with the overall opacity
 				$svg = '';
 				foreach ($this->colour AS $item) {
+					$opacity = $item->opacity === null && $this->opacity === null ? null : ($item->opacity ?? 1) * ($this->opacity ?? 1);
 					$svg .= graph::tag('stop', [
-						'stop-color' => $item->colour.($this->opacity !== null ? $this->getHexOpacity($this->opacity) : ''), // add overall opacity as hex
-						'stop-opacity' => $item->opacity,
+						'stop-color' => $item->colour,
+						'stop-opacity' => $opacity,
 						'offset' => $item->offset
 					]);
 				}
@@ -98,7 +116,7 @@ class colour {
 					'x2' => 0,
 					'y1' => 0,
 					'y2' => 1
-				], $svg);
+				], $svg, false);
 			}
 
 			// return link
@@ -108,34 +126,47 @@ class colour {
 	}
 
 	/**
-	 * Adjusts the brightness of a hex colour by the given percentage.
+	 * Returns the opacity to set as a separate attribute, which is only needed when it could not be included in the fill value.
+	 *
+	 * @return ?float The opacity, or null when it is not needed
+	 */
+	public function getOpacity() : ?float {
+		return \is_string($this->colour) && !self::isHex($this->colour) ? $this->opacity : null;
+	}
+
+	/**
+	 * Adjusts the brightness of a hex colour by the given percentage, other colour formats are returned unchanged.
 	 *
 	 * @param string $hex The hex colour string
 	 * @param int $brightness Brightness adjustment percentage (-100 to 100)
 	 * @return string The adjusted hex colour string
 	 */
 	public static function brightness(string $hex, int $brightness) : string {
-		$hex = self::normalise($hex);
-		$values = \array_map('hexdec', \str_split(\ltrim($hex, '#'), 2));
-		foreach ($values AS &$item) {
-			$limit = $brightness < 0 ? $item : 255 - $item;
-			$diff = \intval(\ceil($limit * $brightness / 100));
-			$item = \str_pad(\dechex($item + $diff), 2, '0', STR_PAD_LEFT);
+		if (self::isHex($hex)) {
+			$values = \array_map('hexdec', \str_split(\ltrim(self::normalise($hex), '#'), 2));
+			foreach ($values AS &$item) {
+				$limit = $brightness < 0 ? $item : 255 - $item;
+				$diff = \intval(\ceil($limit * $brightness / 100));
+				$item = \str_pad(\dechex($item + $diff), 2, '0', STR_PAD_LEFT);
+			}
+			unset($item);
+			return '#'.\implode($values);
 		}
-		unset($item);
-		return '#'.\implode($values);
+		return $hex;
 	}
 
 	/**
-	 * Determines whether a hex colour is dark.
+	 * Determines whether a hex colour is dark, other colour formats are reported as not dark.
 	 *
 	 * @param string $hex The hex colour string
 	 * @return bool True if the colour is dark, false otherwise
 	 */
 	public static function isDark(string $hex) : bool {
-		$hex = self::normalise($hex);
-		$values = \array_map('hexdec', \str_split(\ltrim($hex, '#'), 2));
-		return \array_sum($values) < 255 * 3 / 2;
+		if (self::isHex($hex)) {
+			$values = \array_map('hexdec', \str_split(\ltrim(self::normalise($hex), '#'), 2));
+			return \array_sum($values) < 255 * 3 / 2;
+		}
+		return false;
 	}
 
 	/**

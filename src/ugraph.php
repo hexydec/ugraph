@@ -20,11 +20,14 @@ class ugraph {
 	 * @param array $config A configuration array of uGraph settings
 	 */
 	public function __construct(array $config) {
-		$type = \in_array($config['type'], ['line', 'bar']) ? 'cartesian' : $config['type'];
-
-		// create chart object
-		$type = __NAMESPACE__.'\\'.$type;
-		$this->obj = new $type(\array_merge(['colors' => self::$colours], $config));
+		$config['type'] ??= 'cartesian';
+		$class = match ($config['type']) {
+			'cartesian', 'line', 'bar' => cartesian::class,
+			'radar' => radar::class,
+			'pie' => pie::class,
+			default => throw new \InvalidArgumentException('Chart type "'.$config['type'].'" is not supported')
+		};
+		$this->obj = new $class(\array_merge(['colors' => self::$colours], $config));
 	}
 
 	/**
@@ -38,6 +41,12 @@ class ugraph {
 		return self::$colours[$i % $count];
 	}
 
+	/**
+	 * Renders the chart as an SVG string
+	 *
+	 * @param ?array $data The data records to chart
+	 * @return ?string The SVG markup, or null when there is no data to render
+	 */
 	public function draw(?array $data = null) : ?string {
 		return $data !== null ? $this->obj->draw($data) : null;
 	}

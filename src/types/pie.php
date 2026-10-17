@@ -44,9 +44,9 @@ class pie extends graph {
 			],
 			'labels' => [
 				'decorator' => function (string|int|float $key, array $data, array $options) use ($config) : ?string { // default percentage decorator
-					$field = $config['datasets'][0]['field'];
-					if (($column = $options['data']->get($field)) !== null) {
-						$total = \array_sum($column);
+					$column = $options['data']->get($config['datasets'][0]['field'] ?? null);
+					$total = \array_sum($column);
+					if ($total > 0) {
 						$percent = 100 / $total * $column[$options['index']];
 						return $percent >= 2 || $options['position'] !== 'axis' ? ($data[$key] ?? $key).' ('.\round($percent).'%)' : null;
 					}
@@ -79,7 +79,7 @@ class pie extends graph {
 		$sum = \array_sum($set->get());
 		$deg = $sum > 0 ? 360 / $sum : 0; // how many degrees per data item
 		$prec = $this->config['precision']; // roudning precision
-		$height = $this->config['attr']['height'];
+		$height = $this->attr['height'];
 
 		// loop through each step
 		$text = [];
@@ -89,8 +89,8 @@ class pie extends graph {
 		$i = 0;
 		$cumulative = 0;
 		while (($item = $set->get($i)) !== false) {
+			$cumulative += \is_numeric($item) ? $item : 0; // must count slices whose label is hidden, so the following labels are positioned correctly
 			if (($content = $axis->getLabel($i, $axis->labels['decorator'], ['position' => 'axis'])) !== null) {
-				$cumulative += $item;
 				$angle = ($cumulative - $item / 2) * $deg - 90; // work out the angle, rotate backwards 90deg
 				$rotate = $angle > 180 ? $angle - 270 : $angle + 90; // rotate forward 90deg, still between -90 and 270
 
@@ -114,7 +114,7 @@ class pie extends graph {
 				// link text
 				$field = $axis->labels['hreffield'];
 				if ($field !== null && ($href = $axis->getValue($i, $field)) !== null) {
-					$obj = $this->tag('a', ['href' => $href], $obj);
+					$obj = $this->tag('a', ['href' => $href], $obj, false);
 				}
 
 				// position in an SVG
@@ -123,7 +123,7 @@ class pie extends graph {
 					'overflow' => 'visible',
 					'x' => $x.'%',
 					'y' => $y.'%',
-				], $obj);
+				], $obj, false);
 
 				// work out max padding
 				$textwidth = \mb_strlen((string) $content) * $size * $width;
@@ -179,6 +179,7 @@ class pie extends graph {
 
 			// svg for scaled px positioned
 			$container = $this->tag('svg', [
+				'xmlns' => 'http://www.w3.org/2000/svg', // the parent div is in the XHTML namespace
 				'style' => [
 					'position' => 'absolute',
 					'width' => '100%',
@@ -188,13 +189,14 @@ class pie extends graph {
 				],
 				'overflow' => 'visible',
 				'viewBox' => '-100 -100 200 200'
-			], \implode('', $graphs));
+			], \implode('', $graphs), false);
 
 			// svg for non-scaled percentage positioned items
 			$container .= $this->tag('svg', [
+				'xmlns' => 'http://www.w3.org/2000/svg',
 				'class' => 'ns',
 				'overflow' => 'visible',
-			], $svg);
+			], $svg, false);
 			$this->css('.ns', [
 				'position' => 'absolute',
 				'width' => '100%',
@@ -211,10 +213,10 @@ class pie extends graph {
 			}
 
 			// set the width and height of the outer container
-			$height = $this->config['attr']['height'] - ($padding['top'] ?? 0) - ($padding['bottom'] ?? 0);
-			$this->config['attr']['width'] = $height + ($padding['left'] ?? 0) + ($padding['right'] ?? 0);
-			$this->config['attr']['style']['max-width'] = '100%';
-			$this->config['attr']['style']['height'] = 'auto';
+			$height = $this->attr['height'] - ($padding['top'] ?? 0) - ($padding['bottom'] ?? 0);
+			$this->attr['width'] = $height + ($padding['left'] ?? 0) + ($padding['right'] ?? 0);
+			$this->attr['style']['max-width'] = '100%';
+			$this->attr['style']['height'] = 'auto';
 
 			// make the container 1:1
 			$this->css('.w::before', [
@@ -253,7 +255,7 @@ class pie extends graph {
 				'style' => [
 					'position' => 'relative'
 				]
-			], $container));
+			], $container, false), false);
 		}
 		return null;
 	}

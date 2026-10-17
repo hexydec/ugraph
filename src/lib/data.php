@@ -93,8 +93,7 @@ class data implements \ArrayAccess {
 	 * @return int|float|null The minimum value or null if no data
 	 */
 	public function min(string|int|null $field = null, ?string $range = null) : int|float|null {
-		$data = \array_filter($this->get($field, $range), fn (int|string|float|null $value) : bool => $value !== null);
-		$values = \in_array(\gettype(\reset($data)), ['double', 'integer']) ? $data : \array_keys($data);
+		$values = $this->getValues($field, $range);
 		return $values ? \min($values) : null;
 	}
 
@@ -106,8 +105,22 @@ class data implements \ArrayAccess {
 	 * @return int|float|null The maximum value or null if no data
 	 */
 	public function max(string|int|null $field = null, ?string $range = null) : int|float|null {
-		$data = \array_filter($this->get($field, $range), fn (int|string|float|null $value) : bool => $value !== null);
-		$values = \in_array(\gettype(\reset($data)), ['double', 'integer']) ? $data : \array_keys($data);
+		$values = $this->getValues($field, $range);
 		return $values ? \max($values) : null;
+	}
+
+	/**
+	 * Retrieves the values of a field to find the extent of, numeric strings are converted to numbers and labels are represented by their index.
+	 *
+	 * @param string|int|null $field The field name to retrieve
+	 * @param ?string $range Optional range field to include
+	 * @return array<int|float> The numeric values
+	 */
+	protected function getValues(string|int|null $field, ?string $range) : array {
+		$data = \array_filter($this->get($field, $range), fn (mixed $value) : bool => $value !== null);
+		if (\is_numeric(\reset($data))) {
+			return \array_map(fn (int|float|string $value) : int|float => $value + 0, \array_filter($data, \is_numeric(...)));
+		}
+		return \array_keys($data);
 	}
 }

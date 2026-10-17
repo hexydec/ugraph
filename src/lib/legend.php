@@ -60,18 +60,19 @@ class legend {
 					'y' => $item->width,
 					'width' => $size - $item->width,
 					'height' => $size - $item->width,
-					'stroke' => $item->color !== null ? $item->color->getFill($this->graph->defs) : null,
+					'stroke' => $item->color?->getFill($this->graph->defs),
+					'stroke-opacity' => $item->color?->getOpacity(),
 					'stroke-width' => $item->width,
 					'stroke-dasharray' => \is_null($item->dash) ? null : \implode(' ', \array_map(
 						fn ($item) : float => $item / 2,
 						\is_array($item->dash) ? $item->dash : [$item->dash]
 					)),
-					'fill' => $item->background !== null ? $item->background->getFill($this->graph->defs) : null,
-					'fill-opacity' => $item->background !== null ? $item->background->opacity : null,
+					'fill' => $item->background?->getFill($this->graph->defs) ?? 'none',
+					'fill-opacity' => $item->background?->getOpacity(),
 				]);
 				$x += $size + $spacing;
 
-				// render text
+				// render text, a decorator returns SVG markup so is not encoded
 				$svg .= graph::tag($this->decorator !== null ? 'svg' : 'text', [
 					'x' => $x,
 					'y' => 0,
@@ -79,7 +80,7 @@ class legend {
 					'role' => 'graphics-category',
 					'font-family' => $this->font,
 					'font-size' => $this->size
-				], $this->graph->decorate($item->title, $this->decorator, ['position' => 'legend']));
+				], $this->graph->decorate($item->title, $this->decorator, ['position' => 'legend']), $this->decorator === null);
 				$x += \mb_strlen($item->title) * $size * $width;
 				$x += 10;
 				if ($item->width > $maxwidth) {
@@ -98,7 +99,7 @@ class legend {
 				'viewBox' => '0 0 '.$x.' '.$h,
 				'preserveAspectRatio' => 'xMidYMid meet',
 				'role' => 'graphics-legend'
-			], $svg);
+			], $svg, false);
 		}
 		return null;
 	}

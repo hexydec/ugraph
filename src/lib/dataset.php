@@ -2,6 +2,23 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph;
 
+/**
+ * @property-read array $config
+ * @property-read ?string $title
+ * @property-read string $type
+ * @property-read int $index
+ * @property-read int|string $axis
+ * @property-read string|int|null $field
+ * @property-read string|int|null $comparefield
+ * @property-read float|int|null $min
+ * @property-read float|int|null $max
+ * @property-read data $data
+ * @property-read ?colour $color
+ * @property-read ?colour $background
+ * @property-read ?int $width
+ * @property-read array<int|float>|int|float|null $dash
+ * @property-read int $precision
+ */
 class dataset {
 
 	/** @var graph The parent graph object */
@@ -80,8 +97,8 @@ class dataset {
 	/** @var ?float Animation duration in seconds */
 	protected ?float $animation = 0.5;
 
-	/** @var \Closure|string|null Decorator callback for formatting data values */
-	protected \Closure|string|null $decorator = null;
+	/** @var ?\Closure Decorator callback for formatting data values, pass built-in functions as a first-class callable e.g. strval(...) */
+	protected ?\Closure $decorator = null;
 
 	/** @var int Spacing between items in pixels */
 	protected int $spacing = 0;
@@ -113,22 +130,12 @@ class dataset {
 
 		// set default decorator
 		if (!\array_key_exists('decorator', $config)) {
-			$config['decorator'] = function (array|int|float|null $value) : ?string {
-				if ($value !== null) {
-					$isarr = \is_array($value);
-					foreach ($isarr ? $value : [$value] AS $key => $item) {
-						if (\is_numeric($item)) {
-							$item = \number_format($item, ($dec = \strpos(\strrev(\strval($item)), '.')) !== false ? $dec : 0);
-						}
-						if ($isarr) {
-							$value[$key] = $item;
-						} else {
-							return $item;
-						}
-					}
-					return \implode(' - ', \array_reverse($value));
+			$config['decorator'] = function (mixed $value) : ?string {
+				if (\is_numeric($value)) {
+					$dec = \strpos(\strrev(\strval($value)), '.');
+					return \number_format(\floatval($value), $dec !== false ? $dec : 0);
 				}
-				return $value;
+				return $value === null ? null : \strval($value);
 			};
 		}
 
@@ -136,7 +143,7 @@ class dataset {
 		$colours = ['color', 'background', 'comparecolor', 'comparebackground'];
 		foreach (\array_keys(\get_object_vars($this)) AS $key) {
 			if ($key !== 'points' && $key !== 'type' && \array_key_exists($key, $config)) {
-				if (\in_array($key, $colours)) {
+				if (\in_array($key, $colours) && $config[$key] !== null) {
 					$colour = $config[$key];
 					$config[$key] = new colour($colour['color'] ?? $colour, $colour['opacity'] ?? null, $colour['offset'] ?? null);
 				}
@@ -166,7 +173,7 @@ class dataset {
 
 		// set type
 		if (($value = $this->get(0)) !== false) {
-			if (\is_string($value)) {
+			if (\is_string($value) && !\is_numeric($value)) {
 				$this->type = 'labels';
 			} elseif ($value instanceof \DateTime) {
 				$this->type = 'date';

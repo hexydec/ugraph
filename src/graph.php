@@ -48,6 +48,9 @@ class graph {
 	/** @var array<int|string, array<string, array<string, mixed>>> Registered CSS rules grouped by breakpoint and selector */
 	protected array $css = [];
 
+	/** @var array<string, mixed> Attributes of the outer SVG for the current render, copied from the config on each draw */
+	protected array $attr = [];
+
 	/**
 	 * Initialises the graph with the given configuration.
 	 *
@@ -55,9 +58,6 @@ class graph {
 	 */
 	public function __construct(array $config) {
 		$this->config = \array_replace_recursive($this->config, $config);
-		if ($this->config['attr']['id'] === null) {
-			$this->config['attr']['id'] = \uniqid('ugraph');
-		}
 	}
 
 	/**
@@ -75,8 +75,33 @@ class graph {
 		$objects = [];
 		$i = 0;
 		$total = \count($sets);
-		foreach ($sets AS $item) {
-			$obj = '\\hexydec\\ugraph\\'.($item['type'] ?? 'dataset');
+
+		// count the datasets that render as side by side bars, so each can be given its own slot
+		$classes = [];
+		$slots = 0;
+		foreach ($sets AS $key => $item) {
+			$classes[$key] = match ($item['type'] ?? 'dataset') {
+				'dataset' => dataset::class,
+				'line' => line::class,
+				'bar' => bar::class,
+				'radial' => radial::class,
+				'piedata' => piedata::class,
+				default => throw new \InvalidArgumentException('Dataset type "'.$item['type'].'" is not supported')
+			};
+			if (\constant($classes[$key].'::SPACE')) {
+				$slots++;
+			}
+		}
+
+		$slot = 0;
+		foreach ($sets AS $key => $item) {
+			$obj = $classes[$key];
+
+			// assign the bar slot
+			if (\constant($obj.'::SPACE')) {
+				$item['slot'] = $slot++;
+				$item['slots'] = $slots;
+			}
 
 			// set precision
 			$item['responsive'] = $responsive;
@@ -197,7 +222,8 @@ class graph {
 				$min = 100; // highest point to place to the tooltips
 				$x = null;
 				foreach ($points AS $item) {
-					foreach (\is_array($item[$i]) ? $item[$i] : [$item[$i]] AS $value) {
+					$point = $item[$i] ?? [];
+					foreach (\is_array($point) ? $point : [$point] AS $value) {
 						$group[] = $value->draw(null, $this->defs);
 
 						if ($value->x !== null && $value->y !== null) {
@@ -230,7 +256,7 @@ class graph {
 					$groups[] = $this->tag('g', [
 						'tabindex' => 0,
 						'role' => 'graphics-datagroup'
-					], \implode('', $group));
+					], \implode('', $group), false);
 				}
 			}
 
@@ -253,9 +279,21 @@ class graph {
 				'x' => '0',
 				'y' => '0',
 				'overflow' => 'visible'
-			], \implode('', $groups));
+			], \implode('', $groups), false);
 		}
 		return null;
+	}
+
+	/**
+	 * Resets the render state so the object can draw more than once, generating a new ID unless one is configured.
+	 *
+	 * @return void
+	 */
+	protected function reset() : void {
+		$this->defs = [];
+		$this->css = [];
+		$this->attr = $this->config['attr'];
+		$this->attr['id'] ??= \uniqid('ugraph');
 	}
 
 	/**
@@ -272,6 +310,7 @@ class graph {
 				'bottom' => 0,
 				'left' => 0
 			];
+			$this->reset();
 			$data = new data($data);
 			$sets = $this->getDatasets($this->config['datasets'] ?? [[]], $data);
 			$axes = $this->getAxes($this->config['axes'] ?? [[]], $sets);
@@ -289,12 +328,12 @@ class graph {
 
 				// compile definitions
 				if ($this->defs) {
-					$svg = $this->tag('defs', [], \implode('', $this->defs)).$svg;
+					$svg = $this->tag('defs', [], \implode('', $this->defs), false).$svg;
 				}
 
 				// render CSS
 				if ($this->css) {
-					$svg = $this->tag('style', [], $this->drawCss($this->config['attr']['id']), true).$svg;
+					$svg = $this->tag('style', [], $this->drawCss($this->attr['id']), false, true).$svg;
 				}
 
 				// render container
@@ -304,14 +343,14 @@ class graph {
 					'overflow' => 'visible',
 					'x' => 0,
 					'y' => 0
-				], $chart);
+				], $chart, false);
 
 				// compile final SVG
 				return $this->tag('svg', \array_merge([
 					'font-family' => $this->config['config']['font'],
 					'font-size' => $this->config['config']['size'],
 					'xmlns' => 'http://www.w3.org/2000/svg'
-				], $this->config['attr']), $svg);
+				], $this->attr), $svg, false);
 			}
 		}
 		return null;
@@ -323,10 +362,11 @@ class graph {
 	 * @param string $tag The tag name
 	 * @param array $attr Associative array of attributes
 	 * @param string|int|float|null $content The tag content or null for self-closing
+	 * @param bool $encode Whether to HTML encode the content, pass false when the content is already encoded or is markup
 	 * @param bool $cdata Whether to wrap content in a CDATA section
 	 * @return string The rendered tag markup
 	 */
-	public static function tag(string $tag, array $attr = [], string|int|float|null $content = null, bool $cdata = false) : string {
+	public static function tag(string $tag, array $attr = [], string|int|float|null $content = null, bool $encode = true, bool $cdata = false) : string {
 		$xml = '<'.$tag;
 		foreach ($attr AS $key => $item) {
 			if ($item !== null) {
@@ -343,7 +383,16 @@ class graph {
 				$xml .= '"';
 			}
 		}
-		$xml .= $content !== null ? '>'.($cdata ? '<![CDATA['.$content.']]>' : $content).'</'.$tag.'>' : '/>';
+		if ($content === null) {
+			$xml .= '/>';
+		} else {
+			if ($cdata) {
+				$content = '<![CDATA['.$content.']]>';
+			} elseif ($encode && \is_string($content)) {
+				$content = \htmlspecialchars($content);
+			}
+			$xml .= '>'.$content.'</'.$tag.'>';
+		}
 		return $xml;
 	}
 
@@ -425,14 +474,20 @@ class graph {
 	 * Formats a value using an optional decorator callback.
 	 *
 	 * @param int|float|string|array|null $value The value to decorate
-	 * @param \Closure|string|null $decorator Optional callback or string to format the value
+	 * @param ?\Closure $decorator Optional callback to format the value
 	 * @param array $config Additional configuration passed to the decorator
 	 * @return ?string The decorated string value or null
 	 */
 	public static function decorate(int|float|string|array|null $value, ?\Closure $decorator = null, array $config = []) : ?string {
+
+		// built-in functions passed as a first-class callable, e.g. number_format(...), reject extra arguments so only receive the value
+		if ($decorator !== null && (new \ReflectionFunction($decorator))->isInternal()) {
+			$internal = $decorator;
+			$decorator = fn (mixed $item) : mixed => $internal($item);
+		}
 		if (\is_array($value)) {
 			$result = [];
-			foreach (\array_filter($value) AS $item) {
+			foreach (\array_filter($value, fn (mixed $item) : bool => $item !== null) AS $item) {
 				$result[] = $decorator === null ? \strval($item) : $decorator($item, [], $config);
 			}
 			return \implode(' - ', $result);

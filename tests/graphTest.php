@@ -30,7 +30,7 @@ final class graphTest extends TestCase {
 	}
 
 	public function testTagWithCdata() : void {
-		$result = graph::tag('style', [], 'body{color:red}', true);
+		$result = graph::tag('style', [], 'body{color:red}', false, true);
 		$this->assertSame('<style><![CDATA[body{color:red}]]></style>', $result);
 	}
 
@@ -89,5 +89,17 @@ final class graphTest extends TestCase {
 	public function testDecorateNullWithDecorator() : void {
 		$decorator = fn ($value) => $value === null ? 'N/A' : \strval($value);
 		$this->assertSame('N/A', graph::decorate(null, $decorator));
+	}
+
+	public function testTagEncodesContentByDefault() : void {
+		$this->assertSame('<text>A &amp; &lt;B&gt;</text>', graph::tag('text', [], 'A & <B>'));
+	}
+
+	public function testTagDoesNotEncodeWhenDisabled() : void {
+		$this->assertSame('<g><rect/></g>', graph::tag('g', [], '<rect/>', false));
+	}
+
+	public function testDecorateArrayKeepsZero() : void {
+		$this->assertSame('0 - 10', graph::decorate([0, 10]));
 	}
 }

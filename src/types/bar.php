@@ -2,6 +2,10 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph;
 
+/**
+ * @property-read int $slot
+ * @property-read int $slots
+ */
 class bar extends line {
 
 	/**
@@ -13,6 +17,12 @@ class bar extends line {
 	 * @var bool Whether the chart representation is filled by default
 	 */
 	const FILL = true;
+
+	/** @var int The position of this dataset amongst the bar datasets, which sets where its bars sit within each label */
+	protected int $slot = 0;
+
+	/** @var int The number of bar datasets in the chart */
+	protected int $slots = 1;
 
 	/**
 	 * Constructs a bar chart dataset
@@ -33,8 +43,13 @@ class bar extends line {
 		
 		// set default point colour
 		if (empty($config['points']['background'])) {
-			$colour = \is_string($config['background']) ? $config['background'] : $config['color'];
-			$config['points']['background'] = colour::brightness($colour, colour::isDark($colour) ? 30 : -30);
+			$colour = $config['background']['color'] ?? $config['background'];
+			if (!\is_string($colour)) {
+				$colour = $config['color']['color'] ?? $config['color'];
+			}
+			if (\is_string($colour)) {
+				$config['points']['background'] = colour::brightness($colour, colour::isDark($colour) ? 30 : -30);
+			}
 		}
 		parent::__construct($graph, $config, $data);
 	}
@@ -66,11 +81,12 @@ class bar extends line {
 			$attr = [
 				'class' => 'l',
 				'd' => \implode(' ', $bars),
-				'stroke' => $this->width ? $this->color : null,
+				'stroke' => $this->width ? $this->color?->getFill($defs) : null,
+				'stroke-opacity' => $this->width ? $this->color?->getOpacity() : null,
 				'stroke-width' => $this->width ?: null,
 				'stroke-dasharray' => $this->width ? $this->dash : null,
-				'fill' => $this->background->getFill($defs),
-				'fill-opacity' => $this->background->opacity,
+				'fill' => $this->background?->getFill($defs) ?? 'none',
+				'fill-opacity' => $this->background?->getOpacity(),
 				'vector-effect' => $this->responsive && $this->width ? 'non-scaling-stroke' : null
 			];
 			return graph::tag('path', $attr);
@@ -92,7 +108,11 @@ class bar extends line {
 			$field = $compare ? $this->comparefield : $this->field;
 			$range= $compare ? $this->comparerangefield : $this->rangefield;
 			while (($item = $this->data->get($field, $range, $i)) !== false) {
-				$this->{$key}[] = new barpoint($this, $labels, $this->axisobj, $i, $item[0] ?? $item, $item[1] ?? null);
+				[$y, $y2] = \array_map(
+					fn (mixed $value) : ?float => \is_numeric($value) ? \floatval($value) : null,
+					\is_array($item) ? $item : [$item, null]
+				);
+				$this->{$key}[] = new barpoint($this, $labels, $this->axisobj, $i, $y, $y2);
 				$i++;
 			}
 		}

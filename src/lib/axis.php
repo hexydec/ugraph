@@ -139,7 +139,12 @@ class axis {
 		// set the axis min and max
 		$min = $this->min ?? $this->{$reverse ? 'getMax' : 'getMin'}($sets, $this->type, $nice);
 		$max = $this->max ?? $this->{$reverse ? 'getMin' : 'getMax'}($sets, $this->type);
-		if ($min === $max) {
+
+		// a reversed axis runs from its largest to smallest value, which a configured min and max must also do
+		if ($reverse && $min < $max) {
+			[$min, $max] = [$max, $min];
+		}
+		if (\floatval($min) === \floatval($max)) {
 			if ($this->min === null) {
 				${$reverse ? 'max' : 'min'}--;
 			}
@@ -148,8 +153,11 @@ class axis {
 			}
 		}
 
-		// calculate lines and steps
-		$lines = \min($this->lines, $sets[0]->data->length);
+		// calculate lines and steps, an axis of labels cannot have more lines than there are labels
+		if ($this->steps !== null && $this->steps <= 0) {
+			throw new \InvalidArgumentException('Axis steps must be greater than zero');
+		}
+		$lines = $nice ? $this->lines : \min($this->lines, $sets[0]->data->length);
 		$steps = $this->steps ?? $this->getSteps($min, $max, $lines, !$nice, $nice);
 
 		// add up to next step to top
@@ -227,11 +235,10 @@ class axis {
 	 * @param int $lines The number of grid lines to target
 	 * @param bool $round Whether to round steps to whole numbers
 	 * @param bool $nice Whether to use nice number rounding
-	 * @return float The calculated step size
+	 * @return float The calculated step size, which is always positive, even when the axis is reversed
 	 */
 	protected function getSteps(float $min, float $max, int $lines = 10, bool $round = false, bool $nice = false) : float {
-		$reverse = $min > $max;
-		$range = $max - $min;
+		$range = \abs($max - $min);
 		$steps = $range / \max($lines - 1, 1); // where there is only one row of data, $lines may be 1
 
 		// where the labels are fixed, steps cannot be fractional, or less than one as the axis would never be stepped through
@@ -240,7 +247,7 @@ class axis {
 
 		// find a good number to step up with
 		} else {
-			return $nice ? $this->getNiceNumber($steps, !$reverse) : $steps;
+			return $nice ? $this->getNiceNumber($steps, true) : $steps;
 		}
 	}
 
@@ -252,28 +259,62 @@ class axis {
 	 * @return float The rounded nice number
 	 */
 	protected function getNiceNumber(float $value, bool $up = false) : float {
-		$prec = (int) \strpos(\strrev(\strval($value)), ".") * -1;
-		$max = $up ? $value * 1.1 : $value / 1.1; // allowed to be up to 10% bigger or smaller
-		$test = $value;
-		do {
-			$value = $test;
-			$multiplier = \pow(10, ++$prec);
-			$test = $up ? \ceil($value / $multiplier) * $multiplier : \floor($value / $multiplier) * $multiplier;
-		} while ($up ? $test < $max : $test > $max);
-		return $value;
+
+		// negative numbers are rounded as positive numbers in the opposite direction
+		if ($value < 0) {
+			return $this->getNiceNumber($value * -1, !$up) * -1;
+		} else {
+			$prec = (int) \strpos(\strrev(\strval($value)), ".") * -1;
+			$max = $up ? $value * 1.1 : $value / 1.1; // allowed to be up to 10% bigger or smaller
+			$test = $value;
+			do {
+				$value = $test;
+				$multiplier = \pow(10, ++$prec);
+				$test = $up ? \ceil($value / $multiplier) * $multiplier : \floor($value / $multiplier) * $multiplier;
+			} while ($up ? $test < $max : $test > $max);
+			return $value;
+		}
+	}
+
+	/**
+	 * Calculates the values at each step of the axis, from min to max.
+	 *
+	 * @param float $steps The step size between each value
+	 * @return array<int, float> The value at each step, keyed by the step number
+	 */
+	public function getStepValues(float $steps) : array {
+		$values = [];
+		$range = \abs($this->max - $this->min);
+		$count = (int) \floor(\round($range / $steps, 6));
+		$direction = $this->max < $this->min ? -1 : 1;
+		for ($n = 0; $n <= $count; $n++) {
+			$values[] = \round($this->min + $n * $steps * $direction, 10); // removes floating point noise from the accumulated value
+		}
+		return $values;
+	}
+
+	/**
+	 * Converts an axis value to its percentage position along the axis, measured from the min value.
+	 *
+	 * @param float $value The axis value
+	 * @return float The percentage position
+	 */
+	public function getPosition(float $value) : float {
+		return 100 / ($this->max - $this->min) * ($value - $this->min);
 	}
 
 	/**
 	 * Retrieves the corresponding label for the requested data point
-	 * 
-	 * @param int $i The index of the data item to select the label for
+	 *
+	 * @param int|float $i The index of the data item to select the label for, or the value for a numeric axis
 	 * @param ?\Closure $decorator An optional callback to decorate the label
 	 * @param array $config A configration array to pass to the callback
 	 * @return ?string The decorated label, or null if there is no label
 	 */
-	public function getLabel(int $i, ?\Closure $decorator = null, array $config = []) : ?string {
-		if ($this->type !== 'labels' || ($label = $this->sets[0]->get($i)) !== false) {
-			return graph::decorate($label ?? $i, $decorator, \array_merge(['data' => $this->sets[0]->data, 'index' => $i], $config));
+	public function getLabel(int|float $i, ?\Closure $decorator = null, array $config = []) : ?string {
+		$label = $this->type === 'labels' ? $this->sets[0]->get((int) $i) : $i;
+		if ($label !== false) {
+			return graph::decorate($label ?? $i, $decorator, \array_merge(['data' => $this->sets[0]->data, 'index' => (int) $i], $config));
 		}
 		return null;
 	}
@@ -281,15 +322,13 @@ class axis {
 	/**
 	 * Retrieves a data value for a given index and field.
 	 *
-	 * @param int $i The data index
-	 * @param string $field The data field key to retrieve
+	 * @param int|float $i The data index
+	 * @param string|int $field The data field key to retrieve
 	 * @return ?string The value, or null if not found
 	 */
-	public function getValue(int $i, string $field) : ?string {
-		if (($href = $this->sets[0]->data->get($field, null, $i)) !== false) {
-			return $href;
-		}
-		return null;
+	public function getValue(int|float $i, string|int $field) : ?string {
+		$value = $this->sets[0]->data->get($field, null, (int) $i);
+		return $value === false || $value === null ? null : \strval($value);
 	}
 
 	/**

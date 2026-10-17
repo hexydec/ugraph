@@ -123,4 +123,10 @@ final class dataTest extends TestCase {
 		$data = new data(self::$dataset);
 		$this->assertSame(self::$dataset[1], $data[1]);
 	}
+
+	public function testMinMaxOfNumericStrings() : void {
+		$data = new data([['value' => '100'], ['value' => '20.5'], ['value' => null], ['value' => '300']]);
+		$this->assertSame(20.5, $data->min('value'));
+		$this->assertSame(300, $data->max('value'));
+	}
 }

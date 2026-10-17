@@ -5,6 +5,67 @@ use PHPUnit\Framework\TestCase;
 
 final class radarTest extends TestCase {
 
+	use svgAssertions;
+
+	protected static array $data = [
+		['label' => 'Speed', 'value' => 80],
+		['label' => 'Power', 'value' => 60],
+		['label' => 'Range', 'value' => 70],
+		['label' => 'Armor', 'value' => 90],
+	];
+
+	public function testAllEqualValuesRender() : void {
+		$this->render(['type' => 'radar', 'labels' => ['field' => 'label'], 'datasets' => [['field' => 'value']]], [
+			['label' => 'A', 'value' => 5],
+			['label' => 'B', 'value' => 5],
+			['label' => 'C', 'value' => 5],
+		]);
+	}
+
+	public function testRendersWithoutDatasets() : void {
+		$this->render(['type' => 'radar'], [1, 2, 3]);
+	}
+
+	public function testNumericLabelsRender() : void {
+		$svg = $this->render(['type' => 'radar', 'labels' => ['field' => 'label', 'type' => 'number'], 'datasets' => [['field' => 'value']]], [
+			['label' => 1, 'value' => 5],
+			['label' => 2, 'value' => 6],
+			['label' => 3, 'value' => 7],
+		]);
+		$this->assertCount(3, $this->getAttributes($svg, '//s:svg[@class="lx"]', 'x'));
+	}
+
+	public function testDecoratorReturningNullSkipsOnlyThatLabel() : void {
+		$svg = $this->render([
+			'type' => 'radar',
+			'labels' => ['field' => 'label', 'decorator' => fn (mixed $value) : ?string => $value === 'Power' ? null : $value],
+			'datasets' => [['field' => 'value']]
+		], self::$data);
+		$labels = new \DOMXPath($this->assertValidSvg($svg));
+		$labels->registerNamespace('s', 'http://www.w3.org/2000/svg');
+		$text = \array_map(fn (\DOMNode $node) : string => $node->textContent, \iterator_to_array($labels->query('//s:svg[@class="lx"]/s:text') ?: []));
+		$this->assertSame(['Speed', 'Range', 'Armor'], $text);
+	}
+
+	public function testGridHasOneLinePerItem() : void {
+		$svg = $this->render(['type' => 'radar', 'labels' => ['field' => 'label'], 'datasets' => [['field' => 'value']]], self::$data);
+		$this->assertCount(4, $this->getAttributes($svg, '//s:line[@x1="50"]', 'x2'));
+	}
+
+	public function testReversedAxisPlotsMaximumAtCentre() : void {
+		$svg = $this->render([
+			'type' => 'radar',
+			'labels' => ['field' => 'label'],
+			'axes' => [['min' => 0, 'max' => 100, 'reverse' => true]],
+			'datasets' => [['field' => 'value', 'animation' => null]]
+		], [
+			['label' => 'A', 'value' => 100],
+			['label' => 'B', 'value' => 0],
+			['label' => 'C', 'value' => 100],
+		]);
+		$this->assertStringStartsWith('M50,50L', $this->getAttributes($svg, '//s:foreignObject//s:path[@d]', 'd')[0]);
+	}
+
 	public function testRadarChartContainsSvg() : void {
 		$chart = new ugraph([
 			'type' => 'radar',

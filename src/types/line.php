@@ -88,73 +88,134 @@ class line extends dataset {
 	 */
 	public function drawGraph(axis $labels, array &$defs = [], bool $compare = false) : ?string {
 		if (($points = $this->getPoints($labels, $compare)) !== false) {
-			$prec = $this->precision;
-			$low = [];
-			$high = [];
-			$start = [];
 
-			// render first part of onpage box
-			if (!\is_array($points[0]) && $this->background !== null) {
-				$low[] = 'M-10,'.\round($points[0]->y, $prec);
-				$cmd = 'L';
+			// split the points into runs, each gap in the data ends a run
+			$runs = [];
+			$run = [];
+			foreach ($points AS $item) {
+				if (\is_array($item) || ($item->x !== null && $item->y !== null)) {
+					$run[] = $item;
+				} elseif ($run) {
+					$runs[] = $run;
+					$run = [];
+				}
+			}
+			if ($run) {
+				$runs[] = $run;
+			}
+
+			if ($runs) {
+
+				// get render line and fill settings
+				$colour = $compare ? $this->comparecolor : $this->color;
+				$background = $compare ? $this->comparebackground : $this->background;
+				$width = $compare ? $this->comparewidth : $this->width;
+				$dash = $compare ? $this->comparedash : $this->dash;
+				$stroke = [
+					'stroke' => $colour?->getFill($defs),
+					'stroke-opacity' => $colour?->getOpacity(),
+					'stroke-width' => $colour !== null ? $width : null,
+					'stroke-dasharray' => $colour !== null ? (\is_array($dash) ? \implode(' ', $dash) : $dash) : null
+				];
+				$fill = [
+					'fill' => $background?->getFill($defs) ?? 'none',
+					'fill-opacity' => $background?->getOpacity()
+				];
+
+				// an area with gaps is filled and stroked separately, so the stroke does not run down the edges of each gap
+				$range = \is_array($runs[0][0]);
+				$area = !$range && $background !== null;
+				$gaps = \count($runs) > 1 || $runs[0][0] !== $points[0] || \end($runs[0]) !== \end($points);
+				if ($area && $gaps) {
+					return $this->drawPath($this->getRunPaths($runs, $points, true), ['fill' => $fill['fill'], 'fill-opacity' => $fill['fill-opacity']])
+						.$this->drawPath($this->getRunPaths($runs, $points, false), \array_merge($stroke, ['fill' => 'none']));
+				}
+				return $this->drawPath($this->getRunPaths($runs, $points, $area), \array_merge($stroke, $fill));
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Builds the path data for each run of points, along with the matching path to animate from.
+	 *
+	 * @param array<array<point|array<point>>> $runs The runs of consecutive points
+	 * @param array<point|array<point>> $points All of the points, used to determine whether a run reaches the edge of the chart
+	 * @param bool $close Whether to close each run into a filled area below the line
+	 * @return array{0: string, 1: string} The path data and the path data to animate from
+	 */
+	protected function getRunPaths(array $runs, array $points, bool $close) : array {
+		$prec = $this->precision;
+		$low = [];
+		$start = [];
+		foreach ($runs AS $run) {
+			$first = $run[0] === $points[0];
+			$last = \end($run) === \end($points);
+			$high = [];
+			$base = [];
+			$cmd = 'M';
+
+			// extend the first area off the left of the chart
+			if ($close && $first) {
+				$low[] = 'M-10,'.\round($run[0]->y, $prec);
 				$start[] = 'M-10,100';
-			} else {
-				$cmd = 'M';
+				$cmd = 'L';
 			}
 
 			// render data points
-			foreach ($points AS $item) {
+			foreach ($run AS $item) {
 				if (\is_array($item)) {
 					$low[] = $cmd.\round($item[0]->x, $prec).','.\round($item[0]->y, $prec);
-					$cmd = 'L';
-					$high[] = $cmd.\round($item[1]->x, $prec).','.\round($item[1]->y, $prec);
+					$start[] = $cmd.\round($item[0]->x, $prec).',100';
+					$high[] = 'L'.\round($item[1]->x, $prec).','.\round($item[1]->y, $prec);
+					$base[] = 'L'.\round($item[1]->x, $prec).',100';
 				} else {
 					$low[] = $cmd.\round($item->x, $prec).','.\round($item->y, $prec);
-					$cmd = 'L';
 					$start[] = $cmd.\round($item->x, $prec).',100';
 				}
+				$cmd = 'L';
 			}
 
-			// render rest of the box
+			// close the range or the area below the line, extending the last area off the right of the chart
 			if ($high) {
-				$low = \array_merge($low, \array_reverse($high));
-			} elseif ($this->background !== null) {
-				$low[] = 'h10V110H0';
-				$start[] = 'h10V110H0';
+				\array_push($low, ...\array_reverse($high));
+				\array_push($start, ...\array_reverse($base));
+			} elseif ($close) {
+				$end = ($last ? 'h10' : '').'V110H'.($first ? '-10' : \round($run[0]->x, $prec)).'Z';
+				$low[] = $end;
+				$start[] = $end;
 			}
-
-			// animate
-			if ($this->animation !== null) {
-				$animation = graph::tag('animate', [
-					'attributeName' => 'd',
-					'dur' => $this->animation.'s',
-					'values' => \implode('', $start).';'.\implode('', $low),
-					'fill' => 'freeze',
-					'calcMode' => 'spline',
-					'keySplines' => '0 0.25 0.25 1',
-					'begin' => $this->index ? ($this->index * $this->animation).'s' : null
-				]);
-			}
-			
-			// get render line and fill settings
-			$colour = $compare ? $this->comparecolor : $this->color;
-			$background = $compare ? $this->comparebackground : $this->background;
-			$width = $compare ? $this->comparewidth : $this->width;
-			$dash = $compare ? $this->comparedash : $this->dash;
-
-			// render path
-			$attr = [
-				'class' => 'l',
-				'd' => $this->animation ? null : \implode('', $low),
-				'stroke' => $colour !== null ? $colour->getFill($defs) : null,
-				'stroke-width' => $colour !== null ? $width : null,
-				'stroke-dasharray' => $colour !== null ? $dash : null,
-				'fill' => $background !== null ? $background->getFill($defs) : 'none',
-				'vector-effect' => $this->responsive ? 'non-scaling-stroke' : null
-			];
-			return graph::tag('path', $attr, $animation ?? null);
 		}
-		return null;
+		return [\implode('', $low), \implode('', $start)];
+	}
+
+	/**
+	 * Renders a path for the line chart, animating it from the bottom of the chart when animation is on.
+	 *
+	 * @param array{0: string, 1: string} $paths The path data and the path data to animate from
+	 * @param array<string, mixed> $attr The stroke and fill attributes
+	 * @return string The SVG path markup
+	 */
+	protected function drawPath(array $paths, array $attr) : string {
+		[$d, $start] = $paths;
+		$animation = null;
+		if ($this->animation !== null) {
+			$animation = graph::tag('animate', [
+				'attributeName' => 'd',
+				'dur' => $this->animation.'s',
+				'values' => $start.';'.$d,
+				'fill' => 'freeze',
+				'calcMode' => 'spline',
+				'keySplines' => '0 0.25 0.25 1',
+				'begin' => $this->index ? ($this->index * $this->animation).'s' : null
+			]);
+		}
+		return graph::tag('path', \array_merge([
+			'class' => 'l',
+			'd' => $this->animation ? null : $d,
+		], $attr, [
+			'vector-effect' => $this->responsive ? 'non-scaling-stroke' : null
+		]), $animation, false);
 	}
 
 	/**
@@ -177,18 +238,20 @@ class line extends dataset {
 				} elseif (($value = $labels->sets[0]->get($i)) !== null) {
 					$value -= $labels->min;
 				}
-				if ($value !== null) {
-					if (\is_array($item)) {
-						$points = [];
-						foreach ($item AS $val) {
-							$pos = $this->getPosition($labels, $value, \floatval($val));
-							$points[] = new point($config, $pos['x'], $pos['y']);
-						}
-						$this->{$key}[] = $points;
-					} else {
-						$pos = $this->getPosition($labels, $value, \floatval($item));
-						$this->{$key}[] = new point($config, $pos['x'], $pos['y']);
+				// points with a missing value have no position, which leaves a gap in the line
+				$values = \is_array($item) ? $item : [$item];
+				if ($value === null || \in_array(null, $values, true)) {
+					$this->{$key}[] = new point($config);
+				} elseif (\is_array($item)) {
+					$points = [];
+					foreach ($item AS $val) {
+						$pos = $this->getPosition($labels, $value, \floatval($val));
+						$points[] = new point($config, $pos['x'], $pos['y']);
 					}
+					$this->{$key}[] = $points;
+				} else {
+					$pos = $this->getPosition($labels, $value, \floatval($item));
+					$this->{$key}[] = new point($config, $pos['x'], $pos['y']);
 				}
 				$i++;
 			}
