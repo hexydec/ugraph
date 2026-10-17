@@ -139,9 +139,10 @@ class graph {
 	 *
 	 * @param array $axis Label axis configuration
 	 * @param data $data The data object containing chart data
+	 * @param bool $space Whether to leave space at each end of the axis for items drawn either side of each value
 	 * @return axis The labels axis object
 	 */
-	protected function getLabels(array $axis, data $data) : axis {
+	protected function getLabels(array $axis, data $data, bool $space = false) : axis {
 
 		// create a dataset object to hold the label data
 		$set = new dataset($this, [
@@ -151,7 +152,7 @@ class graph {
 		$axis['labels'] = $axis; // must merge config as axis labels also
 
 		// get the axis
-		return new axis($axis, [$set]);
+		return new axis($axis, [$set], $space);
 	}
 
 	/**
@@ -173,10 +174,9 @@ class graph {
 	 * @param axis $labels The labels axis object
 	 * @param array $sets Array of dataset objects
 	 * @param array $padding Padding values modified by reference
-	 * @param float $spacing Spacing between points
 	 * @return ?string The rendered points SVG or null
 	 */
-	protected function drawPoints(axis $labels, array $sets, &$padding = [], float $spacing = 0) : ?string {
+	protected function drawPoints(axis $labels, array $sets, &$padding = []) : ?string {
 		$groups = [];
 		$points = [];
 

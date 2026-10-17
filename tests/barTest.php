@@ -82,6 +82,19 @@ final class barTest extends TestCase {
 		$this->assertEqualsWithDelta([50, 50], \array_column($bars, 'width'), 0.01);
 	}
 
+	public function testLinePointsAlignWithBarCentres() : void {
+		$svg = $this->render([
+			'type' => 'line',
+			'labels' => ['field' => 'label'],
+			'datasets' => [['field' => 'value'], ['field' => 'value', 'type' => 'bar']]
+		], [
+			['label' => 'A', 'value' => 10],
+			['label' => 'B', 'value' => 20],
+		]);
+		$this->assertSame(['25%', '75%'], $this->getAttributes($svg, '//s:svg[@class="p"]/s:g/s:svg[@class="c"]', 'x'));
+		$this->assertSame(['25%', '75%'], $this->getAttributes($svg, '//s:svg[not(@class) and s:text]', 'x'));
+	}
+
 	public function testBarDatasetsOnDifferentAxesDoNotOverlap() : void {
 		$svg = $this->render([
 			'type' => 'bar',

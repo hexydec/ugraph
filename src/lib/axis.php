@@ -46,8 +46,8 @@ class axis {
 	/** @var bool Whether to flip the axis direction */
 	protected bool $reverse = false;
 
-	/** @var bool Whether to add spacing for bar-type datasets */
-	protected bool $space = false;
+	/** @var float The space at each end of the axis as a percentage, so items drawn either side of the first and last values fit within the chart */
+	protected float $padding = 0;
 
 	/** @var data The data object for this axis */
 	protected data $data;
@@ -112,8 +112,9 @@ class axis {
 	 * 
 	 * @param array $config A configuration array
 	 * @param array<dataset> $sets An array of dataset objects
+	 * @param bool $space Whether to leave space at each end of the axis for items drawn either side of each value, such as bars
 	 */
-	public function __construct(array $config, array $sets) {
+	public function __construct(array $config, array $sets, bool $space = false) {
 		$this->data = $sets[0]->data;
 
 		// copy config to properties
@@ -177,13 +178,9 @@ class axis {
 			}
 		}
 
-		// set the axis to the dataset
+		// leave half a band at each end when spaced, and set the axis to the dataset
+		$this->padding = $space && $this->data->length ? 50 / $this->data->length : 0;
 		foreach ($sets AS $item) {
-
-			// does the dataset take up space left and right of the centrepoint
-			if ($item::SPACE) {
-				$this->space = true;
-			}
 			$item->axisobj = $this;
 		}
 		$this->sets = $sets;
@@ -294,13 +291,33 @@ class axis {
 	}
 
 	/**
-	 * Converts an axis value to its percentage position along the axis, measured from the min value.
+	 * Converts an axis value to its percentage position along the axis, measured from the min value and inset by the padding at each end.
 	 *
 	 * @param float $value The axis value
 	 * @return float The percentage position
 	 */
 	public function getPosition(float $value) : float {
-		return 100 / ($this->max - $this->min) * ($value - $this->min);
+		return $this->padding + (100 - $this->padding * 2) / ($this->max - $this->min) * ($value - $this->min);
+	}
+
+	/**
+	 * Retrieves the width of the band each value occupies on a spaced axis.
+	 *
+	 * @return float The band width as a percentage, or 0 when the axis is not spaced
+	 */
+	public function getBand() : float {
+		return $this->padding * 2;
+	}
+
+	/**
+	 * Converts the index of a data row to its percentage position along the axis, using the value of the row on a number axis.
+	 *
+	 * @param int $i The index of the data row
+	 * @return ?float The percentage position, or null when the row has no value
+	 */
+	public function getIndexPosition(int $i) : ?float {
+		$value = $this->type === 'number' ? $this->sets[0]->get($i) : $i;
+		return \is_numeric($value) ? $this->getPosition(\floatval($value)) : null;
 	}
 
 	/**

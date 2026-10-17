@@ -233,24 +233,20 @@ class line extends dataset {
 			// make point objects
 			$i = 0;
 			while (($item = $this->get($i, $compare)) !== false) {
-				if ($labels->type !== 'number') {
-					$value = $i;
-				} elseif (($value = $labels->sets[0]->get($i)) !== null) {
-					$value -= $labels->min;
-				}
 				// points with a missing value have no position, which leaves a gap in the line
+				$x = $labels->getIndexPosition($i);
 				$values = \is_array($item) ? $item : [$item];
-				if ($value === null || \in_array(null, $values, true)) {
+				if ($x === null || \in_array(null, $values, true)) {
 					$this->{$key}[] = new point($config);
 				} elseif (\is_array($item)) {
 					$points = [];
 					foreach ($item AS $val) {
-						$pos = $this->getPosition($labels, $value, \floatval($val));
+						$pos = $this->getPosition($x, \floatval($val));
 						$points[] = new point($config, $pos['x'], $pos['y']);
 					}
 					$this->{$key}[] = $points;
 				} else {
-					$pos = $this->getPosition($labels, $value, \floatval($item));
+					$pos = $this->getPosition($x, \floatval($item));
 					$this->{$key}[] = new point($config, $pos['x'], $pos['y']);
 				}
 				$i++;
@@ -262,18 +258,16 @@ class line extends dataset {
 	/**
 	 * Calculates the x and y position for a data point within the chart area.
 	 *
-	 * @param axis $labels The label axis used for x-coordinate scaling
-	 * @param float $x The x data value
+	 * @param float $x The x position as a percentage, from the labels axis
 	 * @param float $y The y data value
 	 * @return array Associative array with 'x' and 'y' percentage positions
 	 */
-	protected function getPosition(axis $labels, float $x, float $y) : array {
-		$xdiv = $labels->max - $labels->min === 0.0 ? 0 : (1 / ($labels->max - $labels->min)) * 100;
+	protected function getPosition(float $x, float $y) : array {
 		$min = $this->axisobj->min;
 		$max = $this->axisobj->max;
 		$ydiv = $max - $min === 0.0 ? 0 : (1 / ($max - $min)) * 100;
 		return [
-			'x' => $xdiv * $x,
+			'x' => $x,
 			'y' => ($this->axisobj->max - $y) * $ydiv
 		];
 	}
