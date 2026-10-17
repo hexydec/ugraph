@@ -36,7 +36,7 @@ By default rows are spaced evenly. To position them by a numeric field, set the 
 
 Bars grow from zero, so negative values hang below it. When the axis does not cross zero, bars grow from the nearest edge. Each bar dataset is given its own slot within each label, so several datasets sit side by side. A fifth of each label's space is left empty between its bars and the next label's, set the dataset's `gap` to change this, or to `0` for bars that touch.
 
-Bars are filled with the dataset colour and have no border. Setting a `background` gives them a 2px border in the dataset colour, so a faded gradient makes them look like the fill of a line chart, as in the outlined bars example.
+Bars are filled with the dataset colour and outlined in a darker shade of it, as wide as the line of a line chart. Setting a `background` outlines them in the dataset colour instead, so a faded gradient makes them look like the fill of a line chart, as in the outlined bars example. Set `width` to `0` for no outline.
 
 ```php
 new chart(

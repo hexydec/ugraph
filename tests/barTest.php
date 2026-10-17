@@ -31,7 +31,37 @@ final class barTest extends TestCase {
 			['label' => 'A', 'value' => 10],
 			['label' => 'B', 'value' => 20],
 		]);
-		$this->assertSame(['#ff0000'], $this->getAttributes($svg, '//s:path[@class="l"]', 'stroke'));
+		$this->assertSame(['#ff0000'], $this->getAttributes($svg, '//s:path[@class="l"]', 'fill'));
+		$this->assertSame(['#990000'], $this->getAttributes($svg, '//s:path[@class="l"]', 'stroke'));
+		$this->assertSame(['2'], $this->getAttributes($svg, '//s:path[@class="l"]', 'stroke-width'));
+	}
+
+	public function testBarsHaveADarkerBorderByDefault() : void {
+		$svg = $this->render([
+			'type' => 'bar',
+			'labels' => ['field' => 'label'],
+			'datasets' => [['field' => 'value', 'color' => '#336699']]
+		], [
+			['label' => 'A', 'value' => 10],
+			['label' => 'B', 'value' => 20],
+		]);
+
+		// the bars and their hover highlights have a border a shade darker than the fill, as wide as a line
+		$this->assertSame(['#336699'], $this->getAttributes($svg, '//s:path[@class="l"]', 'fill'));
+		$this->assertSame(['#1f3e5c'], $this->getAttributes($svg, '//s:path[@class="l"]', 'stroke'));
+		$this->assertSame(['2'], $this->getAttributes($svg, '//s:path[@class="l"]', 'stroke-width'));
+		$this->assertSame(['#1f3e5c', '#1f3e5c'], $this->getAttributes($svg, '//s:svg[@class="p"]/s:g/s:rect', 'stroke'));
+	}
+
+	public function testBarsWithTheirOwnFillHaveABorderInTheDatasetColour() : void {
+		$svg = $this->render([
+			'type' => 'bar',
+			'labels' => ['field' => 'label'],
+			'datasets' => [['field' => 'value', 'color' => '#336699', 'background' => '#ccddee']]
+		], [
+			['label' => 'A', 'value' => 10],
+		]);
+		$this->assertSame(['#336699'], $this->getAttributes($svg, '//s:path[@class="l"]', 'stroke'));
 		$this->assertSame(['2'], $this->getAttributes($svg, '//s:path[@class="l"]', 'stroke-width'));
 	}
 

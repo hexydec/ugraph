@@ -10,12 +10,13 @@ class bar extends line {
 	const SPACE = true;
 
 	/**
-	 * Bars have no border unless they set their own fill
+	 * Bars filled with the dataset colour have a border of a slightly darker shade, so neighbouring bars are separated
 	 *
-	 * @return int The width in pixels
+	 * @return colour The border colour
 	 */
-	protected function getDefaultWidth() : int {
-		return $this->config->background === true ? 0 : 2;
+	protected function getBorderColour() : colour {
+		$colour = $this->color->colour;
+		return $this->config->background === true && \is_string($colour) ? new colour(colour::brightness($colour, -40), $this->color->opacity) : $this->color;
 	}
 
 	/**
@@ -64,8 +65,8 @@ class bar extends line {
 			return graph::tag('path', [
 				'class' => 'l',
 				'd' => \implode(' ', $bars),
-				'stroke' => $this->width ? $this->color->getFill($defs) : null,
-				'stroke-opacity' => $this->width ? $this->color->getOpacity() : null,
+				'stroke' => $this->width ? $this->border->getFill($defs) : null,
+				'stroke-opacity' => $this->width ? $this->border->getOpacity() : null,
 				'stroke-width' => $this->width ?: null,
 				'stroke-dasharray' => $this->width ? self::getDash($this->config->dash) : null,
 				'fill' => $this->background?->getFill($defs) ?? 'none',

@@ -73,7 +73,7 @@ class barpoint {
 	public function draw(array &$defs = []) : string {
 		$dataset = $this->dataset;
 		$prec = $dataset->graph->config->precision;
-		$colour = $dataset->config->points->color;
+		$colour = $dataset->config->points->color ?? $dataset->border;
 		$background = $dataset->pointbackground;
 		$width = $dataset->width;
 		return graph::tag('rect', [
@@ -83,8 +83,8 @@ class barpoint {
 			'height' => \round($this->height, $prec).'%',
 			'fill' => $background?->getFill($defs),
 			'fill-opacity' => $background?->getOpacity(),
-			'stroke' => $width ? $colour?->getFill($defs) : null,
-			'stroke-opacity' => $width ? $colour?->getOpacity() : null,
+			'stroke' => $width ? $colour->getFill($defs) : null,
+			'stroke-opacity' => $width ? $colour->getOpacity() : null,
 			'stroke-width' => $width ?: null,
 			'vector-effect' => $dataset->graph->config->responsive && $width ? 'non-scaling-stroke' : null
 		]);
