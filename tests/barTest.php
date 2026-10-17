@@ -71,7 +71,7 @@ final class barTest extends TestCase {
 		$svg = $this->render([
 			'type' => 'line',
 			'labels' => ['field' => 'label'],
-			'datasets' => [['field' => 'value'], ['field' => 'value', 'type' => 'bar']]
+			'datasets' => [['field' => 'value'], ['field' => 'value', 'type' => 'bar', 'gap' => 0]]
 		], [
 			['label' => 'A', 'value' => 10],
 			['label' => 'B', 'value' => 20],
@@ -80,6 +80,22 @@ final class barTest extends TestCase {
 		$this->assertCount(2, $bars);
 		$this->assertEqualsWithDelta([0, 50], \array_column($bars, 'x'), 0.01);
 		$this->assertEqualsWithDelta([50, 50], \array_column($bars, 'width'), 0.01);
+	}
+
+	public function testBarsAreSeparatedByAGap() : void {
+		$svg = $this->render([
+			'type' => 'bar',
+			'labels' => ['field' => 'label'],
+			'datasets' => [['field' => 'a'], ['field' => 'b']]
+		], [
+			['label' => 'A', 'a' => 10, 'b' => 20],
+			['label' => 'B', 'a' => 20, 'b' => 10],
+		]);
+
+		// each label is half the width, the default gap leaves a fifth of it empty either side of the two bars, which touch
+		$bars = $this->getBars($svg);
+		$this->assertEqualsWithDelta([5, 25, 55, 75], \array_column($bars, 'x'), 0.01);
+		$this->assertEqualsWithDelta([20, 20, 20, 20], \array_column($bars, 'width'), 0.01);
 	}
 
 	public function testLinePointsAlignWithBarCentres() : void {
@@ -100,7 +116,7 @@ final class barTest extends TestCase {
 			'type' => 'bar',
 			'labels' => ['field' => 'label'],
 			'axes' => [[], ['position' => 'right']],
-			'datasets' => [['field' => 'a'], ['field' => 'b', 'axis' => 1]]
+			'datasets' => [['field' => 'a', 'gap' => 0], ['field' => 'b', 'axis' => 1, 'gap' => 0]]
 		], [
 			['label' => 'A', 'a' => 10, 'b' => 1000],
 			['label' => 'B', 'a' => 20, 'b' => 2000],

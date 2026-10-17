@@ -216,6 +216,7 @@ A series of values from the data, drawn as a line, bars, a radar area or pie sli
 | `animation` | float \| null | `0.5` | The duration of the drawing animation in seconds, or null for no animation. Must be at least 0. |
 | `decorator` | Closure \| false \| null | `null` | Formats each value, receiving the value and a context object, numbers are formatted when not set, false shows values as they are. |
 | `spacing` | int | `0` | The gap in pixels between the rings of a multi-dataset pie chart. Must be at least 0. |
+| `gap` | float \| null | `null` | The share of each label's space left empty between its bars and the next label's, set by the dataset type when not set. Must be at least 0 and at most 0.9. |
 | `points` | [points](#points) | see [points](#points) | The markers drawn at each data point. |
 
 ## points

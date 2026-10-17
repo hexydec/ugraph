@@ -88,10 +88,11 @@ class bar extends line {
 		if (!$points) {
 			$axis = $this->getAxis();
 			[$slot, $slots] = $this->getSlot();
+			$gap = $this->config->gap ?? 0.2;
 			$i = 0;
 			while (($item = $this->get($i, $compare)) !== false) {
 				[$y, $y2] = \is_array($item) ? $item : [$item, null];
-				$points[] = new barpoint($this, $labels, $axis, $i, $y, $y2, $slot, $slots);
+				$points[] = new barpoint($this, $labels, $axis, $i, $y, $y2, $slot, $slots, $gap);
 				$i++;
 			}
 
