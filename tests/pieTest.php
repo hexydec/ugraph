@@ -5,6 +5,57 @@ use PHPUnit\Framework\TestCase;
 
 final class pieTest extends TestCase {
 
+	use svgAssertions;
+
+	public function testSingleSliceDrawsFullCircle() : void {
+		$svg = $this->render([
+			'type' => 'pie',
+			'labels' => ['field' => 'label'],
+			'datasets' => [['field' => 'value']]
+		], [
+			['label' => 'A', 'value' => 10],
+			['label' => 'B', 'value' => 0],
+		]);
+
+		// the slice is drawn as two half circles, through the bottom of the circle
+		$paths = $this->getAttributes($svg, '//s:path[@class="l"][@fill]', 'd');
+		$this->assertStringContainsString('A100,100 0,0,1 0,100A100,100 0,0,1', $paths[0]);
+	}
+
+	public function testRendersWithoutDatasets() : void {
+		$this->render(['type' => 'pie'], [2, 5, 7, 8, 3]);
+	}
+
+	public function testDoughnutSliceHasInnerArc() : void {
+		$svg = $this->render([
+			'type' => 'pie',
+			'radius' => 50,
+			'labels' => ['field' => 'label'],
+			'datasets' => [['field' => 'value']]
+		], [
+			['label' => 'A', 'value' => 50],
+			['label' => 'B', 'value' => 50],
+		]);
+		$paths = $this->getAttributes($svg, '//s:path[@class="l"][@fill]', 'd');
+		$this->assertSame(4, \substr_count($paths[0], 'A'));
+		$this->assertStringEndsWith('Z', $paths[0]);
+	}
+
+	public function testHiddenLabelsDoNotMoveTheFollowingLabels() : void {
+		$data = [
+			['label' => 'Tiny', 'value' => 1],
+			['label' => 'Half', 'value' => 99],
+			['label' => 'Rest', 'value' => 100],
+		];
+		$svg = $this->render(['type' => 'pie', 'labels' => ['field' => 'label'], 'datasets' => [['field' => 'value']]], $data);
+
+		// the tiny slice's label is hidden, the last label sits in the middle of the left half
+		$this->assertSame(['dominant-baseline' => 2], ['dominant-baseline' => \count($this->getAttributes($svg, '//s:svg[@class="lx"]/s:text', 'dominant-baseline'))]);
+		$x = $this->getAttributes($svg, '//s:svg[@class="lx"]', 'x');
+		$this->assertCount(2, $x);
+		$this->assertSame('0%', $x[1]);
+	}
+
 	public function testPieChartContainsSvg() : void {
 		$chart = new ugraph([
 			'type' => 'pie',

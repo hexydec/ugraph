@@ -47,7 +47,7 @@ class point {
 		$colours = ['color', 'background'];
 		foreach (\array_keys(\get_object_vars($this)) AS $key) {
 			if (\array_key_exists($key, $config)) {
-				if (\in_array($key, $colours)) {
+				if (\in_array($key, $colours) && $config[$key] !== null) {
 					$config[$key] = new colour($config[$key]['color'] ?? $config[$key], $config[$key]['opacity'] ?? null);
 				}
 				$this->{$key} = $config[$key];
@@ -70,17 +70,18 @@ class point {
 			// render circle
 			$svg = graph::tag($this->type, [
 				'r' => $this->radius,
-				'stroke' => $this->color,
+				'stroke' => $this->color?->getFill($defs),
+				'stroke-opacity' => $this->color?->getOpacity(),
 				'stroke-width' => $this->width,
-				'fill' => $this->background->getFill($defs),
-				'fill-opacity' => $this->background->opacity,
+				'fill' => $this->background?->getFill($defs),
+				'fill-opacity' => $this->background?->getOpacity(),
 			]);
 			return graph::tag('svg', [
 				'class' => 'c',
 				'x' => \round($this->x, $this->precision).'%',
 				'y' => \round($this->y, $this->precision).'%',
 				'overflow' => 'visible'
-			], $svg);
+			], $svg, false);
 		}
 		return null;
 	}

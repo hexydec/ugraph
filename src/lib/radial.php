@@ -52,18 +52,14 @@ class radial extends dataset {
 			$rad = 50;
 
 			// setup variables
-			$min = $this->axisobj->min;
-			$max = $this->axisobj->max;
-			$range = $max - $min; // range of the axis
+			$axis = $this->axisobj;
 			$deg = 360 / $labels->data->length; // how many degrees per data item
-			$step = $rad / $range; // divider to work out radius of each point
-			$reverse = $this->axisobj->reverse;
 
-			// pre-calculate point positions
+			// pre-calculate point positions, the axis is already reversed by swapping its min and max
 			$i = 0;
-			while (($item = $this->data->get($this->field, $this->rangefield, $i)) !== false) {
+			while (($item = $this->data->get($compare ? $this->comparefield : $this->field, null, $i)) !== false) {
 				if ($item !== null) {
-					$radius = $step * ($reverse ? $max - $item : $item - $min); // work out the radius position
+					$radius = $rad / 100 * $axis->getPosition($item); // work out the radius position
 					$angle = ($i * $deg - 90) * self::RADIANS; // work out the angle, rotate backwards 90deg
 					$this->{$key}[] = new point($config, $rad + $radius * \cos($angle), $rad + $radius * \sin($angle));
 				} else {

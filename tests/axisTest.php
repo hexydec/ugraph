@@ -65,4 +65,56 @@ final class axisTest extends TestCase {
 		]);
 		$this->assertNull($axis->getLabel(99));
 	}
+
+	public function testFractionalStepsHaveDistinctLabels() : void {
+		$axis = $this->createAxis([['value' => 0.1], ['value' => 0.7], ['value' => 1.4]], ['min' => 0, 'max' => 1, 'steps' => 0.25]);
+		$values = $axis->getStepValues($axis->labels['steps']);
+		$this->assertSame([0.0, 0.25, 0.5, 0.75, 1.0], $values);
+		$this->assertSame(['0', '0.25', '0.5', '0.75', '1'], \array_map(fn (float $value) : ?string => $axis->getLabel($value), $values));
+	}
+
+	public function testStepValuesDoNotAccumulateFloatingPointError() : void {
+		$axis = $this->createAxis([['value' => 0], ['value' => 1]], ['min' => 0, 'max' => 1, 'steps' => 0.1]);
+		$values = $axis->getStepValues(0.1);
+		$this->assertCount(11, $values);
+		$this->assertSame(0.3, $values[3]);
+		$this->assertSame(1.0, $values[10]);
+	}
+
+	public function testAllEqualValuesExpandTheRange() : void {
+		$axis = $this->createAxis([['value' => 5], ['value' => 5]]);
+		$this->assertLessThan($axis->max, $axis->min);
+		$this->assertGreaterThan(0, $axis->steps);
+	}
+
+	public function testReversedAxisHasPositiveSteps() : void {
+		$axis = $this->createAxis([['value' => 0], ['value' => 100]], ['reverse' => true]);
+		$this->assertGreaterThan($axis->max, $axis->min);
+		$this->assertGreaterThan(0, $axis->steps);
+		$values = $axis->getStepValues($axis->steps);
+		$this->assertSame($axis->min, \reset($values));
+		$this->assertEqualsWithDelta(0, $axis->getPosition($axis->min), 0.001);
+		$this->assertEqualsWithDelta(100, $axis->getPosition($axis->max), 0.001);
+	}
+
+	public function testNegativeMinimumIsRoundedDown() : void {
+		$axis = $this->createAxis([['value' => -37], ['value' => 50]]);
+		$this->assertLessThanOrEqual(-37, $axis->min);
+	}
+
+	public function testZeroStepsThrows() : void {
+		$this->expectException(\InvalidArgumentException::class);
+		$this->createAxis([['value' => 1], ['value' => 2]], ['steps' => 0]);
+	}
+
+	public function testValueAxisLinesAreNotLimitedByRowCount() : void {
+		$axis = $this->createAxis([['value' => 0], ['value' => 100]]);
+		$this->assertGreaterThan(2, \count($axis->getStepValues($axis->steps)));
+	}
+
+	public function testGetValueAcceptsFloatAndReturnsString() : void {
+		$axis = $this->createAxis([['value' => 1, 'id' => 7], ['value' => 2, 'id' => 8]]);
+		$this->assertSame('8', $axis->getValue(1.0, 'id'));
+		$this->assertNull($axis->getValue(5, 'id'));
+	}
 }

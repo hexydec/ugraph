@@ -13,7 +13,10 @@ class radar extends graph {
 	 */
 	public function __construct(array $config) {
 
-		// set dataset type to radial
+		// create default dataset, and set dataset type to radial
+		if (empty($config['datasets'])) {
+			$config['datasets'] = [[]];
+		}
 		foreach ($config['datasets'] AS &$item) {
 			if (empty($item['type'])) {
 				$item['type'] = 'radial';
@@ -32,17 +35,19 @@ class radar extends graph {
 	protected function drawAxisCircles(axis $axis) : string {
 		$circles = [];
 		$rad = 50;
-		$step = ($rad / ($axis->max - $axis->min)) * $axis->grid['steps'];
 		$prec = $this->config['precision'];
 
-		// work out end offset
-		for ($i = $step; \round($i, $prec) <= $rad; $i += $step) { // must round as can be slightly too large to draw last circle
-			$circles[] = $this->tag('circle', [
-				'cx' => $rad,
-				'cy' => $rad,
-				'r' => \round($i, $prec),
-				'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null
-			]);
+		// draw a circle at each step, except the centre
+		foreach ($axis->getStepValues($axis->grid['steps']) AS $value) {
+			$r = \round($rad / 100 * $axis->getPosition($value), $prec);
+			if ($r > 0) {
+				$circles[] = $this->tag('circle', [
+					'cx' => $rad,
+					'cy' => $rad,
+					'r' => $r,
+					'vector-effect' => $this->config['responsive'] ? 'non-scaling-stroke' : null
+				]);
+			}
 		}
 
 		// render grid
@@ -51,7 +56,7 @@ class radar extends graph {
 			'stroke' => $axis->grid['color'],
 			'stroke-width' => $axis->grid['stroke'],
 			'fill' => 'none'
-		], \implode('', $circles));
+		], \implode('', $circles), false);
 	}
 
 	/**
@@ -66,7 +71,7 @@ class radar extends graph {
 		$step = (360 / $count) * $axis->grid['steps'];
 		$grid = [];
 		$rad = 50;
-		for ($i = -90; $i <= 270; $i += $step) {
+		foreach ($this->getAngles($step) AS $i) {
 			$grid[] = $this->tag('line', [
 				'x1' => $rad,
 				'x2' => \round($rad + $rad * \cos($i * self::RADIANS), $prec),
@@ -80,7 +85,22 @@ class radar extends graph {
 		return $this->tag('g', [
 			'stroke' => $axis->grid['color'],
 			'stroke-width' => $axis->grid['stroke']
-		], \implode('', $grid));
+		], \implode('', $grid), false);
+	}
+
+	/**
+	 * Calculates the angles around the chart at each step, starting from the top
+	 *
+	 * @param float $step The number of degrees between each angle
+	 * @return array<int, float> The angles in degrees, excluding the end so the top is not repeated
+	 */
+	protected function getAngles(float $step) : array {
+		$angles = [];
+		$count = (int) \ceil(\round(360 / $step, 6));
+		for ($n = 0; $n < $count; $n++) {
+			$angles[] = -90 + $n * $step;
+		}
+		return $angles;
 	}
 
 	/**
@@ -96,7 +116,7 @@ class radar extends graph {
 		$step = (360 / $count) * $axis->ticks['steps'];
 		$ticks = [];
 		$rad = 50;
-		for ($i = -90; $i <= 270; $i += $step) {
+		foreach ($this->getAngles($step) AS $i) {
 			$cos = \cos($i * self::RADIANS);
 			$sin = \sin($i * self::RADIANS);
 
@@ -115,7 +135,7 @@ class radar extends graph {
 				'y' => \round($rad + $rad * $sin, $prec).'%',
 				'overflow' => 'visible',
 				'class' => 'tx'
-			], $line);
+			], $line, false);
 		}
 
 		// add padding on
@@ -135,7 +155,7 @@ class radar extends graph {
 		return $this->tag('g', [
 			'stroke' => $axis->ticks['color'],
 			'stroke-width' => $axis->ticks['stroke']
-		], \implode('', $ticks));
+		], \implode('', $ticks), false);
 	}
 
 	/**
@@ -154,56 +174,56 @@ class radar extends graph {
 		$pad = $axis->ticks['padding'] + ($axis->ticks['display'] ? $axis->ticks['width'] : 0);
 		$deg = 360 / $axis->data->length; // how many degrees per data item
 		$prec = $this->config['precision']; // rounding precision
-		$height = $this->config['attr']['height'];
+		$height = $this->attr['height'];
 
-		// loop through each step
+		// loop through each step, skipping items without a label
 		$text = [];
 		$padding['top'] += $size * 1.5; // top item is raised
 		$padding['bottom'] += $size * 1.5; // bottom item is lowered
 		$max = 0;
-		$i = 0;
-		while (($item = $axis->getLabel($i, $axis->labels['decorator'], ['position' => 'axis'])) !== null) {
-			$angle = $i * $deg - 90; // work out the angle, rotate backwards 90deg
-			$rotate = $angle > 180 ? $angle - 270 : $angle + 90; // rotate forward 90deg, still between -90 and 270
+		for ($i = 0; $i < $axis->data->length; $i++) {
+			if (($item = $axis->getLabel($i, $axis->labels['decorator'], ['position' => 'axis'])) !== null) {
+				$angle = $i * $deg - 90; // work out the angle, rotate backwards 90deg
+				$rotate = $angle > 180 ? $angle - 270 : $angle + 90; // rotate forward 90deg, still between -90 and 270
 
-			// percentage position of wrapping SVG
-			$x = \round($rad + $rad * \cos($angle * self::RADIANS), $prec);
-			$y = \round($rad + $rad * \sin($angle * self::RADIANS), $prec);
+				// percentage position of wrapping SVG
+				$x = \round($rad + $rad * \cos($angle * self::RADIANS), $prec);
+				$y = \round($rad + $rad * \sin($angle * self::RADIANS), $prec);
 
-			// render text
-			$obj = $this->tag('text', [ // calc point position
-				'x' => ($pad / 90) * ($rotate > 90 ? 180 - $rotate : $rotate),
-				'y' => ($pad / 90) * ($angle > 90 ? 180 - $angle : $angle) + ($y ? 0 : $size / -2) + ($y < 100 ? 0 : $size / 2), // raise top item, lower bottom
-				'text-anchor' => \in_array($angle, [-90, 90]) ? 'middle' : ($angle > 90 ? 'end' : null),
-				'dominant-baseline' => \in_array($angle, [0, 180]) ? 'middle' : ($angle < 180 && $angle > 0 ? 'hanging' : 'auto'),
-				'font-family' => $axis->labels['font'],
-				'font-weight' => $axis->labels['weight'],
-				'font-style' => $axis->labels['style'],
-				'font-size' => $axis->labels['size'],
-				'color' => $axis->labels['color']
-			], $item);
+				// render text
+				$obj = $this->tag('text', [ // calc point position
+					'x' => ($pad / 90) * ($rotate > 90 ? 180 - $rotate : $rotate),
+					'y' => ($pad / 90) * ($angle > 90 ? 180 - $angle : $angle) + ($y ? 0 : $size / -2) + ($y < 100 ? 0 : $size / 2), // raise top item, lower bottom
+					'text-anchor' => \in_array($angle, [-90, 90]) ? 'middle' : ($angle > 90 ? 'end' : null),
+					'dominant-baseline' => \in_array($angle, [0, 180]) ? 'middle' : ($angle < 180 && $angle > 0 ? 'hanging' : 'auto'),
+					'font-family' => $axis->labels['font'],
+					'font-weight' => $axis->labels['weight'],
+					'font-style' => $axis->labels['style'],
+					'font-size' => $axis->labels['size'],
+					'color' => $axis->labels['color']
+				], $item);
 
-			// link text
-			$field = $axis->labels['hreffield'];
-			if ($field !== null && ($href = $axis->getValue($i, $field)) !== null) {
-				$obj = $this->tag('a', ['href' => $href], $obj);
+				// link text
+				$field = $axis->labels['hreffield'];
+				if ($field !== null && ($href = $axis->getValue($i, $field)) !== null) {
+					$obj = $this->tag('a', ['href' => $href], $obj, false);
+				}
+
+				// position in an SVG
+				$text[] = $this->tag('svg', [
+					'class' => 'lx',
+					'overflow' => 'visible',
+					'x' => $x.'%',
+					'y' => $y.'%',
+				], $obj, false);
+
+				// work out max padding
+				$textwidth = \mb_strlen((string) $item) * $size * $width;
+				$len = $textwidth - (($height / 2) * ((\intval($x) % 50) / 100));
+				if ($len > $max) {
+					$max = $len;
+				}
 			}
-
-			// position in an SVG
-			$text[] = $this->tag('svg', [
-				'class' => 'lx',
-				'overflow' => 'visible',
-				'x' => $x.'%',
-				'y' => $y.'%',
-			], $obj);
-
-			// work out max padding
-			$textwidth = \mb_strlen((string) $item) * $size * $width;
-			$len = $textwidth - (($height / 2) * ((\intval($x) % 50) / 100));
-			if ($len > $max) {
-				$max = $len;
-			}
-			$i++;
 		}
 
 		// add padding
@@ -232,20 +252,16 @@ class radar extends graph {
 		$text = [];
 		$angle = ($axis->labels['angle'] - 90) * self::RADIANS; // work out the angle, rotate backwards 90deg
 		$prec = $this->config['precision']; // rounding precision
-		$min = $axis->min;
-		$max = $axis->max;
-		$reverse = $axis->reverse;
-		$step = 50 / ($max - $min);
 
 		// generate labels
-		for ($i = $min; $i <= $max; $i += $axis->labels['steps']) {
-			$radius = $step * ($reverse ? $max - $i : $i - $min); // work out the radius position
+		foreach ($axis->getStepValues($axis->labels['steps']) AS $i) {
+			$radius = $rad / 100 * $axis->getPosition($i);
 			$attr = [
 				'x' => \round($rad + $radius * \cos($angle), $prec).'%',
 				'y' => \round($rad + $radius * \sin($angle), $prec).'%',
 				'class' => 'ly'
 			];
-			$text[] = $this->tag('text', $attr, $axis->getLabel(\intval($i), $axis->labels['decorator'], ['position' => 'axis']));
+			$text[] = $this->tag('text', $attr, $axis->getLabel($i, $axis->labels['decorator'], ['position' => 'axis']));
 		}
 
 		// render text
@@ -257,7 +273,7 @@ class radar extends graph {
 			'style' => [
 				'text-shadow' => '2px 2px 2px #FFF, -2px 2px 2px #FFF, 2px -2px 2px #FFF, -2px -2px 2px #FFF'
 			]
-		], \implode('', $text));
+		], \implode('', $text), false);
 	}
 
 	/**
@@ -305,7 +321,7 @@ class radar extends graph {
 
 		// render y axis
 		foreach ($axes AS $item) {
-			if ($item->display) {
+			if ($item->display && $item->min !== $item->max) {
 
 				// render gridlines
 				if ($item->grid['display'] ?? false) {
@@ -343,6 +359,7 @@ class radar extends graph {
 
 		// svg for scaled px positioned
 		$container = $this->tag('svg', [
+			'xmlns' => 'http://www.w3.org/2000/svg', // the parent div is in the XHTML namespace
 			'style' => [
 				'position' => 'absolute',
 				'width' => '100%',
@@ -352,13 +369,14 @@ class radar extends graph {
 			],
 			'overflow' => 'visible',
 			'viewBox' => '0 0 100 100'
-		], \implode('', $graphs));
+		], \implode('', $graphs), false);
 
 		// svg for non-scaled percentage positioned items
 		$container .= $this->tag('svg', [
+			'xmlns' => 'http://www.w3.org/2000/svg',
 			'class' => 'ns',
 			'overflow' => 'visible',
-		], $svg);
+		], $svg, false);
 		$this->css('.ns', [
 			'position' => 'absolute',
 			'width' => '100%',
@@ -375,16 +393,14 @@ class radar extends graph {
 		}
 
 		// set the width and height of the outer container
-		if (!empty($this->config['attr']['height'])) {
-			$height = $this->config['attr']['height'] - ($padding['top'] ?? 0) - ($padding['bottom'] ?? 0);
-			$this->config['attr']['width'] = $height + ($padding['left'] ?? 0) + ($padding['right'] ?? 0);
-		} elseif (!empty($this->config['attr']['width'])) {
-			$width = $this->config['attr']['width'] - ($padding['left'] ?? 0) - ($padding['right'] ?? 0);
-			$this->config['attr']['height'] = $width + ($padding['top'] ?? 0) + ($padding['bottom'] ?? 0);
+		if (!empty($this->attr['height'])) {
+			$height = $this->attr['height'] - ($padding['top'] ?? 0) - ($padding['bottom'] ?? 0);
+			$this->attr['width'] = $height + ($padding['left'] ?? 0) + ($padding['right'] ?? 0);
+		} elseif (!empty($this->attr['width'])) {
+			$width = $this->attr['width'] - ($padding['left'] ?? 0) - ($padding['right'] ?? 0);
+			$this->attr['height'] = $width + ($padding['top'] ?? 0) + ($padding['bottom'] ?? 0);
 		}
-		$this->config['attr']['style'] = [
-			'max-width' => '100%'
-		];
+		$this->attr['style']['max-width'] = '100%';
 
 		// make the container 1:1
 		$this->css('.w::before', [
@@ -424,6 +440,6 @@ class radar extends graph {
 			'style' => [
 				'position' => 'relative'
 			]
-		], $container));
+		], $container, false), false);
 	}
 }

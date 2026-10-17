@@ -63,7 +63,7 @@ class slice {
 		return graph::tag('svg', [
 			'viewBox' => '-100 -100 200 200',
 			'fill' => $colour->getFill($defs),
-			'fill-opacity' => $colour->opacity,
-		], $path);
+			'fill-opacity' => $colour->getOpacity(),
+		], $path, false);
 	}
 }

@@ -48,9 +48,14 @@ class tooltip {
 
 		// copy config to properties
 		$map = ['fontwidth' => 'font-width'];
+		$colours = ['color', 'background'];
 		foreach (\array_keys(\get_object_vars($this)) AS $key) {
 			if (\array_key_exists($map[$key] ?? $key, $config)) {
-				$this->{$key} = $config[$map[$key] ?? $key];
+				$value = $config[$map[$key] ?? $key];
+				if (\in_array($key, $colours) && $value !== null && !$value instanceof colour) {
+					$value = new colour($value['color'] ?? $value, $value['opacity'] ?? null);
+				}
+				$this->{$key} = $value;
 			}
 		}
 
@@ -96,7 +101,7 @@ class tooltip {
 		// add link
 		$field = $labels->labels['hreffield'];
 		if ($field !== null && ($href = $labels->getValue($i, $field))) {
-			$text = $this->graph->tag('a', ['href' => $href], $text);
+			$text = $this->graph->tag('a', ['href' => $href], $text, false);
 		}
 
 		// add to final output
@@ -118,17 +123,18 @@ class tooltip {
 					'y' => $height - ($size / 2),
 					'width' => $size - $item->width,
 					'height' => $size - $item->width,
-					'stroke' => $item->color !== null ? $item->color->getFill($this->graph->defs) : null,
+					'stroke' => $item->color?->getFill($this->graph->defs),
+					'stroke-opacity' => $item->color?->getOpacity(),
 					'stroke-width' => $item->width,
 					'stroke-dasharray' => \is_null($item->dash) ? null : \implode(' ', \array_map(function ($item) : float {
 						return $item / 2;
 					}, \is_array($item->dash) ? $item->dash : [$item->dash])),
-					'fill' => $item->background !== null ? $item->background->getFill($this->graph->defs) : null,
-					'fill-opacity' => $item->background !== null ? $item->background->opacity : null
+					'fill' => $item->background?->getFill($this->graph->defs) ?? 'none',
+					'fill-opacity' => $item->background?->getOpacity()
 				]);
 
 				// render set name and value
-				$text = $item->title.': '.(\is_array($value) ? $value[0].' - '.$value[1] : $value);
+				$text = ($item->title !== null ? $item->title.': ' : '').$value;
 				$svg[] = $this->graph->tag('text', [
 					'x' => $left + $size + $spacing,
 					'y' => $height
@@ -136,8 +142,9 @@ class tooltip {
 				$len = \mb_strlen($text);
 
 				// render comparison
-				if ($item->comparefield && ($value = $item->get($i)) !== null && ($compare = $item->get($i, true)) !== null) {
-					$diff = 100 - ($value && $compare ? 100 / $value * $compare : 0);
+				// render comparison as the percentage change from the compare value to the value
+				if ($item->comparefield !== null && ($value = $item->get($i)) !== null && ($compare = $item->get($i, true)) !== null) {
+					$diff = $compare != 0 ? ($value - $compare) / \abs($compare) * 100 : 0;
 					$colour = ugraph::color($diff > 1 ? 1 : ($diff < -1 ? 2 : 6));
 
 					// render triangle
@@ -163,7 +170,7 @@ class tooltip {
 					$svg[] = $this->graph->tag('svg', [
 						'x' => $item->width + $left + ($len * $size * $fontwidth) + $padding,
 						'y' => $height - ($size / 2)
-					], $comparison);
+					], $comparison, false);
 					$len += \mb_strlen($text);
 				}
 
@@ -183,9 +190,10 @@ class tooltip {
 
 		// add background
 		\array_unshift($svg, $this->graph->tag('rect', [
-			'fill' => $this->background !== null ? $this->background->getFill($this->graph->defs) : null,
-			'opacity' => $this->background !== null ? $this->background->opacity : null,
-			'stroke' => $this->color !== null ? $this->color->getFill($this->graph->defs) : null,
+			'fill' => $this->background?->getFill($this->graph->defs),
+			'fill-opacity' => $this->background?->getOpacity(),
+			'stroke' => $this->color?->getFill($this->graph->defs),
+			'stroke-opacity' => $this->color?->getOpacity(),
 			'stroke-width' => $this->width,
 			'rx' => $this->radius,
 			'width' => $width,
@@ -213,6 +221,6 @@ class tooltip {
 			'height' => $height,
 			'x' => $x,
 			'y' => $y
-		], \implode('', $svg));
+		], \implode('', $svg), false);
 	}
 }

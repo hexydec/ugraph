@@ -33,8 +33,13 @@ class bar extends line {
 		
 		// set default point colour
 		if (empty($config['points']['background'])) {
-			$colour = \is_string($config['background']) ? $config['background'] : $config['color'];
-			$config['points']['background'] = colour::brightness($colour, colour::isDark($colour) ? 30 : -30);
+			$colour = $config['background']['color'] ?? $config['background'];
+			if (!\is_string($colour)) {
+				$colour = $config['color']['color'] ?? $config['color'];
+			}
+			if (\is_string($colour)) {
+				$config['points']['background'] = colour::brightness($colour, colour::isDark($colour) ? 30 : -30);
+			}
 		}
 		parent::__construct($graph, $config, $data);
 	}
@@ -66,11 +71,12 @@ class bar extends line {
 			$attr = [
 				'class' => 'l',
 				'd' => \implode(' ', $bars),
-				'stroke' => $this->width ? $this->color : null,
+				'stroke' => $this->width ? $this->color?->getFill($defs) : null,
+				'stroke-opacity' => $this->width ? $this->color?->getOpacity() : null,
 				'stroke-width' => $this->width ?: null,
 				'stroke-dasharray' => $this->width ? $this->dash : null,
-				'fill' => $this->background->getFill($defs),
-				'fill-opacity' => $this->background->opacity,
+				'fill' => $this->background?->getFill($defs) ?? 'none',
+				'fill-opacity' => $this->background?->getOpacity(),
 				'vector-effect' => $this->responsive && $this->width ? 'non-scaling-stroke' : null
 			];
 			return graph::tag('path', $attr);
@@ -91,11 +97,23 @@ class bar extends line {
 			$i = 0;
 			$field = $compare ? $this->comparefield : $this->field;
 			$range= $compare ? $this->comparerangefield : $this->rangefield;
+			[$slot, $slots] = $this->getSlot();
 			while (($item = $this->data->get($field, $range, $i)) !== false) {
-				$this->{$key}[] = new barpoint($this, $labels, $this->axisobj, $i, $item[0] ?? $item, $item[1] ?? null);
+				[$y, $y2] = \is_array($item) ? $item : [$item, null];
+				$this->{$key}[] = new barpoint($this, $labels, $this->axisobj, $i, $y, $y2, $slot, $slots);
 				$i++;
 			}
 		}
 		return $this->{$key} ?: false;
+	}
+
+	/**
+	 * Retrieves where the bars of this dataset sit within each label, side by side with the other bar datasets in the chart
+	 *
+	 * @return array{int, int} The slot of this dataset, and the number of slots each label is divided into
+	 */
+	public function getSlot() : array {
+		$bars = \array_values(\array_filter($this->graph->datasets, fn (dataset $set) : bool => $set instanceof bar));
+		return [\intval(\array_search($this, $bars, true)), \max(\count($bars), 1)];
 	}
 }

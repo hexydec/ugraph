@@ -5,6 +5,8 @@ use PHPUnit\Framework\TestCase;
 
 final class ugraphTest extends TestCase {
 
+	use svgAssertions;
+
 	public function testColorReturnsCorrectIndex() : void {
 		$this->assertSame('#1f396f', ugraph::color(0));
 		$this->assertSame('#00713d', ugraph::color(1));
@@ -90,5 +92,71 @@ final class ugraphTest extends TestCase {
 			'datasets' => [['field' => 'value']]
 		]);
 		$this->assertNull($chart->draw(null));
+	}
+
+	public function testMissingTypeDefaultsToLineChart() : void {
+		$svg = $this->render(['datasets' => [['field' => 'value']]], [['value' => 1], ['value' => 2]]);
+		$this->assertStringContainsString('<path', $svg);
+	}
+
+	public function testUnsupportedChartTypeThrows() : void {
+		$this->expectException(\InvalidArgumentException::class);
+		new ugraph(['type' => 'colour']);
+	}
+
+	public function testUnsupportedDatasetTypeThrows() : void {
+		$this->expectException(\InvalidArgumentException::class);
+		(new ugraph(['type' => 'line', 'datasets' => [['type' => 'axis']]]))->draw([1, 2]);
+	}
+
+	public function testStringDecoratorIsRejected() : void {
+		$this->expectException(\TypeError::class);
+		(new ugraph(['type' => 'line', 'datasets' => [['decorator' => 'strval']]]))->draw([1, 2]);
+	}
+
+	public function testFirstClassCallableDecorator() : void {
+		$svg = $this->render([
+			'type' => 'line',
+			'labels' => ['field' => 'label', 'decorator' => \strtolower(...)],
+			'datasets' => [['field' => 'value', 'decorator' => \number_format(...)]]
+		], [['label' => 'JAN', 'value' => 1234], ['label' => 'FEB', 'value' => 5678]]);
+		$this->assertStringContainsString('>1,234</text>', $svg);
+		$this->assertStringContainsString('>jan</text>', $svg);
+	}
+
+	public function testTextIsEncoded() : void {
+		$svg = $this->render([
+			'type' => 'line',
+			'labels' => ['field' => 'label'],
+			'datasets' => [['field' => 'value', 'title' => 'Tom & Jerry']]
+		], [['label' => 'A & <B>', 'value' => 1], ['label' => 'C', 'value' => 2]]);
+		$this->assertStringContainsString('Tom &amp; Jerry', $svg);
+		$this->assertStringContainsString('A &amp; &lt;B&gt;', $svg);
+	}
+
+	public function testDrawingTwiceGeneratesNewIds() : void {
+		$chart = new ugraph(['type' => 'line', 'datasets' => [['field' => 'value']]]);
+		$data = [['value' => 1], ['value' => 2]];
+		$this->assertNotSame(
+			$this->getAttributes((string) $chart->draw($data), '/s:svg', 'id'),
+			$this->getAttributes((string) $chart->draw($data), '/s:svg', 'id')
+		);
+	}
+
+	public function testDrawingTwiceWithFixedIdIsIdentical() : void {
+		foreach (['line', 'bar', 'radar', 'pie'] AS $type) {
+			$chart = new ugraph(['type' => $type, 'attr' => ['id' => 'chart'], 'labels' => ['field' => 'label'], 'datasets' => [['field' => 'value']]]);
+			$data = [['label' => 'A', 'value' => 1], ['label' => 'B', 'value' => 2], ['label' => 'C', 'value' => 3]];
+			$this->assertSame($chart->draw($data), $chart->draw($data), $type.' chart differs on the second draw');
+		}
+	}
+
+	public function testChartContentIsInTheSvgNamespace() : void {
+		foreach (['line', 'radar', 'pie'] AS $type) {
+			$svg = $this->render(['type' => $type, 'labels' => ['field' => 'label'], 'datasets' => [['field' => 'value']]], [
+				['label' => 'A', 'value' => 1], ['label' => 'B', 'value' => 2], ['label' => 'C', 'value' => 3]
+			]);
+			$this->assertNotEmpty($this->getAttributes($svg, '//s:foreignObject//s:path', 'd'), $type.' chart content is not SVG');
+		}
 	}
 }

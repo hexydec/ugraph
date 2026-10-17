@@ -127,4 +127,42 @@ final class colourTest extends TestCase {
 		$this->assertNotSame($url1, $url2);
 		$this->assertCount(2, $defs);
 	}
+
+	public function testHexOpacityIsNotRepeatedAsAttribute() : void {
+		$c = new colour('#FF0000', 0.5);
+		$this->assertSame('#FF00007f', $c->getFill());
+		$this->assertNull($c->getOpacity());
+	}
+
+	public function testShortHexIsExpandedBeforeAddingOpacity() : void {
+		$this->assertSame('#ff00007f', (new colour('#f00', 0.5))->getFill());
+	}
+
+	public function testNamedColourOpacityIsAnAttribute() : void {
+		$c = new colour('red', 0.5);
+		$this->assertSame('red', $c->getFill());
+		$this->assertSame(0.5, $c->getOpacity());
+	}
+
+	public function testGradientFromStringsIsSpreadEvenly() : void {
+		$defs = [];
+		(new colour(['#f00', '#0f0', '#00f']))->getFill($defs);
+		$svg = \implode('', $defs);
+		$this->assertStringContainsString('offset="0%"', $svg);
+		$this->assertStringContainsString('offset="50%"', $svg);
+		$this->assertStringContainsString('offset="100%"', $svg);
+	}
+
+	public function testGradientCombinesStopAndOverallOpacity() : void {
+		$defs = [];
+		(new colour([['color' => '#f00', 'opacity' => 0.5], ['color' => '#00f']], 0.5))->getFill($defs);
+		$svg = \implode('', $defs);
+		$this->assertStringContainsString('stop-color="#f00" stop-opacity="0.25"', $svg);
+		$this->assertStringContainsString('stop-color="#00f" stop-opacity="0.5"', $svg);
+	}
+
+	public function testBrightnessIgnoresNonHexColours() : void {
+		$this->assertSame('rgb(0, 0, 0)', colour::brightness('rgb(0, 0, 0)', 30));
+		$this->assertFalse(colour::isDark('rgb(0, 0, 0)'));
+	}
 }

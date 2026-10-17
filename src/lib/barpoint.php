@@ -55,8 +55,10 @@ class barpoint {
 	 * @param float|null $x The data index position
 	 * @param float|null $y The primary data value
 	 * @param float|null $y2 The secondary range value
+	 * @param int $slot The position of the bar within the label
+	 * @param int $slots The number of bars each label is divided into
 	 */
-	public function __construct(bar $dataset, axis $labels, axis $axis, ?float $x = null, ?float $y = null, ?float $y2 = null) { // @phpstan-ignore constructor.unusedParameter
+	public function __construct(bar $dataset, axis $labels, axis $axis, ?float $x = null, ?float $y = null, ?float $y2 = null, int $slot = 0, int $slots = 1) {
 		$this->dataset = $dataset;
 		$this->labels = $labels;
 		$this->axis = $axis;
@@ -66,24 +68,36 @@ class barpoint {
 		$colours = ['color', 'background'];
 		foreach (\array_keys(\get_object_vars($this)) AS $key) {
 			if (\array_key_exists($key, $config)) {
-				if (\in_array($key, $colours)) {
+				if (\in_array($key, $colours) && $config[$key] !== null) {
 					$config[$key] = new colour($config[$key]['color'] ?? $config[$key], $config[$key]['opacity'] ?? null);
 				}
 				$this->{$key} = $config[$key];
 			}
 		}
 
-		// calculate width and X position
-		$count = $labels->sets[0]->data->length;
-		$sets = \count($axis->sets);
-		$this->width = 100 / $sets / $count;
-		$this->x = ($this->width * $x * $sets) + ($this->width * $dataset->index);
+		// calculate width and X position from the slot the bar occupies within the band of its label
+		$band = $labels->getBand();
+		$this->width = $band / \max($slots, 1);
+		$this->x = ($labels->getIndexPosition((int) $x) ?? 0) - $band / 2 + $this->width * $slot;
 
-		// calculate height and Y position
-		$range = $axis->max - $axis->min;
-		$value = $y - $axis->min;
-		$this->height = $value > 0 ? 100 / $range * $value : 0;
-		$this->y = 100 - $this->height;
+		// bars grow from zero, or the nearest edge of the axis when it doesn't cross zero, and range bars span from one value to the other
+		$base = \max(\min($axis->min, $axis->max), \min(0, \max($axis->min, $axis->max)));
+		$from = $this->getPosition($y2 !== null ? $y : $base);
+		$to = $this->getPosition($y2 ?? $y ?? $base);
+		$this->y = \min($from, $to);
+		$this->height = \abs($from - $to);
+	}
+
+	/**
+	 * Converts a value to a percentage position from the top of the chart, clamped to the axis
+	 *
+	 * @param float $value The value to convert
+	 * @return float The percentage position
+	 */
+	protected function getPosition(float $value) : float {
+		$axis = $this->axis;
+		$percent = 100 - (100 / ($axis->max - $axis->min) * ($value - $axis->min));
+		return \max(0, \min(100, $percent));
 	}
 
 	/**
@@ -106,8 +120,9 @@ class barpoint {
 				'width' => \round($this->width, $prec).'%',
 				'height' => \round($this->height, $prec).'%',
 				'fill' => $this->background?->getFill($defs),
-				'fill-opacity' => $this->background?->opacity,
-				'stroke' => $dataset->width ? $this->color : null,
+				'fill-opacity' => $this->background?->getOpacity(),
+				'stroke' => $dataset->width ? $this->color?->getFill($defs) : null,
+				'stroke-opacity' => $dataset->width ? $this->color?->getOpacity() : null,
 				'stroke-width' => $dataset->width ?: null,
 				'stroke-dasharray' => $dataset->width ? $this->dash : null,
 				'vector-effect' => $dataset->responsive && $dataset->width ? 'non-scaling-stroke' : null

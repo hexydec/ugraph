@@ -1,0 +1,127 @@
+<?php
+declare(strict_types = 1);
+use PHPUnit\Framework\TestCase;
+
+final class barTest extends TestCase {
+
+	use svgAssertions;
+
+	/**
+	 * Retrieves the geometry of the hover rects for each bar
+	 *
+	 * @param string $svg The rendered SVG
+	 * @return array<array{x: float, y: float, width: float, height: float}> The geometry of each bar
+	 */
+	protected function getBars(string $svg) : array {
+		$bars = [];
+		$keys = ['x', 'y', 'width', 'height'];
+		$values = \array_map(fn (string $key) : array => $this->getAttributes($svg, '//s:svg[@class="p"]/s:g/s:rect', $key), $keys);
+		foreach ($values[0] AS $i => $item) {
+			$bars[] = \array_combine($keys, \array_map(fn (array $column) : float => \floatval($column[$i]), $values));
+		}
+		return $bars;
+	}
+
+	public function testStrokeWidthRenders() : void {
+		$svg = $this->render([
+			'type' => 'bar',
+			'labels' => ['field' => 'label'],
+			'datasets' => [['field' => 'value', 'width' => 2, 'color' => '#ff0000']]
+		], [
+			['label' => 'A', 'value' => 10],
+			['label' => 'B', 'value' => 20],
+		]);
+		$this->assertSame(['#ff0000'], $this->getAttributes($svg, '//s:path[@class="l"]', 'stroke'));
+		$this->assertSame(['2'], $this->getAttributes($svg, '//s:path[@class="l"]', 'stroke-width'));
+	}
+
+	public function testNegativeBarsGrowFromZero() : void {
+		$svg = $this->render([
+			'type' => 'bar',
+			'labels' => ['field' => 'label'],
+			'axes' => [['min' => -10, 'max' => 10, 'steps' => 5]],
+			'datasets' => [['field' => 'value']]
+		], [
+			['label' => 'A', 'value' => -5],
+			['label' => 'B', 'value' => 5],
+		]);
+		$bars = $this->getBars($svg);
+
+		// the negative bar hangs below the middle and the positive bar sits above it
+		$this->assertEqualsWithDelta(['y' => 50, 'height' => 25], ['y' => $bars[0]['y'], 'height' => $bars[0]['height']], 0.01);
+		$this->assertEqualsWithDelta(['y' => 25, 'height' => 25], ['y' => $bars[1]['y'], 'height' => $bars[1]['height']], 0.01);
+	}
+
+	public function testRangeBarsSpanBetweenValues() : void {
+		$svg = $this->render([
+			'type' => 'bar',
+			'labels' => ['field' => 'label'],
+			'axes' => [['min' => 0, 'max' => 100, 'steps' => 10]],
+			'datasets' => [['field' => 'low', 'rangefield' => 'high']]
+		], [
+			['label' => 'A', 'low' => 20, 'high' => 60],
+			['label' => 'B', 'low' => 40, 'high' => 80],
+		]);
+		$bars = $this->getBars($svg);
+		$this->assertEqualsWithDelta(['y' => 40, 'height' => 40], ['y' => $bars[0]['y'], 'height' => $bars[0]['height']], 0.01);
+		$this->assertEqualsWithDelta(['y' => 20, 'height' => 40], ['y' => $bars[1]['y'], 'height' => $bars[1]['height']], 0.01);
+	}
+
+	public function testBarsMixedWithLineUseFullWidth() : void {
+		$svg = $this->render([
+			'type' => 'line',
+			'labels' => ['field' => 'label'],
+			'datasets' => [['field' => 'value'], ['field' => 'value', 'type' => 'bar']]
+		], [
+			['label' => 'A', 'value' => 10],
+			['label' => 'B', 'value' => 20],
+		]);
+		$bars = $this->getBars($svg);
+		$this->assertCount(2, $bars);
+		$this->assertEqualsWithDelta([0, 50], \array_column($bars, 'x'), 0.01);
+		$this->assertEqualsWithDelta([50, 50], \array_column($bars, 'width'), 0.01);
+	}
+
+	public function testLinePointsAlignWithBarCentres() : void {
+		$svg = $this->render([
+			'type' => 'line',
+			'labels' => ['field' => 'label'],
+			'datasets' => [['field' => 'value'], ['field' => 'value', 'type' => 'bar']]
+		], [
+			['label' => 'A', 'value' => 10],
+			['label' => 'B', 'value' => 20],
+		]);
+		$this->assertSame(['25%', '75%'], $this->getAttributes($svg, '//s:svg[@class="p"]/s:g/s:svg[@class="c"]', 'x'));
+		$this->assertSame(['25%', '75%'], $this->getAttributes($svg, '//s:svg[not(@class) and s:text]', 'x'));
+	}
+
+	public function testBarDatasetsOnDifferentAxesDoNotOverlap() : void {
+		$svg = $this->render([
+			'type' => 'bar',
+			'labels' => ['field' => 'label'],
+			'axes' => [[], ['position' => 'right']],
+			'datasets' => [['field' => 'a'], ['field' => 'b', 'axis' => 1]]
+		], [
+			['label' => 'A', 'a' => 10, 'b' => 1000],
+			['label' => 'B', 'a' => 20, 'b' => 2000],
+		]);
+		$bars = $this->getBars($svg);
+		$x = \array_column($bars, 'x');
+		\sort($x);
+		$this->assertEqualsWithDelta([0, 25, 50, 75], $x, 0.01);
+		$this->assertEqualsWithDelta([25, 25, 25, 25], \array_column($bars, 'width'), 0.01);
+	}
+
+	public function testBackgroundOpacityIsAppliedOnce() : void {
+		$svg = $this->render([
+			'type' => 'bar',
+			'labels' => ['field' => 'label'],
+			'datasets' => [['field' => 'value', 'background' => ['color' => '#ff0000', 'opacity' => 0.5]]]
+		], [
+			['label' => 'A', 'value' => 10],
+			['label' => 'B', 'value' => 20],
+		]);
+		$this->assertSame(['#ff00007f'], $this->getAttributes($svg, '//s:path[@class="l"]', 'fill'));
+		$this->assertSame([''], $this->getAttributes($svg, '//s:path[@class="l"]', 'fill-opacity'));
+	}
+}
