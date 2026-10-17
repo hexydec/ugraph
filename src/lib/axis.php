@@ -317,7 +317,7 @@ class axis {
 	 */
 	public function getIndexPosition(int $i) : ?float {
 		$value = $this->type === 'number' ? $this->sets[0]->get($i) : $i;
-		return \is_numeric($value) ? $this->getPosition(\floatval($value)) : null;
+		return $value !== null && $value !== false ? $this->getPosition($value) : null;
 	}
 
 	/**

@@ -44,16 +44,6 @@ final class lineTest extends TestCase {
 		$this->assertNotSame('', $strokes[1]);
 	}
 
-	public function testNumericStringsArePlottedAsNumbers() : void {
-		$svg = $this->render(self::$config, [
-			['label' => 'Jan', 'value' => '100'],
-			['label' => 'Feb', 'value' => '200'],
-			['label' => 'Mar', 'value' => '300'],
-		]);
-		$this->assertStringContainsString('>300<', $svg);
-		$this->assertSame(['M0,100L50,50L100,0'], $this->getAttributes($svg, '//s:path[@class="l"]', 'd'));
-	}
-
 	public function testLabelHrefFieldLinksLabels() : void {
 		$config = self::$config;
 		$config['labels']['hreffield'] = 'url';

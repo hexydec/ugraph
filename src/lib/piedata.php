@@ -53,7 +53,7 @@ class piedata extends dataset {
 	
 			// build pie slices
 			foreach ($data AS $item) {
-				if (\is_numeric($item)) {
+				if ($item !== null) {
 
 					// calculate arc position, and the midpoint so each arc is drawn in two halves - a single arc cannot draw a whole circle
 					$cumulative += $item;

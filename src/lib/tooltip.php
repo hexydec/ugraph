@@ -143,7 +143,7 @@ class tooltip {
 
 				// render comparison
 				// render comparison as the percentage change from the compare value to the value
-				if ($item->comparefield !== null && \is_numeric($value = $item->get($i)) && \is_numeric($compare = $item->get($i, true))) {
+				if ($item->comparefield !== null && ($value = $item->get($i)) !== null && ($compare = $item->get($i, true)) !== null) {
 					$diff = $compare != 0 ? ($value - $compare) / \abs($compare) * 100 : 0;
 					$colour = ugraph::color($diff > 1 ? 1 : ($diff < -1 ? 2 : 6));
 

@@ -131,9 +131,9 @@ class dataset {
 		// set default decorator
 		if (!\array_key_exists('decorator', $config)) {
 			$config['decorator'] = function (mixed $value) : ?string {
-				if (\is_numeric($value)) {
+				if (\is_int($value) || \is_float($value)) {
 					$dec = \strpos(\strrev(\strval($value)), '.');
-					return \number_format(\floatval($value), $dec !== false ? $dec : 0);
+					return \number_format($value, $dec !== false ? $dec : 0);
 				}
 				return $value === null ? null : \strval($value);
 			};
@@ -173,7 +173,7 @@ class dataset {
 
 		// set type
 		if (($value = $this->get(0)) !== false) {
-			if (\is_string($value) && !\is_numeric($value)) {
+			if (\is_string($value)) {
 				$this->type = 'labels';
 			} elseif ($value instanceof \DateTime) {
 				$this->type = 'date';

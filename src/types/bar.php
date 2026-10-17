@@ -99,10 +99,7 @@ class bar extends line {
 			$range= $compare ? $this->comparerangefield : $this->rangefield;
 			[$slot, $slots] = $this->getSlot();
 			while (($item = $this->data->get($field, $range, $i)) !== false) {
-				[$y, $y2] = \array_map(
-					fn (mixed $value) : ?float => \is_numeric($value) ? \floatval($value) : null,
-					\is_array($item) ? $item : [$item, null]
-				);
+				[$y, $y2] = \is_array($item) ? $item : [$item, null];
 				$this->{$key}[] = new barpoint($this, $labels, $this->axisobj, $i, $y, $y2, $slot, $slots);
 				$i++;
 			}

@@ -110,7 +110,7 @@ class data implements \ArrayAccess {
 	}
 
 	/**
-	 * Retrieves the values of a field to find the extent of, numeric strings are converted to numbers and labels are represented by their index.
+	 * Retrieves the values of a field to find the extent of, labels are represented by their index.
 	 *
 	 * @param string|int|null $field The field name to retrieve
 	 * @param ?string $range Optional range field to include
@@ -118,9 +118,7 @@ class data implements \ArrayAccess {
 	 */
 	protected function getValues(string|int|null $field, ?string $range) : array {
 		$data = \array_filter($this->get($field, $range), fn (mixed $value) : bool => $value !== null);
-		if (\is_numeric(\reset($data))) {
-			return \array_map(fn (int|float|string $value) : int|float => $value + 0, \array_filter($data, \is_numeric(...)));
-		}
-		return \array_keys($data);
+		$first = \reset($data);
+		return \is_int($first) || \is_float($first) ? $data : \array_keys($data);
 	}
 }

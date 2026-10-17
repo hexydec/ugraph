@@ -89,7 +89,7 @@ class pie extends graph {
 		$i = 0;
 		$cumulative = 0;
 		while (($item = $set->get($i)) !== false) {
-			$cumulative += \is_numeric($item) ? $item : 0; // must count slices whose label is hidden, so the following labels are positioned correctly
+			$cumulative += $item ?? 0; // must count slices whose label is hidden, so the following labels are positioned correctly
 			if (($content = $axis->getLabel($i, $axis->labels['decorator'], ['position' => 'axis'])) !== null) {
 				$angle = ($cumulative - $item / 2) * $deg - 90; // work out the angle, rotate backwards 90deg
 				$rotate = $angle > 180 ? $angle - 270 : $angle + 90; // rotate forward 90deg, still between -90 and 270
