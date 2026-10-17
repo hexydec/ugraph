@@ -8,7 +8,7 @@ if ($type === 'radar') {
 		'type' => 'radar',
 		'attr' => [
 			'width' => '100%',
-			'height' => '400'
+			'height' => 400
 		],
 		'datasets' => [
 			[
@@ -58,7 +58,7 @@ if ($type === 'radar') {
 		'type' => 'line',
 		'attr' => [
 			'width' => '100%',
-			'height' => '400'
+			'height' => 400
 		],
 		'datasets' => [
 			[
@@ -116,7 +116,7 @@ if ($type === 'radar') {
 		'type' => 'pie',
 		'attr' => [
 			'width' => '100%',
-			'height' => '400'
+			'height' => 400
 		],
 		'datasets' => [
 			[

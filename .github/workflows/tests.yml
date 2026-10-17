@@ -35,6 +35,9 @@ jobs:
       - name: PHPStan Analysis
         run: ./vendor/bin/phpstan analyse --memory-limit=512M
 
+      - name: Configuration Reference Is Up To Date
+        run: php tools/docs.php --check
+
       - name: PHPUnit Tests
         run: ./vendor/bin/phpunit
         env:
