@@ -89,6 +89,22 @@ final class sankeyTest extends TestCase {
 		$this->assertSame(['start', 'end'], $this->getAttributes($svg, '//s:svg[@class="st"]/s:text', 'text-anchor'));
 	}
 
+	public function testSmallNodesAtTheBottomLeaveRoomForTheirNames() : void {
+		$config = self::$config;
+		$config['sankey']['columns'] = [['field' => 'from'], ['field' => 'to']];
+		$bottom = fn (string $svg) : float => \floatval(\preg_replace('/.*padding:[\d.]+px [\d.]+px ([\d.]+)px.*/s', '$1', $svg));
+
+		// the last node is 1% of 400px high, so its name centred on it hangs half the font size below the chart
+		$this->assertEqualsWithDelta(0, $bottom($this->render($config, [
+			['from' => 'A', 'to' => 'B', 'sessions' => 50],
+			['from' => 'C', 'to' => 'D', 'sessions' => 50]
+		])), 0.01);
+		$this->assertGreaterThan(5, $bottom($this->render($config, [
+			['from' => 'A', 'to' => 'B', 'sessions' => 99],
+			['from' => 'C', 'to' => 'D', 'sessions' => 1]
+		])));
+	}
+
 	public function testNodeNamesAreDecoratedAndEncoded() : void {
 		$config = self::$config;
 		$config['sankey']['columns'][0]['decorator'] = fn (string $name) : string => $name.' & co';
