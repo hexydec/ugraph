@@ -132,6 +132,77 @@ class tooltip {
 				$height += $size + $padding;
 			}
 		}
+		return $this->drawContainer($svg, $max, $height, $x, $y);
+	}
+
+	/**
+	 * Draws a tooltip from a heading and a list of items, for charts whose tooltips do not show a single row of data
+	 *
+	 * @param ?string $heading The heading of the tooltip, or null for none
+	 * @param array<array{colour, string}> $items The swatch colour and text of each line
+	 * @param string $x The x-coordinate position
+	 * @param string $y The y-coordinate position
+	 * @return string The rendered SVG tooltip string
+	 */
+	public function drawBox(?string $heading, array $items, string $x, string $y) : string {
+		$tooltip = $this->config;
+		$defs = &$this->graph->defs;
+		$padding = $tooltip->padding;
+		$size = $tooltip->size ?? $this->graph->config->font->size;
+		$left = $tooltip->width + $padding;
+		$height = $tooltip->width + $padding + ($size / 2);
+		$svg = [];
+		$max = 0;
+
+		// render the heading in bold, as the labels axis draws the heading of the other charts
+		if ($heading !== null) {
+			$svg[] = graph::tag('text', [
+				'x' => $left,
+				'y' => $height,
+				'font-weight' => 'bold'
+			], $heading);
+			$max = \mb_strlen($heading);
+			$height += $size + $padding;
+		}
+
+		// render each line with its swatch
+		foreach ($items AS [$colour, $text]) {
+			$svg[] = graph::tag('rect', [
+				'x' => $left,
+				'y' => $height - ($size / 2),
+				'width' => $size,
+				'height' => $size,
+				'fill' => $colour->getFill($defs),
+				'fill-opacity' => $colour->getOpacity()
+			]);
+			$svg[] = graph::tag('text', [
+				'x' => $left + $size + $tooltip->spacing,
+				'y' => $height
+			], $text);
+			$max = \max($max, \mb_strlen($text));
+			$height += $size + $padding;
+		}
+		return $this->drawContainer($svg, $max, $height, $x, $y);
+	}
+
+	/**
+	 * Draws the box around the content of a tooltip, sized to the longest line
+	 *
+	 * @param array<string> $svg The rendered lines of the tooltip
+	 * @param int $max The number of characters in the longest line
+	 * @param float $height The height of the content, measured to the middle of the line after the last
+	 * @param string $x The x-coordinate position
+	 * @param string $y The y-coordinate position
+	 * @return string The rendered SVG tooltip string
+	 */
+	protected function drawContainer(array $svg, int $max, float $height, string $x, string $y) : string {
+		$tooltip = $this->config;
+		$font = $this->graph->config->font;
+		$defs = &$this->graph->defs;
+		$padding = $tooltip->padding;
+		$border = $tooltip->width;
+		$size = $tooltip->size ?? $font->size;
+		$fontwidth = $tooltip->fontwidth ?? $font->fontwidth;
 
 		// calculate box width
 		$width = $max * $size * $fontwidth; // max chars * font-size * font-width

@@ -20,6 +20,17 @@ final class colourTest extends TestCase {
 		$this->assertNull($c->colour);
 	}
 
+	public function testHorizontalGradientRunsLeftToRight() : void {
+		$defs = [];
+		$vertical = (new colour(['#FF0000', '#0000FF']))->getFill($defs);
+		$horizontal = (new colour(['#FF0000', '#0000FF'], null, null, true))->getFill($defs);
+
+		// the same stops in each direction are separate gradients
+		$this->assertNotSame($vertical, $horizontal);
+		$this->assertStringContainsString('x1="0" x2="1" y1="0" y2="0"', $defs[\substr($horizontal, 5, -1)]);
+		$this->assertStringContainsString('x1="0" x2="0" y1="0" y2="1"', $defs[\substr($vertical, 5, -1)]);
+	}
+
 	public function testConstructorWithGradientArray() : void {
 		$c = new colour([
 			['color' => '#FF0000', 'opacity' => 1.0, 'offset' => '0%'],
