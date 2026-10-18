@@ -262,6 +262,17 @@ class sankey extends graph {
 				// leave room for the nodes either side of the first and last columns
 				$padding['left'] += $this->config->sankey->width / 2;
 				$padding['right'] += $this->config->sankey->width / 2;
+
+				// leave room below for the names centred on small nodes at the bottom, which hang below the chart, allowing for descenders and the padding moving the names up
+				$extra = 0;
+				foreach ($layout['nodes'] AS $node) {
+					$centre = ($node['y'] + $node['h'] / 2) / 100 * $height;
+					$overhang = $centre + $this->config->font->size * 0.6 - $height;
+					if ($overhang > 0) {
+						$extra = \max($extra, $overhang * $height / $centre);
+					}
+				}
+				$padding['bottom'] += $extra;
 				$content = $this->drawFlows($layout, $colours).$this->drawNodes($columns, $layout, $colours, $set->data).$titles.$this->drawPoints($labels, $sets, $padding);
 
 				// hide the names of the nodes when the chart is narrow, they are still shown in the tooltips
