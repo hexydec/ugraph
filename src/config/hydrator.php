@@ -30,7 +30,7 @@ final class hydrator {
 			}
 		}
 
-		// convert each value to the type of its parameter
+		// convert each value to the type of its parameter, an option without a default must be set
 		$args = [];
 		foreach ($keys AS $key => $param) {
 			if (\array_key_exists($key, $data)) {
@@ -39,6 +39,8 @@ final class hydrator {
 				} catch (exception $e) {
 					throw $e->prefix((string) $key);
 				}
+			} elseif (!$param->isDefaultValueAvailable()) {
+				throw new exception((string) $key, 'is required');
 			}
 		}
 		return new $class(...$args);

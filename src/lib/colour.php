@@ -13,14 +13,19 @@ class colour {
 	/** @var ?string Gradient stop offset percentage */
 	public private(set) ?string $offset = null;
 
+	/** @var bool Whether a gradient runs from left to right, instead of from top to bottom */
+	public private(set) bool $horizontal = false;
+
 	/**
 	 * Initialises a colour object with the given colour, opacity, and offset.
 	 *
 	 * @param string|array<string|array{color?: string, opacity?: float, offset?: string}>|null $colour A colour string, array of gradient stops (strings or arrays with color, opacity and offset keys), or null
 	 * @param ?float $opacity Optional opacity value between 0 and 1
 	 * @param ?string $offset Optional gradient stop offset
+	 * @param bool $horizontal Whether a gradient runs from left to right, instead of from top to bottom
 	 */
-	public function __construct(string|array|null $colour, ?float $opacity = null, ?string $offset = null) {
+	public function __construct(string|array|null $colour, ?float $opacity = null, ?string $offset = null, bool $horizontal = false) {
+		$this->horizontal = $horizontal;
 		if (\is_array($colour)) {
 
 			// stops without an offset are spread evenly
@@ -91,7 +96,7 @@ class colour {
 				fn (colour $value) : array => [$value->colour, $value->opacity, $value->offset],
 				$this->colour
 			);
-			$key = 'c'.\substr(\md5(\serialize([$colours, $this->opacity])), 0, 12);
+			$key = 'c'.\substr(\md5(\serialize($this->horizontal ? [$colours, $this->opacity, true] : [$colours, $this->opacity])), 0, 12);
 			if (!isset($defs[$key])) {
 
 				// render gradient points, combining the stop opacity with the overall opacity
@@ -109,9 +114,9 @@ class colour {
 				$defs[$key] = graph::tag('linearGradient', [
 					'id' => $key,
 					'x1' => 0,
-					'x2' => 0,
+					'x2' => $this->horizontal ? 1 : 0,
 					'y1' => 0,
-					'y2' => 1
+					'y2' => $this->horizontal ? 0 : 1
 				], $svg, false);
 			}
 

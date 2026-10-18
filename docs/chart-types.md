@@ -8,6 +8,8 @@ The chart type is set by `type` on the `chart`. It decides how the chart is laid
 | `bar` | Labels along the bottom, values up the side | `bar` |
 | `radar` | Labels around a circle, values out from the centre | `radial` |
 | `pie` | Slices around a circle | `pie` |
+| `treemap` | Tiles filling a rectangle | `treemap` |
+| `sankey` | Flows between columns of nodes | `sankey` |
 
 ## Line charts
 
@@ -104,3 +106,37 @@ new chart(
 ```
 
 `radius` makes a doughnut, setting the size of the hole as a percentage. Several datasets are drawn as rings, each inside the previous one. Set `spacing` on a dataset to leave a gap between its ring and the next. Pie charts do not draw a legend, because each slice is labelled.
+
+## Treemaps
+
+A treemap is configured like a pie chart, with one row for each tile: the labels axis names each tile, and the dataset gives its value. Each tile's area is its share of the total. Tiles are laid out largest first from the top left, coloured from the chart `colors` in order, and labelled with their name and value. Group the data before it is drawn, as each row is one tile.
+
+```php
+new chart(
+	type: charttype::treemap,
+	labels: new labelaxis(field: 'product'),
+	datasets: [new dataset(title: 'Revenue', field: 'revenue')]
+);
+```
+
+The tiles are drawn in percentages, so they fill the chart at any width. They are laid out to be square at the configured size, and stretch when the chart is wider or narrower, which keeps their areas in proportion. Labels are clipped to their tile, and the values and the labels of tiles under 2% are hidden at the smallest `responsive` width. Tiles are separated by a white border, set `width` and `color` on the dataset to change it, or `spacing` to leave a gap. Only the first dataset is drawn, and treemaps do not draw a legend.
+
+## Sankey charts
+
+A sankey chart shows values flowing through columns of nodes. Each row names a node in every column, and has a value that flows through them. List the columns from left to right in `sankey`, each naming the field of its nodes, and set the value with the dataset:
+
+```php
+new chart(
+	type: charttype::sankey,
+	sankey: new sankey(columns: [
+		new column(field: 'country', title: 'Country'),
+		new column(field: 'device', title: 'Device'),
+		new column(field: 'browser', title: 'Browser')
+	]),
+	datasets: [new dataset(title: 'Visits', field: 'sessions')]
+);
+```
+
+Each column has a node for each value of its field, sized to its share of the total and sorted largest first. Rows that pass through the same two nodes in neighbouring columns are added together into one flow, which fades from the colour of one node to the other. Nodes are coloured by name, so a name in more than one column keeps its colour. Rows without a value, or without a name in every column, are skipped.
+
+A column's `title` is drawn above it, and its `decorator` formats the names of its nodes. Hovering a flow or a node shows its total and its share. The names of the nodes are hidden at the smallest `responsive` width, and are still shown in the tooltips. Set `spacing` and `width` on `sankey` to change the gap between the nodes and their width in pixels. Only the first dataset is drawn, and sankey charts do not draw a legend.

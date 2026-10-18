@@ -1,0 +1,28 @@
+{
+	"config": {
+		"type": "treemap",
+		"attr": {
+			"height": 400
+		},
+		"labels": {
+			"field": "package"
+		},
+		"datasets": [
+			{
+				"title": "Revenue",
+				"field": "revenue",
+				"spacing": 4
+			}
+		]
+	},
+	"class": "ugraph-examples__item--half",
+	"data": [
+		{ "package": "Enterprise", "revenue": 48000 },
+		{ "package": "Standard", "revenue": 26000 },
+		{ "package": "Starter", "revenue": 9000 },
+		{ "package": "Annual", "revenue": 21000 },
+		{ "package": "Monthly", "revenue": 7000 },
+		{ "package": "Retainer", "revenue": 15000 },
+		{ "package": "Ad-hoc", "revenue": 6000 }
+	]
+}

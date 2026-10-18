@@ -12,7 +12,7 @@ The configuration of a chart.
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `type` | "cartesian" \| "line" \| "bar" \| "radar" \| "pie" | `"cartesian"` | The type of chart. |
+| `type` | "cartesian" \| "line" \| "bar" \| "radar" \| "pie" \| "treemap" \| "sankey" | `"cartesian"` | The type of chart. |
 | `precision` | int | `2` | The number of decimal places coordinates are rounded to, fewer makes a smaller SVG. Must be at least 0. |
 | `responsive` | array of int | `[1000,600]` | The container widths in pixels at which alternate labels are hidden, halving them at each width. Must be at least 1. |
 | `config`<br>named argument `font` | [font](#font) | see [font](#font) | The default text settings. |
@@ -24,6 +24,7 @@ The configuration of a chart.
 | `axes` | array of [axis](#axis) | `[]` | The value axes, keyed by the name datasets use to refer to them, a single axis when empty. |
 | `datasets` | array of [dataset](#dataset) | `[]` | The datasets to draw, a single dataset of the row values when empty. |
 | `radius` | int | `0` | The size of the hole in the middle of a pie chart as a percentage, making it a doughnut. Must be at least 0 and at most 100. |
+| `sankey` | [sankey](#sankey) | see [sankey](#sankey) | The columns of a sankey chart. |
 
 ## font
 
@@ -198,7 +199,7 @@ A series of values from the data, drawn as a line, bars, a radar area or pie sli
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `type` | "line" \| "bar" \| "radial" \| "pie" \| null | `null` | How the dataset is drawn, set by the chart type when not set. |
+| `type` | "line" \| "bar" \| "radial" \| "pie" \| "treemap" \| "sankey" \| null | `null` | How the dataset is drawn, set by the chart type when not set. |
 | `title` | string \| null | `null` | The name of the dataset, shown in the legend and tooltips. |
 | `field` | string \| int \| null | `null` | The field in the data containing the values, or null when each row is a value. |
 | `rangefield` | string \| int \| null | `null` | The field containing the other end of a range, drawn as a band or a floating bar. |
@@ -233,15 +234,35 @@ The markers drawn at each data point when it is hovered or focused.
 | `width` | int | `5` | The stroke width of each point in pixels, which also widens the area that can be hovered. Must be at least 0. |
 | `color` | colour \| array \| string \| null | `null` | The stroke colour. |
 
+## sankey
+
+The columns of a sankey chart, the values flowing between them are read from the dataset.
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `columns` | array of [column](#column) | `[]` | The columns from left to right, a sankey chart needs at least two. |
+| `spacing` | int | `20` | The gap in pixels between the nodes of a column. Must be at least 0. |
+| `width` | int | `14` | The width of each node in pixels. Must be at least 1. |
+
+## column
+
+A column of a sankey chart, which has a node for each value of its field.
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `field` | string \| int | required | The field in the data naming the node each row flows through in this column. |
+| `title` | string \| null | `null` | The caption drawn above the column. |
+| `decorator` | Closure \| null | `null` | Formats the name of each node, receiving the name and a context object. |
+
 ## Values
 
 ### charttype
 
-The type of chart to draw: `cartesian`, `line`, `bar`, `radar`, `pie`.
+The type of chart to draw: `cartesian`, `line`, `bar`, `radar`, `pie`, `treemap`, `sankey`.
 
 ### datasettype
 
-The way a dataset is drawn: `line`, `bar`, `radial`, `pie`.
+The way a dataset is drawn: `line`, `bar`, `radial`, `pie`, `treemap`, `sankey`.
 
 ### position
 

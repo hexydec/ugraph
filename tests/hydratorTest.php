@@ -99,7 +99,7 @@ final class hydratorTest extends TestCase {
 			'unknown option' => [['colour' => '#000'], 'colour: is not a valid option, expected one of type, precision'],
 			'unknown nested option' => [['labels' => ['Title' => 'X']], 'labels.Title: is not a valid option'],
 			'wrong type' => [['precision' => '2'], 'precision: expected int, got string \'2\''],
-			'invalid enum' => [['type' => 'donut'], 'type: expected "cartesian"|"line"|"bar"|"radar"|"pie", got string \'donut\''],
+			'invalid enum' => [['type' => 'donut'], 'type: expected "cartesian"|"line"|"bar"|"radar"|"pie"|"treemap"|"sankey", got string \'donut\''],
 			'nested list item' => [['datasets' => ['views' => ['points' => ['radius' => 'big']]]], 'datasets[views].points.radius: expected int, got string \'big\''],
 			'list of scalars' => [['responsive' => [1000, 'small']], 'responsive[1]: expected int, got string \'small\''],
 			'array for a scalar' => [['radius' => []], 'radius: expected int, got array'],

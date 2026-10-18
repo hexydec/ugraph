@@ -58,7 +58,7 @@ function getDescriptions(\ReflectionMethod $method) : array {
  * @return string The default value as it would be written in an array configuration
  */
 function getDefault(\ReflectionParameter $param) : string {
-	$default = '';
+	$default = 'required';
 	if ($param->isDefaultValueAvailable()) {
 		$value = $param->getDefaultValue();
 		if ($value instanceof \BackedEnum) {
@@ -153,7 +153,7 @@ $md = "# Configuration reference\n\n";
 $md .= "This file is generated from the config classes by `composer docs`, do not edit it by hand.\n\n";
 $md .= "Each section is an options class in the `hexydec\\ugraph\\config` namespace. Options can be passed to its constructor as named arguments, or as keys of an array passed to `ugraph` or `chart::fromArray()`. Where the array key differs from the named argument, both are shown.\n\n";
 $md .= "A `colour` can be a colour object, a CSS colour string, an array with `color`, `opacity` and `offset` keys, or an array of these for a vertical gradient. Opacity is only combined into hex colours, other colours set it as a separate attribute.\n";
-foreach ([chart::class, font::class, attributes::class, legend::class, tooltip::class, labelaxis::class, axis::class, title::class, axislabels::class, axistooltip::class, ticks::class, grid::class, dataset::class, points::class] AS $class) {
+foreach ([chart::class, font::class, attributes::class, legend::class, tooltip::class, labelaxis::class, axis::class, title::class, axislabels::class, axistooltip::class, ticks::class, grid::class, dataset::class, points::class, sankey::class, column::class] AS $class) {
 	$md .= getSection($class);
 }
 $md .= "\n## Values\n";

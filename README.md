@@ -1,6 +1,6 @@
 # uGraph: PHP SVG Chart Generator
 
-A lightweight PHP library that draws responsive line, bar, radar and pie charts as SVG on the server, with no JavaScript.
+A lightweight PHP library that draws responsive line, bar, radar, pie, treemap and sankey charts as SVG on the server, with no JavaScript.
 
 ![Licence: MIT](https://img.shields.io/badge/Licence-MIT-lightgrey.svg)
 ![Status: Alpha](https://img.shields.io/badge/Status-Alpha-red.svg)
@@ -79,7 +79,7 @@ echo $chart->draw($data);
 ## Documentation
 
 - [Getting started](docs/getting-started.md): how a chart is put together
-- [Chart types](docs/chart-types.md): line, bar, cartesian, radar and pie charts
+- [Chart types](docs/chart-types.md): line, bar, cartesian, radar, pie, treemap and sankey charts
 - [Data](docs/data.md): the shapes of data uGraph accepts, missing values, ranges and comparisons
 - [Decorators](docs/decorators.md): formatting labels and values
 - [Styling](docs/styling.md): colours, fonts, CSS and responsive behaviour

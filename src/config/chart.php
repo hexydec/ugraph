@@ -29,6 +29,7 @@ final readonly class chart extends options {
 	 * @param array<int|string, axis> $axes The value axes, keyed by the name datasets use to refer to them, a single axis when empty
 	 * @param array<int|string, dataset> $datasets The datasets to draw, a single dataset of the row values when empty
 	 * @param int $radius The size of the hole in the middle of a pie chart as a percentage, making it a doughnut
+	 * @param sankey $sankey The columns of a sankey chart
 	 */
 	public function __construct(
 		public charttype $type = charttype::cartesian,
@@ -42,7 +43,8 @@ final readonly class chart extends options {
 		public labelaxis $labels = new labelaxis(),
 		#[listof(axis::class)] array $axes = [],
 		#[listof(dataset::class)] array $datasets = [],
-		#[range(min: 0, max: 100)] public int $radius = 0
+		#[range(min: 0, max: 100)] public int $radius = 0,
+		public sankey $sankey = new sankey()
 	) {
 		$this->axes = $axes ?: [new axis()];
 		$this->datasets = $datasets ?: [new dataset()];

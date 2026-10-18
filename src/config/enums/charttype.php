@@ -2,7 +2,7 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph\config;
 
-use hexydec\ugraph\{cartesian, radar, pie};
+use hexydec\ugraph\{cartesian, radar, pie, treemap, sankey};
 
 /**
  * The type of chart to draw
@@ -13,17 +13,21 @@ enum charttype : string {
 	case bar = 'bar';
 	case radar = 'radar';
 	case pie = 'pie';
+	case treemap = 'treemap';
+	case sankey = 'sankey';
 
 	/**
 	 * Retrieves the class that draws this type of chart
 	 *
-	 * @return class-string<cartesian|radar|pie> The chart class
+	 * @return class-string<cartesian|radar|pie|treemap|sankey> The chart class
 	 */
 	public function getClass() : string {
 		return match ($this) {
 			self::cartesian, self::line, self::bar => cartesian::class,
 			self::radar => radar::class,
-			self::pie => pie::class
+			self::pie => pie::class,
+			self::treemap => treemap::class,
+			self::sankey => sankey::class
 		};
 	}
 
@@ -37,7 +41,9 @@ enum charttype : string {
 			self::cartesian, self::line => datasettype::line,
 			self::bar => datasettype::bar,
 			self::radar => datasettype::radial,
-			self::pie => datasettype::pie
+			self::pie => datasettype::pie,
+			self::treemap => datasettype::treemap,
+			self::sankey => datasettype::sankey
 		};
 	}
 }

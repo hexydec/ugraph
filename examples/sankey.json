@@ -1,0 +1,28 @@
+{
+	"config": {
+		"type": "sankey",
+		"attr": {
+			"height": 400
+		},
+		"sankey": {
+			"columns": [
+				{ "field": "from", "title": "Bought first" },
+				{ "field": "to", "title": "Added later" }
+			]
+		},
+		"datasets": [
+			{
+				"title": "Customers",
+				"field": "customers"
+			}
+		]
+	},
+	"class": "ugraph-examples__item--half",
+	"data": [
+		{ "from": "Web Filtering", "to": "Email Security", "customers": 42 },
+		{ "from": "Web Filtering", "to": "Training", "customers": 18 },
+		{ "from": "Email Security", "to": "Training", "customers": 25 },
+		{ "from": "Email Security", "to": "Web Filtering", "customers": 11 },
+		{ "from": "Training", "to": "Consultancy", "customers": 14 }
+	]
+}

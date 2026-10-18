@@ -15,7 +15,7 @@ abstract class graph {
 	/** @var array<string, mixed> Attributes of the outer SVG for the current render, copied from the config on each draw */
 	protected array $attr = [];
 
-	/** @var array<int|string, line|radial|piedata> The datasets of the current render, so each dataset type can arrange itself amongst the others */
+	/** @var array<int|string, line|radial|piedata|treemapdata|sankeydata> The datasets of the current render, so each dataset type can arrange itself amongst the others */
 	public protected(set) array $datasets = [];
 
 	/**
@@ -31,7 +31,7 @@ abstract class graph {
 	 * Retrieves the class that draws a dataset
 	 *
 	 * @param config\dataset $config The dataset configuration
-	 * @return class-string<line|radial|piedata> The dataset class
+	 * @return class-string<line|radial|piedata|treemapdata|sankeydata> The dataset class
 	 */
 	protected function getDatasetClass(config\dataset $config) : string {
 		return ($config->type ?? $this->config->type->getDatasetType())->getClass();
@@ -41,7 +41,7 @@ abstract class graph {
 	 * Creates dataset objects from the given configuration.
 	 *
 	 * @param data $data The data object containing chart data
-	 * @return array<int|string, line|radial|piedata> The dataset objects
+	 * @return array<int|string, line|radial|piedata|treemapdata|sankeydata> The dataset objects
 	 */
 	protected function getDatasets(data $data) : array {
 		$sets = $this->config->datasets;
@@ -191,34 +191,44 @@ abstract class graph {
 				}
 
 				if ($group) {
-					$groups[] = $this->tag('g', [
-						'tabindex' => 0,
-						'role' => 'graphics-datagroup'
-					], \implode('', $group), false);
+					$groups[] = $group;
 				}
 			}
-
-			// turn on an off on hover
-			$this->css('.p g', [
-				'opacity' => 0,
-				'transition' => 'all '.$this->config->tooltip->duration
-			]);
-			$this->css('.p g:hover,.p g:focus', [
-				'opacity' => 1,
-				'outline' => 0
-			]);
-
-			// render outer SVG
-			return $this->tag('svg', [
-				'class' => 'p',
-				'width' => '100%',
-				'height' => '100%',
-				'x' => '0',
-				'y' => '0',
-				'overflow' => 'visible'
-			], \implode('', $groups), false);
+			return $this->drawPointGroups($groups);
 		}
 		return null;
+	}
+
+	/**
+	 * Draws the layer of points shown on hover, each group holding the highlights and tooltip of one item
+	 *
+	 * @param array<array<?string>> $groups The rendered content of each group
+	 * @return string The rendered points SVG
+	 */
+	protected function drawPointGroups(array $groups) : string {
+
+		// turn on an off on hover
+		$this->css('.p g', [
+			'opacity' => 0,
+			'transition' => 'all '.$this->config->tooltip->duration
+		]);
+		$this->css('.p g:hover,.p g:focus', [
+			'opacity' => 1,
+			'outline' => 0
+		]);
+
+		// render outer SVG
+		return $this->tag('svg', [
+			'class' => 'p',
+			'width' => '100%',
+			'height' => '100%',
+			'x' => '0',
+			'y' => '0',
+			'overflow' => 'visible'
+		], \implode('', \array_map(fn (array $group) : string => $this->tag('g', [
+			'tabindex' => 0,
+			'role' => 'graphics-datagroup'
+		], \implode('', $group), false), $groups)), false);
 	}
 
 	/**

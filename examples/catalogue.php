@@ -16,6 +16,8 @@ class catalogue {
 		'cartesian' => 'Cartesian charts',
 		'radar' => 'Radar charts',
 		'pie' => 'Pie charts',
+		'treemap' => 'Treemaps',
+		'sankey' => 'Sankey charts',
 		'json' => 'Array configuration'
 	];
 
