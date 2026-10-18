@@ -47,7 +47,7 @@ new dataset(title: 'Temperature', field: 'low', rangefield: 'high');
 
 ## Comparisons
 
-Set `comparefield` to a field of values to compare against, such as the same day last week. The comparison is drawn behind the data in a faded colour, and the tooltip shows the percentage change from the comparison to the value. The value axis is extended to include zero, so both sets of values are in proportion.
+Set `comparefield` to a field of values to compare against, such as the same day last week. The comparison is drawn behind the data in a faded colour, and the tooltip shows the percentage change from the comparison to the value. The value axis spans both sets of values. Set the axis `min` to `0` to show them in proportion to zero.
 
 ```php
 new dataset(title: 'Orders', field: 'orders', comparefield: 'previous');

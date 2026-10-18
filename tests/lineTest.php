@@ -24,6 +24,22 @@ final class lineTest extends TestCase {
 		$this->assertSame(['M0,100L25,66.67M75,33.33L100,0'], $this->getAttributes($svg, '//s:path[@class="l"]', 'd'));
 	}
 
+	public function testComparisonValuesSpanTheirDataWithoutZero() : void {
+		$config = self::$config;
+		$config['datasets'][0]['comparefield'] = 'previous';
+		$obj = new \hexydec\ugraph\ugraph($config);
+		$obj->draw([
+			['label' => 'A', 'value' => 40, 'previous' => 55],
+			['label' => 'B', 'value' => 60, 'previous' => null],
+			['label' => 'C', 'value' => 50, 'previous' => 35],
+		]);
+
+		// the limits cover both sets of values, and the axis calculates its own minimum rather than starting at zero
+		$dataset = $obj->obj->datasets[0];
+		$this->assertSame([35, 60], [$dataset->min, $dataset->max]);
+		$this->assertGreaterThan(0, $dataset->axis->min);
+	}
+
 	public function testNullValueWithAreaFillsAndStrokesSeparately() : void {
 		$config = self::$config;
 		unset($config['datasets'][0]['background']);
