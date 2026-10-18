@@ -78,15 +78,15 @@ class dataset {
 		$this->pointbackground = $config->points->background ?? $this->getDefaultPointBackground();
 		$this->decorator = $config->decorator === false ? null : ($config->decorator ?? $this->getDefaultDecorator());
 
-		// bind data, comparison data is plotted on an axis that includes zero
+		// bind data, spanning the values and the comparison values so both fit on the axis
 		if ($data->length) {
+			$this->min = $data->min($config->field, $config->rangefield);
+			$this->max = $data->max($config->field, $config->rangefield);
 			if ($config->comparefield !== null) {
-				$callback = fn (int|float|null $value) : bool => $value !== null;
-				$this->min = \min(0, ...\array_filter([$data->min($config->field, $config->rangefield), $data->min($config->comparefield, $config->comparerangefield)], $callback));
-				$this->max = \max(0, ...\array_filter([$data->max($config->field, $config->rangefield), $data->max($config->comparefield, $config->comparerangefield)], $callback));
-			} else {
-				$this->min = $data->min($config->field, $config->rangefield);
-				$this->max = $data->max($config->field, $config->rangefield);
+				$min = \array_filter([$this->min, $data->min($config->comparefield, $config->comparerangefield)], fn (int|float|null $value) : bool => $value !== null);
+				$max = \array_filter([$this->max, $data->max($config->comparefield, $config->comparerangefield)], fn (int|float|null $value) : bool => $value !== null);
+				$this->min = $min ? \min($min) : null;
+				$this->max = $max ? \max($max) : null;
 			}
 		}
 
