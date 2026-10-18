@@ -137,6 +137,8 @@ new chart(
 );
 ```
 
-Each column has a node for each value of its field, sized to its share of the total and sorted largest first. Rows that pass through the same two nodes in neighbouring columns are added together into one flow, which fades from the colour of one node to the other. Nodes are coloured by name, so a name in more than one column keeps its colour. Rows without a value, or without a name in every column, are skipped.
+Each column has a node for each value of its field, sized to its share of the total and sorted largest first. Rows that pass through the same two nodes in neighbouring columns are added together into one flow, which fades from the colour of one node to the other. Nodes are coloured by name, so a name in more than one column keeps its colour. Rows without a value are skipped.
+
+A row stops at a column where its name is `null`, so it does not reach that column. For example, in a journey through a site, a visitor who left after the third page has a `null` fourth page. Every column is drawn to the same scale, so a column that fewer rows reach is shorter, and nothing flows on from the visitors who left.
 
 A column's `title` is drawn above it, and its `decorator` formats the names of its nodes. Hovering a flow or a node shows its total and its share. The names of the nodes are hidden at the smallest `responsive` width, and are still shown in the tooltips. Set `spacing` and `width` on `sankey` to change the gap between the nodes and their width in pixels. Only the first dataset is drawn, and sankey charts do not draw a legend.

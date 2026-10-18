@@ -72,9 +72,23 @@ final class sankeyTest extends TestCase {
 		$config['sankey']['spacing'] = 40;
 		$nodes = $this->getNodes($this->render($config, self::$data));
 
-		// 40px of 400 high leaves 90% for the two nodes of the first column
-		$this->assertEqualsWithDelta([54, 36], [$nodes[0]['h'], $nodes[1]['h']], 0.01);
-		$this->assertEqualsWithDelta(64, $nodes[1]['y'], 0.01);
+		// 40px of 400 high is 10%, the last column has three nodes so leaves 80% for them, and every column is drawn to that scale
+		$this->assertEqualsWithDelta([48, 32], [$nodes[0]['h'], $nodes[1]['h']], 0.01);
+		$this->assertEqualsWithDelta(58, $nodes[1]['y'], 0.01);
+	}
+
+	public function testRowsStopAtAColumnWithoutAName() : void {
+		$svg = $this->render(self::$config, [
+			['country' => 'UK', 'device' => 'Mobile', 'browser' => 'Chrome', 'sessions' => 60],
+			['country' => 'UK', 'device' => 'Mobile', 'browser' => null, 'sessions' => 30],
+			['country' => 'France', 'device' => null, 'browser' => null, 'sessions' => 10]
+		]);
+		$nodes = $this->getNodes($svg);
+
+		// the first column has all 100, the second the 90 that went on, and the last the 60 that went on again
+		$this->assertSame([0.0, 0.0, 50.0, 100.0], \array_column($nodes, 'x'));
+		$this->assertEqualsWithDelta([90, 10, 90, 60], \array_column($nodes, 'h'), 0.01);
+		$this->assertCount(2, $this->getAttributes($svg, '//s:path[@class="k"]', 'd'));
 	}
 
 	public function testTitlesAreDrawnAboveTheirColumnsWhenSet() : void {
