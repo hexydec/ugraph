@@ -2,9 +2,22 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph;
 
-use hexydec\ugraph\config\labelposition;
+use hexydec\ugraph\config\{charttype, labelposition};
 
 class radar extends circular {
+
+	/** @var charttype The type of chart */
+	public protected(set) charttype $type = charttype::radar;
+
+	/**
+	 * Draws a spoke for each of up to 30 labels, when it is not set
+	 *
+	 * @param mixed ...$options The options of the chart
+	 */
+	public function __construct(mixed ...$options) {
+		$options['labels'] = [...['lines' => 30], ...$options['labels'] ?? []];
+		parent::__construct(...$options);
+	}
 
 	/**
 	 * Draws concentric circles for the radar axis grid
@@ -15,7 +28,7 @@ class radar extends circular {
 	protected function drawAxisCircles(axis $axis) : string {
 		$circles = [];
 		$rad = 50;
-		$prec = $this->config->precision;
+		$prec = $this->precision;
 
 		// draw a circle at each step, except the centre
 		foreach ($axis->getStepValues($axis->gridsteps) AS $value) {
@@ -25,7 +38,7 @@ class radar extends circular {
 					'cx' => $rad,
 					'cy' => $rad,
 					'r' => $r,
-					'vector-effect' => $this->config->responsive ? 'non-scaling-stroke' : null
+					'vector-effect' => $this->responsive ? 'non-scaling-stroke' : null
 				]);
 			}
 		}
@@ -33,8 +46,8 @@ class radar extends circular {
 		// render grid
 		return $this->tag('g', [
 			'class' => 'gx',
-			'stroke' => $axis->config->grid->color,
-			'stroke-width' => $axis->config->grid->stroke,
+			'stroke' => $axis->grid->color,
+			'stroke-width' => $axis->grid->stroke,
 			'fill' => 'none'
 		], \implode('', $circles), false);
 	}
@@ -47,7 +60,7 @@ class radar extends circular {
 	 * @return string The rendered SVG grid lines string
 	 */
 	protected function drawGrid(axis $axis, int $count) : string {
-		$prec = $this->config->precision;
+		$prec = $this->precision;
 		$grid = [];
 		$rad = 50;
 		foreach ($this->getAngles((360 / $count) * $axis->gridsteps) AS $i) {
@@ -56,14 +69,14 @@ class radar extends circular {
 				'x2' => \round($rad + $rad * \cos($i * self::RADIANS), $prec),
 				'y1' => $rad,
 				'y2' => \round($rad + $rad * \sin($i * self::RADIANS), $prec),
-				'vector-effect' => $this->config->responsive ? 'non-scaling-stroke' : null
+				'vector-effect' => $this->responsive ? 'non-scaling-stroke' : null
 			]);
 		}
 
 		// render grid
 		return $this->tag('g', [
-			'stroke' => $axis->config->grid->color,
-			'stroke-width' => $axis->config->grid->stroke
+			'stroke' => $axis->grid->color,
+			'stroke-width' => $axis->grid->stroke
 		], \implode('', $grid), false);
 	}
 
@@ -75,7 +88,7 @@ class radar extends circular {
 	 */
 	protected function getAngles(float $step) : array {
 		$angles = [];
-		$count = (int) \ceil(\round(360 / $step, 6));
+		$count = \intval(\ceil(\round(360 / $step, 6)));
 		for ($n = 0; $n < $count; $n++) {
 			$angles[] = -90 + $n * $step;
 		}
@@ -91,8 +104,8 @@ class radar extends circular {
 	 * @return string The rendered SVG ticks string
 	 */
 	protected function drawTicks(axis $axis, int $count, array &$padding) : string {
-		$prec = $this->config->precision;
-		$config = $axis->config->ticks;
+		$prec = $this->precision;
+		$config = $axis->ticks;
 		$ticks = [];
 		$rad = 50;
 		foreach ($this->getAngles((360 / $count) * $axis->ticksteps) AS $i) {
@@ -105,7 +118,7 @@ class radar extends circular {
 				'x2' => \round($config->width * $cos, $prec),
 				'y1' => \round($sin, $prec),
 				'y2' => \round($config->width * $sin, $prec),
-				'vector-effect' => $this->config->responsive ? 'non-scaling-stroke' : null
+				'vector-effect' => $this->responsive ? 'non-scaling-stroke' : null
 			]);
 
 			// place line inside SVG so it can be positioned with percentages
@@ -113,7 +126,7 @@ class radar extends circular {
 				'x' => \round($rad + $rad * $cos, $prec).'%',
 				'y' => \round($rad + $rad * $sin, $prec).'%',
 				'overflow' => 'visible',
-				'class' => 'tx'
+				'class' => \trim('tx '.$this->getHiddenClass())
 			], $line, false);
 		}
 
@@ -122,7 +135,6 @@ class radar extends circular {
 			$item += $config->padding + $config->width;
 		}
 		unset($item);
-		$this->hideResponsive('.tx');
 
 		// render grid
 		return $this->tag('g', [
@@ -132,48 +144,17 @@ class radar extends circular {
 	}
 
 	/**
-	 * Draws the category labels around the radar chart, skipping items without a label
-	 *
-	 * @param axis $axis The axis object containing label configuration
-	 * @param array<string, int|float> $padding The padding array, updated by reference
-	 * @return string The rendered SVG labels string
-	 */
-	protected function drawLabels(axis $axis, array &$padding) : string {
-		$config = $axis->config;
-		$size = $config->labels->size ?? $this->config->font->size;
-		$pad = $config->ticks->padding + ($config->ticks->display ? $config->ticks->width : 0);
-		$deg = 360 / $axis->data->length; // how many degrees per data item
-
-		// loop through each step
-		$text = [];
-		$padding['top'] += $size * 1.5; // top item is raised
-		$padding['bottom'] += $size * 1.5; // bottom item is lowered
-		$max = 0;
-		for ($i = 0; $i < $axis->data->length; $i++) {
-			if (($content = $axis->getLabel($i, $config->labels->decorator, labelposition::axis)) !== null) {
-				$text[] = $this->drawEdgeLabel($axis, $i, $content, $i * $deg - 90, $pad, $max);
-			}
-		}
-
-		// add padding
-		$padding['left'] += $max + $pad;
-		$padding['right'] += $max + $pad;
-		$this->hideResponsive('.lx');
-		return \implode('', $text);
-	}
-
-	/**
 	 * Draws the value axis labels along a radial line
 	 *
 	 * @param axis $axis The axis object containing label configuration
 	 * @return string The rendered SVG axis labels string
 	 */
 	public function drawAxisLabels(axis $axis) : string {
-		$config = $axis->config->labels;
+		$config = $axis->labels;
 		$rad = 50;
 		$text = [];
-		$angle = (($config->angle ?? 0) - 90) * self::RADIANS; // work out the angle, rotate backwards 90deg
-		$prec = $this->config->precision; // rounding precision
+		$angle = (($config->angle ?? 0) - 90) * self::RADIANS;
+		$prec = $this->precision;
 
 		// generate labels
 		foreach ($axis->getStepValues($axis->labelsteps) AS $i) {
@@ -202,70 +183,39 @@ class radar extends circular {
 	}
 
 	/**
-	 * Draws the complete radar chart with axes, grid, and datasets
+	 * Draws the spokes, ticks and circles of the axes, and the values along the first spoke
 	 *
-	 * @param array<int|string, axis> $axes The axis objects for the value axes
-	 * @param array<int|string, dataset> $sets The radial dataset objects
-	 * @param axis $labels The labels axis object
+	 * @param array<int|string, axis> $axes The value axes
+	 * @param axis $labels The labels axis, which positions each spoke
 	 * @param array<string, int|float> $padding The padding array, updated by reference
-	 * @return ?string The rendered chart HTML/SVG string or null
+	 * @return array{string, string} The parts drawn in the viewbox, and the parts positioned in percentages
 	 */
-	protected function drawChart(array $axes, array $sets, axis $labels, array &$padding) : ?string {
+	protected function drawAxes(array $axes, axis $labels, array &$padding) : array {
+		$graphs = '';
 		$svg = '';
-		$graphs = [];
-		$legend = $padding['top'];
 		$rows = $labels->data->length;
 
-		// render x-axis
-		$config = $labels->config;
-		if ($config->display) {
-
-			// render gridlines
-			if ($config->grid->display) {
-				$graphs[] = $this->drawGrid($labels, $rows);
+		// render the spokes and ticks
+		if ($labels->display) {
+			if ($labels->grid->display) {
+				$graphs .= $this->drawGrid($labels, $rows);
 			}
-
-			// render ticks
-			if ($config->ticks->display) {
+			if ($labels->ticks->display) {
 				$svg .= $this->drawTicks($labels, $rows, $padding);
-			}
-
-			// render labels
-			if ($config->labels->display) {
-				$svg .= $this->drawLabels($labels, $padding);
 			}
 		}
 
-		// render y axis
+		// render the circles and values of each value axis
 		foreach ($axes AS $item) {
-			if ($item->config->display && $item->min !== $item->max) {
-
-				// render gridlines
-				if ($item->config->grid->display) {
-					$graphs[] = $this->drawAxisCircles($item);
+			if ($item->display && $item->min !== $item->max) {
+				if ($item->grid->display) {
+					$graphs .= $this->drawAxisCircles($item);
 				}
-
-				// render labels
-				if ($item->config->labels->display) {
+				if ($item->labels->display) {
 					$svg .= $this->drawAxisLabels($item);
 				}
 			}
 		}
-
-		// render graph, bottom up
-		foreach (\array_reverse($sets) AS $item) {
-
-			// draw main
-			$graphs[] = $item->drawGraph($labels, $this->defs);
-
-			// draw comparison graph
-			if ($item->config->comparefield !== null) {
-				$graphs[] = $item->drawGraph($labels, $this->defs, true);
-			}
-		}
-
-		// render points
-		$svg .= $this->drawPoints($labels, $sets, $padding);
-		return $this->drawSquare(\implode('', $graphs), '0 0 100 100', $svg, $padding, $legend);
+		return [$graphs, $svg];
 	}
 }

@@ -138,7 +138,7 @@ final class barTest extends TestCase {
 			['label' => 'B', 'value' => 20],
 		]);
 		$this->assertSame(['25%', '75%'], $this->getAttributes($svg, '//s:svg[@class="p"]/s:g/s:svg[@class="c"]', 'x'));
-		$this->assertSame(['25%', '75%'], $this->getAttributes($svg, '//s:svg[not(@class) and s:text]', 'x'));
+		$this->assertSame(['25%', '75%'], $this->getAttributes($svg, '//s:g[@class="lx"]/s:svg', 'x'));
 	}
 
 	public function testBarDatasetsOnDifferentAxesDoNotOverlap() : void {

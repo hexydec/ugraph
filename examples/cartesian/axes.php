@@ -2,7 +2,8 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph\examples\cartesian;
 
-use hexydec\ugraph\config\{axis, chart, dataset, datasettype, grid, labelaxis, position};
+use hexydec\ugraph\cartesian;
+use hexydec\ugraph\config\{datasettype, position};
 
 /**
  * Rainfall as bars against the left axis, and temperature as a line against the right
@@ -10,7 +11,7 @@ use hexydec\ugraph\config\{axis, chart, dataset, datasettype, grid, labelaxis, p
 class axes {
 
 	/**
-	 * @return array{title: string, description: string, data: array<mixed>, config: chart, class?: string}
+	 * @return array{title: string, description: string, data: array<mixed>, chart: cartesian, class?: string}
 	 */
 	public static function get() : array {
 		return [
@@ -30,15 +31,15 @@ class axes {
 				['month' => 'Nov', 'rain' => 88, 'temp' => 7.4],
 				['month' => 'Dec', 'rain' => 84, 'temp' => 4.9]
 			],
-			'config' => new chart(
-				labels: new labelaxis(field: 'month'),
+			'chart' => new cartesian(
+				labels: ['field' => 'month'],
 				axes: [
-					'rain' => new axis(position: position::left, min: 0, title: 'Rainfall (mm)'),
-					'temp' => new axis(position: position::right, min: 0, max: 20, title: 'Temperature (°C)', grid: new grid(display: false))
+					'rain' => ['position' => position::left, 'min' => 0, 'title' => 'Rainfall (mm)'],
+					'temp' => ['position' => position::right, 'min' => 0, 'max' => 20, 'title' => 'Temperature (°C)', 'grid' => ['display' => false]]
 				],
 				datasets: [
-					new dataset(type: datasettype::bar, title: 'Rainfall', field: 'rain', axis: 'rain', color: '#00b9ea'),
-					new dataset(type: datasettype::line, title: 'Temperature', field: 'temp', axis: 'temp', color: '#d62330', background: null)
+					['type' => datasettype::bar, 'title' => 'Rainfall', 'field' => 'rain', 'axis' => 'rain', 'color' => '#00b9ea'],
+					['type' => datasettype::line, 'title' => 'Temperature', 'field' => 'temp', 'axis' => 'temp', 'color' => '#d62330', 'background' => false]
 				]
 			)
 		];

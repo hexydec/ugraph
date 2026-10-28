@@ -2,7 +2,7 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph\examples\line;
 
-use hexydec\ugraph\config\{chart, dataset, labelaxis};
+use hexydec\ugraph\cartesian;
 
 /**
  * Two series on the same axis, named in the legend
@@ -10,7 +10,7 @@ use hexydec\ugraph\config\{chart, dataset, labelaxis};
 class multiple {
 
 	/**
-	 * @return array{title: string, description: string, data: array<mixed>, config: chart, class?: string}
+	 * @return array{title: string, description: string, data: array<mixed>, chart: cartesian, class?: string}
 	 */
 	public static function get() : array {
 		return [
@@ -25,11 +25,11 @@ class multiple {
 				['month' => 'May', 'views' => 230, 'unique' => 160],
 				['month' => 'Jun', 'views' => 210, 'unique' => 172]
 			],
-			'config' => new chart(
-				labels: new labelaxis(field: 'month'),
+			'chart' => new cartesian(
+				labels: ['field' => 'month'],
 				datasets: [
-					new dataset(title: 'Total views', field: 'views'),
-					new dataset(title: 'Unique views', field: 'unique', color: '#d62330', background: null, dash: [6, 3])
+					['title' => 'Total views', 'field' => 'views'],
+					['title' => 'Unique views', 'field' => 'unique', 'color' => '#d62330', 'background' => false, 'dash' => [6, 3]]
 				]
 			)
 		];

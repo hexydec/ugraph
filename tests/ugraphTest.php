@@ -109,16 +109,15 @@ final class ugraphTest extends TestCase {
 	}
 
 	public function testStringDecoratorIsRejected() : void {
-		$this->expectException(\hexydec\ugraph\config\exception::class);
-		$this->expectExceptionMessage('datasets[0].decorator: expected Closure|false, got string \'strval\'');
-		new ugraph(['type' => 'line', 'datasets' => [['decorator' => 'strval']]]);
+		$this->expectException(\TypeError::class);
+		(new ugraph(['type' => 'line', 'datasets' => [['decorator' => 'strval']]]))->draw([1, 2]);
 	}
 
-	public function testFirstClassCallableDecorator() : void {
+	public function testBuiltInFunctionsAreWrappedInADecorator() : void {
 		$svg = $this->render([
 			'type' => 'line',
-			'labels' => ['field' => 'label', 'labels' => ['decorator' => \strtolower(...)]],
-			'datasets' => [['field' => 'value', 'decorator' => \number_format(...)]]
+			'labels' => ['field' => 'label', 'labels' => ['decorator' => fn (string $value) : string => \strtolower($value)]],
+			'datasets' => [['field' => 'value', 'decorator' => fn (int $value) : string => \number_format($value)]]
 		], [['label' => 'JAN', 'value' => 1234], ['label' => 'FEB', 'value' => 5678]]);
 		$this->assertStringContainsString('>1,234</text>', $svg);
 		$this->assertStringContainsString('>jan</text>', $svg);
@@ -138,8 +137,8 @@ final class ugraphTest extends TestCase {
 		$chart = new ugraph(['type' => 'line', 'datasets' => [['field' => 'value']]]);
 		$data = [['value' => 1], ['value' => 2]];
 		$this->assertNotSame(
-			$this->getAttributes((string) $chart->draw($data), '/s:svg', 'id'),
-			$this->getAttributes((string) $chart->draw($data), '/s:svg', 'id')
+			$this->getAttributes(\strval($chart->draw($data)), '/s:svg', 'id'),
+			$this->getAttributes(\strval($chart->draw($data)), '/s:svg', 'id')
 		);
 	}
 

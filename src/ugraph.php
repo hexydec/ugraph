@@ -2,7 +2,7 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph;
 
-use hexydec\ugraph\config\chart;
+use hexydec\ugraph\config\{charttype, exception};
 
 class ugraph {
 
@@ -12,15 +12,14 @@ class ugraph {
 	public readonly graph $obj;
 
 	/**
-	 * Constructs a uGraph object
+	 * Constructs a uGraph object from an array of options, as the class that draws the type of chart
 	 *
-	 * @param chart|array<mixed> $config The chart configuration, or an array of options that is converted to one
-	 * @throws config\exception When an option in an array configuration is unknown or has an invalid value
+	 * @param array<string, mixed> $config The options of the chart, keyed by option name
+	 * @throws exception When an option has an invalid value
 	 */
-	public function __construct(chart|array $config) {
-		$chart = \is_array($config) ? chart::fromArray($config) : $config;
-		$class = $chart->type->getClass();
-		$this->obj = new $class($chart);
+	public function __construct(array $config) {
+		$class = exception::enum('type', $config['type'] ?? charttype::cartesian, charttype::class)->getClass();
+		$this->obj = new $class(...$config);
 	}
 
 	/**
@@ -30,7 +29,7 @@ class ugraph {
 	 * @return string The colour value from the palette
 	 */
 	public static function color(int $i) : string {
-		return chart::COLORS[$i % \count(chart::COLORS)];
+		return graph::COLOURS[$i % \count(graph::COLOURS)];
 	}
 
 	/**

@@ -2,7 +2,7 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph\examples\sankey;
 
-use hexydec\ugraph\config\{attributes, chart, charttype, column, dataset, sankey};
+use hexydec\ugraph\sankey;
 
 /**
  * The products customers bought first, and the products they added later
@@ -10,7 +10,7 @@ use hexydec\ugraph\config\{attributes, chart, charttype, column, dataset, sankey
 class basic {
 
 	/**
-	 * @return array{title: string, description: string, data: array<mixed>, config: chart, class?: string}
+	 * @return array{title: string, description: string, data: array<mixed>, chart: sankey, class?: string}
 	 */
 	public static function get() : array {
 		return [
@@ -26,14 +26,13 @@ class basic {
 				['first' => 'Training', 'later' => 'Consultancy', 'customers' => 14],
 				['first' => 'Consultancy', 'later' => 'Email Security', 'customers' => 6]
 			],
-			'config' => new chart(
-				type: charttype::sankey,
-				attr: new attributes(height: 400),
-				sankey: new sankey(columns: [
-					new column(field: 'first', title: 'Bought first'),
-					new column(field: 'later', title: 'Added later')
-				]),
-				datasets: [new dataset(title: 'Customers', field: 'customers')]
+			'chart' => new sankey(
+				attr: ['height' => 400],
+				labels: [
+					['field' => 'first', 'title' => 'Bought first'],
+					['field' => 'later', 'title' => 'Added later']
+				],
+				datasets: [['title' => 'Customers', 'field' => 'customers']]
 			)
 		];
 	}

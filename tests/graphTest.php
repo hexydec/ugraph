@@ -49,16 +49,16 @@ final class graphTest extends TestCase {
 		$this->assertSame('<circle r="5"/>', $result);
 	}
 
-	public function testDecorateScalarNoDecorator() : void {
-		$this->assertSame('42', graph::decorate(42));
+	public function testDecorateScalarWithTextDecorator() : void {
+		$this->assertSame('42', graph::decorate(42, graph::getTextDecorator()));
 	}
 
-	public function testDecorateStringNoDecorator() : void {
-		$this->assertSame('hello', graph::decorate('hello'));
+	public function testDecorateStringWithTextDecorator() : void {
+		$this->assertSame('hello', graph::decorate('hello', graph::getTextDecorator()));
 	}
 
-	public function testDecorateFloatNoDecorator() : void {
-		$this->assertSame('3.14', graph::decorate(3.14));
+	public function testDecorateFloatWithTextDecorator() : void {
+		$this->assertSame('3.14', graph::decorate(3.14, graph::getTextDecorator()));
 	}
 
 	public function testDecorateWithDecorator() : void {
@@ -67,12 +67,12 @@ final class graphTest extends TestCase {
 	}
 
 	public function testDecorateArrayJoinsValues() : void {
-		$result = graph::decorate([10, 20]);
+		$result = graph::decorate([10, 20], graph::getTextDecorator());
 		$this->assertSame('10 - 20', $result);
 	}
 
 	public function testDecorateArrayFiltersNulls() : void {
-		$result = graph::decorate([10, null, 20]);
+		$result = graph::decorate([10, null, 20], graph::getTextDecorator());
 		$this->assertSame('10 - 20', $result);
 	}
 
@@ -82,8 +82,8 @@ final class graphTest extends TestCase {
 		$this->assertSame('£10 - £20', $result);
 	}
 
-	public function testDecorateNullNoDecorator() : void {
-		$this->assertSame('', graph::decorate(null));
+	public function testDecorateNullWithTextDecorator() : void {
+		$this->assertSame('', graph::decorate(null, graph::getTextDecorator()));
 	}
 
 	public function testDecorateNullWithDecorator() : void {
@@ -100,6 +100,6 @@ final class graphTest extends TestCase {
 	}
 
 	public function testDecorateArrayKeepsZero() : void {
-		$this->assertSame('0 - 10', graph::decorate([0, 10]));
+		$this->assertSame('0 - 10', graph::decorate([0, 10], graph::getTextDecorator()));
 	}
 }

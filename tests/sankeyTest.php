@@ -11,8 +11,8 @@ final class sankeyTest extends TestCase {
 	protected static array $config = [
 		'type' => 'sankey',
 		'attr' => ['height' => 400, 'width' => 800],
-		'sankey' => ['columns' => [['field' => 'country'], ['field' => 'device'], ['field' => 'browser']], 'spacing' => 0],
-		'datasets' => [['title' => 'Sessions', 'field' => 'sessions']]
+		'labels' => [['field' => 'country'], ['field' => 'device'], ['field' => 'browser']],
+		'datasets' => [['title' => 'Sessions', 'field' => 'sessions', 'spacing' => 0]]
 	];
 
 	protected static array $data = [
@@ -57,7 +57,7 @@ final class sankeyTest extends TestCase {
 
 	public function testNodesKeepTheirColourAcrossColumns() : void {
 		$config = self::$config;
-		$config['sankey']['columns'] = [['field' => 'from'], ['field' => 'to']];
+		$config['labels'] = [['field' => 'from'], ['field' => 'to']];
 		$nodes = $this->getNodes($this->render($config, [
 			['from' => 'Email', 'to' => 'Web', 'sessions' => 20],
 			['from' => 'Web', 'to' => 'Email', 'sessions' => 10]
@@ -69,7 +69,7 @@ final class sankeyTest extends TestCase {
 
 	public function testSpacingSeparatesTheNodes() : void {
 		$config = self::$config;
-		$config['sankey']['spacing'] = 40;
+		$config['datasets'][0]['spacing'] = 40;
 		$nodes = $this->getNodes($this->render($config, self::$data));
 
 		// 40px of 400 high is 10%, the last column has three nodes so leaves 80% for them, and every column is drawn to that scale
@@ -96,8 +96,8 @@ final class sankeyTest extends TestCase {
 		$this->assertSame([], $this->getAttributes($svg, '//s:svg[@class="st"]', 'x'));
 
 		$config = self::$config;
-		$config['sankey']['columns'][0]['title'] = 'Country';
-		$config['sankey']['columns'][2]['title'] = 'Browser';
+		$config['labels'][0]['title'] = 'Country';
+		$config['labels'][2]['title'] = 'Browser';
 		$svg = $this->render($config, self::$data);
 		$this->assertSame(['0%', '100%'], $this->getAttributes($svg, '//s:svg[@class="st"]', 'x'));
 		$this->assertSame(['start', 'end'], $this->getAttributes($svg, '//s:svg[@class="st"]/s:text', 'text-anchor'));
@@ -105,7 +105,7 @@ final class sankeyTest extends TestCase {
 
 	public function testSmallNodesAtTheBottomLeaveRoomForTheirNames() : void {
 		$config = self::$config;
-		$config['sankey']['columns'] = [['field' => 'from'], ['field' => 'to']];
+		$config['labels'] = [['field' => 'from'], ['field' => 'to']];
 		$bottom = fn (string $svg) : float => \floatval(\preg_replace('/.*padding:[\d.]+px [\d.]+px ([\d.]+)px.*/s', '$1', $svg));
 
 		// the last node is 1% of 400px high, so its name centred on it hangs half the font size below the chart
@@ -121,7 +121,7 @@ final class sankeyTest extends TestCase {
 
 	public function testNodeNamesAreDecoratedAndEncoded() : void {
 		$config = self::$config;
-		$config['sankey']['columns'][0]['decorator'] = fn (string $name) : string => $name.' & co';
+		$config['labels'][0]['labels']['decorator'] = fn (string $name) : string => $name.' & co';
 		$svg = $this->render($config, self::$data);
 		$this->assertStringContainsString('>UK &amp; co</text>', $svg);
 	}
@@ -130,6 +130,15 @@ final class sankeyTest extends TestCase {
 		$svg = $this->render(self::$config, self::$data);
 		$this->assertCount(13, $this->getAttributes($svg, '//s:svg[@class="p"]/s:g', 'role'));
 		$this->assertStringContainsString('>UK → Mobile</text>', $svg);
+	}
+
+	public function testTooltipsShowTheValueAndShareInTheColoursOfTheFlow() : void {
+		$svg = $this->render(self::$config, self::$data);
+
+		// the flow from UK to Mobile carries 40 of the 100 sessions, and its swatch is its gradient
+		$this->assertStringContainsString('>Sessions: 40 (40%)</text>', $svg);
+		$this->assertStringContainsString('>UK → Mobile</text>', $svg);
+		$this->assertStringStartsWith('url(#', $this->getAttributes($svg, '//s:svg[@class="u"]/s:rect[@x]', 'fill')[0]);
 	}
 
 	public function testRowsMissingAValueOrANameAreSkipped() : void {
@@ -148,15 +157,15 @@ final class sankeyTest extends TestCase {
 
 	public function testFewerThanTwoColumnsThrows() : void {
 		$config = self::$config;
-		$config['sankey']['columns'] = [['field' => 'country']];
+		$config['labels'] = [['field' => 'country']];
 		$this->expectException(exception::class);
-		$this->expectExceptionMessage('sankey.columns: must have at least two columns');
-		(new ugraph($config))->draw(self::$data);
+		$this->expectExceptionMessage('labels: must be a list of at least two labels axes, one for each column');
+		new ugraph($config);
 	}
 
-	public function testColumnsMustNameAField() : void {
+	public function testColumnsMustBeAListOfLabelsAxes() : void {
 		$this->expectException(exception::class);
-		$this->expectExceptionMessage('sankey.columns[0].field: is required');
-		new ugraph(['type' => 'sankey', 'sankey' => ['columns' => [['title' => 'Country']]]]);
+		$this->expectExceptionMessage('labels: must be a list of at least two labels axes, one for each column');
+		new ugraph(['type' => 'sankey', 'labels' => ['field' => 'country']]);
 	}
 }

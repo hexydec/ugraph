@@ -2,7 +2,7 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph\examples\pie;
 
-use hexydec\ugraph\config\{attributes, chart, charttype, dataset, labelaxis};
+use hexydec\ugraph\pie;
 
 /**
  * The share of page weight taken by each type of asset
@@ -10,7 +10,7 @@ use hexydec\ugraph\config\{attributes, chart, charttype, dataset, labelaxis};
 class basic {
 
 	/**
-	 * @return array{title: string, description: string, data: array<mixed>, config: chart, class?: string}
+	 * @return array{title: string, description: string, data: array<mixed>, chart: pie, class?: string}
 	 */
 	public static function get() : array {
 		return [
@@ -25,11 +25,10 @@ class basic {
 				['type' => 'HTML', 'kb' => 42],
 				['type' => 'Other', 'kb' => 12]
 			],
-			'config' => new chart(
-				type: charttype::pie,
-				attr: new attributes(height: 300),
-				labels: new labelaxis(field: 'type'),
-				datasets: [new dataset(title: 'Size', field: 'kb', decorator: fn (mixed $value) : string => $value.'kb')]
+			'chart' => new pie(
+				attr: ['height' => 300],
+				labels: ['field' => 'type'],
+				datasets: [['title' => 'Size', 'field' => 'kb', 'decorator' => fn (mixed $value) : string => $value.'kb']]
 			)
 		];
 	}

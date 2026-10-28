@@ -2,7 +2,7 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph\examples\line;
 
-use hexydec\ugraph\config\{chart, dataset, labelaxis};
+use hexydec\ugraph\cartesian;
 
 /**
  * The daily low and high temperature, drawn as a band
@@ -10,7 +10,7 @@ use hexydec\ugraph\config\{chart, dataset, labelaxis};
 class range {
 
 	/**
-	 * @return array{title: string, description: string, data: array<mixed>, config: chart, class?: string}
+	 * @return array{title: string, description: string, data: array<mixed>, chart: cartesian, class?: string}
 	 */
 	public static function get() : array {
 		return [
@@ -26,10 +26,10 @@ class range {
 				['day' => 'Sat', 'low' => 6, 'high' => 14],
 				['day' => 'Sun', 'low' => 9, 'high' => 18]
 			],
-			'config' => new chart(
-				labels: new labelaxis(field: 'day'),
+			'chart' => new cartesian(
+				labels: ['field' => 'day'],
 				datasets: [
-					new dataset(title: 'Temperature', field: 'low', rangefield: 'high', color: '#fb5d36')
+					['title' => 'Temperature', 'field' => 'low', 'rangefield' => 'high', 'color' => '#fb5d36']
 				]
 			)
 		];

@@ -2,7 +2,7 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph\examples\line;
 
-use hexydec\ugraph\config\{chart, dataset, labelaxis};
+use hexydec\ugraph\cartesian;
 
 /**
  * This week's orders compared with last week's
@@ -10,7 +10,7 @@ use hexydec\ugraph\config\{chart, dataset, labelaxis};
 class compare {
 
 	/**
-	 * @return array{title: string, description: string, data: array<mixed>, config: chart, class?: string}
+	 * @return array{title: string, description: string, data: array<mixed>, chart: cartesian, class?: string}
 	 */
 	public static function get() : array {
 		return [
@@ -26,10 +26,10 @@ class compare {
 				['day' => 'Sat', 'orders' => 39, 'previous' => 44],
 				['day' => 'Sun', 'orders' => 35, 'previous' => 35]
 			],
-			'config' => new chart(
-				labels: new labelaxis(field: 'day'),
+			'chart' => new cartesian(
+				labels: ['field' => 'day'],
 				datasets: [
-					new dataset(title: 'Orders', field: 'orders', comparefield: 'previous')
+					['title' => 'Orders', 'field' => 'orders', 'comparefield' => 'previous']
 				]
 			)
 		];

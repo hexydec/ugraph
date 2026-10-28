@@ -2,7 +2,7 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph\examples\line;
 
-use hexydec\ugraph\config\{chart, dataset, labelaxis};
+use hexydec\ugraph\cartesian;
 
 /**
  * Readings from a sensor that was offline for part of the day
@@ -10,7 +10,7 @@ use hexydec\ugraph\config\{chart, dataset, labelaxis};
 class gaps {
 
 	/**
-	 * @return array{title: string, description: string, data: array<mixed>, config: chart, class?: string}
+	 * @return array{title: string, description: string, data: array<mixed>, chart: cartesian, class?: string}
 	 */
 	public static function get() : array {
 		return [
@@ -31,10 +31,10 @@ class gaps {
 				['time' => '20:00', 'temp' => 15.2],
 				['time' => '22:00', 'temp' => 13.9]
 			],
-			'config' => new chart(
-				labels: new labelaxis(field: 'time'),
+			'chart' => new cartesian(
+				labels: ['field' => 'time'],
 				datasets: [
-					new dataset(title: 'Temperature', field: 'temp', decorator: fn (mixed $value) : ?string => $value === null ? null : $value.'°C')
+					['title' => 'Temperature', 'field' => 'temp', 'decorator' => fn (mixed $value) : ?string => $value === null ? null : $value.'°C']
 				]
 			)
 		];

@@ -12,9 +12,9 @@ $rows = [
 	['month' => 'Feb', 'sales' => 150]
 ];
 
-new chart(
-	labels: new labelaxis(field: 'month'),
-	datasets: [new dataset(field: 'sales')]
+new cartesian(
+	labels: ['field' => 'month'],
+	datasets: [['field' => 'sales']]
 );
 ```
 
@@ -25,7 +25,7 @@ Fields can also be numeric indexes, for rows such as `['Jan', 120]`.
 When each row is a single value, leave `field` unset and the row itself is used:
 
 ```php
-$chart = new ugraph(new chart());
+$chart = new cartesian();
 echo $chart->draw([2, 5, 7, 8, 3, 5]);
 ```
 
@@ -35,22 +35,32 @@ Values must be integers or floats. Numeric strings are not converted, so cast va
 
 ## Missing values
 
-A value that is `null`, or a row without the field, leaves a gap in a line or radar chart instead of being drawn as zero. A line with a fill is filled and stroked separately, so the line does not run down the edges of the gap. Missing values are skipped in the tooltip.
+A value that is `null`, or a row without the field, leaves a gap in a line or radar chart instead of being drawn as zero. A line with a fill is filled and stroked separately, so the line does not run down the edges of the gap. A range band only has a gap where both of its values are missing, when only one is missing the band carries on and its line breaks there. Missing values are skipped in the tooltip.
 
 ## Ranges
 
 Set `rangefield` to the field that holds the other end of a range. Lines draw a band between the two values, bars float between them, and the tooltip shows both:
 
 ```php
-new dataset(title: 'Temperature', field: 'low', rangefield: 'high');
+['title' => 'Temperature', 'field' => 'low', 'rangefield' => 'high'];
 ```
+
+## Grouping small rows
+
+Set `other` on the first dataset to a share of the total, and rows under it are grouped into one row at the end. The grouped row totals the values of every dataset, and its tooltip lists the rows it holds, largest first. Rows are only grouped when there are at least two of them. Pie charts and treemaps group rows under 2% by default, set `other` to `0` to draw every row.
+
+```php
+['field' => 'visits', 'other' => 0.05, 'othertitle' => 'Other pages', 'otheritems' => 5, 'othermore' => '+%d more'];
+```
+
+`othertitle` labels the grouped row, `otheritems` limits how many rows its tooltip lists, and `othermore` ends the list, where `%d` is the number not listed. The other datasets draw the rows of the first, so their `other` is not used.
 
 ## Comparisons
 
 Set `comparefield` to a field of values to compare against, such as the same day last week. The comparison is drawn behind the data in a faded colour, and the tooltip shows the percentage change from the comparison to the value. The value axis spans both sets of values. Set the axis `min` to `0` to show them in proportion to zero.
 
 ```php
-new dataset(title: 'Orders', field: 'orders', comparefield: 'previous');
+['title' => 'Orders', 'field' => 'orders', 'comparefield' => 'previous'];
 ```
 
 `comparerangefield`, `comparecolor`, `comparewidth`, `comparedash` and `comparebackground` style the comparison.
@@ -60,7 +70,7 @@ new dataset(title: 'Orders', field: 'orders', comparefield: 'previous');
 Set `hreffield` on the labels of the labels axis to a field holding a URL. Each label, and the heading of each tooltip, links to it:
 
 ```php
-new labelaxis(field: 'release', labels: new axislabels(hreffield: 'url'));
+['field' => 'release', 'labels' => ['hreffield' => 'url']];
 ```
 
 ## Axis scale

@@ -19,7 +19,25 @@ final class pieTest extends TestCase {
 
 		// the slice is drawn as two half circles, through the bottom of the circle
 		$paths = $this->getAttributes($svg, '//s:path[@class="l"][@fill]', 'd');
-		$this->assertStringContainsString('A100,100 0,0,1 0,100A100,100 0,0,1', $paths[0]);
+		$this->assertStringContainsString('A50,50 0,0,1 50,100A50,50 0,0,1', $paths[0]);
+	}
+
+	public function testMissingAndZeroValuesHaveNoSlice() : void {
+		$svg = $this->render([
+			'type' => 'pie',
+			'labels' => ['field' => 'label'],
+			'datasets' => [['field' => 'value', 'other' => 0]]
+		], [
+			['label' => 'A', 'value' => 10],
+			['label' => 'B', 'value' => null],
+			['label' => 'C', 'value' => 0],
+			['label' => 'D', 'value' => 30]
+		]);
+
+		// only the rows with a value are drawn, labelled and given a tooltip
+		$this->assertCount(2, $this->getAttributes($svg, '//s:path[@class="l"][@fill]', 'd'));
+		$this->assertCount(2, $this->getAttributes($svg, '//s:svg[contains(@class, "lx")]', 'class'));
+		$this->assertCount(2, $this->getAttributes($svg, '//s:svg[@class="u"]', 'x'));
 	}
 
 	public function testTooltipsAreAnchoredInTheMiddleOfTheirSlice() : void {
@@ -54,7 +72,7 @@ final class pieTest extends TestCase {
 		$this->assertSame($slices, $this->getAttributes($svg, '//s:svg[@class="u"]/s:rect[@x]', 'fill'));
 	}
 
-	public function testBreakpointRulesFollowTheBaseRules() : void {
+	public function testLabelsAreHiddenAtTheSmallestBreakpoint() : void {
 		$svg = $this->render([
 			'type' => 'pie',
 			'labels' => ['field' => 'label'],
@@ -64,12 +82,24 @@ final class pieTest extends TestCase {
 			['label' => 'B', 'value' => 50],
 		]);
 
-		// the labels register their breakpoint before the overlay registers its base rule, but the overlay's breakpoint must still win
-		$base = \strpos($svg, '.ns{position:absolute');
-		$breakpoint = \strpos($svg, '.ns{width:min(100cqw, 100cqh)');
-		$this->assertNotFalse($base);
-		$this->assertNotFalse($breakpoint);
-		$this->assertGreaterThan($base, $breakpoint);
+		// the labels are hidden and the padding they needed goes, so the chart fills the space
+		$this->assertSame(['lx r1', 'lx r1'], $this->getAttributes($svg, '//s:svg[contains(@class, "lx")]', 'class'));
+		$this->assertMatchesRegularExpression('/@container u \(max-width:600px\)\{[^}]*\.r1\{display:none;\}[^}]*\.i\{padding:0px 0 0 0 !important;\}\}/', $svg);
+	}
+
+	public function testSlicesWithTheSameNameShareAColour() : void {
+		$svg = $this->render([
+			'type' => 'pie',
+			'labels' => ['field' => 'label'],
+			'datasets' => [['field' => 'value']]
+		], [
+			['label' => 'A', 'value' => 10],
+			['label' => 'B', 'value' => 20],
+			['label' => 'A', 'value' => 30],
+		]);
+		[$first, $second, $third] = $this->getAttributes($svg, '//s:path[@class="l"][@fill]', 'fill');
+		$this->assertSame($first, $third);
+		$this->assertNotSame($first, $second);
 	}
 
 	public function testRendersWithoutDatasets() : void {
@@ -100,8 +130,8 @@ final class pieTest extends TestCase {
 		$svg = $this->render(['type' => 'pie', 'labels' => ['field' => 'label'], 'datasets' => [['field' => 'value']]], $data);
 
 		// the tiny slice's label is hidden, the last label sits in the middle of the left half
-		$this->assertSame(['dominant-baseline' => 2], ['dominant-baseline' => \count($this->getAttributes($svg, '//s:svg[@class="lx"]/s:text', 'dominant-baseline'))]);
-		$x = $this->getAttributes($svg, '//s:svg[@class="lx"]', 'x');
+		$this->assertSame(['dominant-baseline' => 2], ['dominant-baseline' => \count($this->getAttributes($svg, '//s:svg[contains(@class, "lx")]/s:text', 'dominant-baseline'))]);
+		$x = $this->getAttributes($svg, '//s:svg[contains(@class, "lx")]', 'x');
 		$this->assertCount(2, $x);
 		$this->assertSame('0%', $x[1]);
 	}

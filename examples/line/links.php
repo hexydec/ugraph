@@ -2,7 +2,7 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph\examples\line;
 
-use hexydec\ugraph\config\{axislabels, chart, dataset, labelaxis};
+use hexydec\ugraph\cartesian;
 
 /**
  * Downloads of each release, where each label links to its release notes
@@ -10,7 +10,7 @@ use hexydec\ugraph\config\{axislabels, chart, dataset, labelaxis};
 class links {
 
 	/**
-	 * @return array{title: string, description: string, data: array<mixed>, config: chart, class?: string}
+	 * @return array{title: string, description: string, data: array<mixed>, chart: cartesian, class?: string}
 	 */
 	public static function get() : array {
 		return [
@@ -24,10 +24,10 @@ class links {
 				['release' => 'v2.0', 'downloads' => 2410, 'url' => 'https://github.com/hexydec/ugraph/releases'],
 				['release' => 'v2.1', 'downloads' => 2980, 'url' => 'https://github.com/hexydec/ugraph/releases']
 			],
-			'config' => new chart(
-				labels: new labelaxis(field: 'release', labels: new axislabels(hreffield: 'url')),
+			'chart' => new cartesian(
+				labels: ['field' => 'release', 'labels' => ['hreffield' => 'url']],
 				datasets: [
-					new dataset(title: 'Downloads', field: 'downloads')
+					['title' => 'Downloads', 'field' => 'downloads']
 				]
 			)
 		];

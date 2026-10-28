@@ -32,7 +32,7 @@ final class radarTest extends TestCase {
 			['label' => 2, 'value' => 6],
 			['label' => 3, 'value' => 7],
 		]);
-		$this->assertCount(3, $this->getAttributes($svg, '//s:svg[@class="lx"]', 'x'));
+		$this->assertCount(3, $this->getAttributes($svg, '//s:svg[contains(@class, "lx")]', 'x'));
 	}
 
 	public function testDecoratorReturningNullSkipsOnlyThatLabel() : void {
@@ -43,7 +43,7 @@ final class radarTest extends TestCase {
 		], self::$data);
 		$labels = new \DOMXPath($this->assertValidSvg($svg));
 		$labels->registerNamespace('s', 'http://www.w3.org/2000/svg');
-		$text = \array_map(fn (\DOMNode $node) : string => $node->textContent, \iterator_to_array($labels->query('//s:svg[@class="lx"]/s:text') ?: []));
+		$text = \array_map(fn (\DOMNode $node) : string => $node->textContent, \iterator_to_array($labels->query('//s:svg[contains(@class, "lx")]/s:text') ?: []));
 		$this->assertSame(['Speed', 'Range', 'Armor'], $text);
 	}
 
@@ -57,7 +57,7 @@ final class radarTest extends TestCase {
 			'type' => 'radar',
 			'labels' => ['field' => 'label'],
 			'axes' => [['min' => 0, 'max' => 100, 'reverse' => true]],
-			'datasets' => [['field' => 'value', 'animation' => null]]
+			'datasets' => [['field' => 'value']]
 		], [
 			['label' => 'A', 'value' => 100],
 			['label' => 'B', 'value' => 0],
@@ -105,24 +105,14 @@ final class radarTest extends TestCase {
 		$this->assertStringContainsString('<path', $svg);
 	}
 
-	public function testLabelsAreHiddenBeforeTheyLeaveNoRoomForTheChart() : void {
+	public function testLabelsAndTicksAreHiddenAtTheSmallestBreakpoint() : void {
 		$svg = $this->render([
 			'type' => 'radar',
-			'attr' => ['height' => 400],
 			'labels' => ['field' => 'label'],
 			'datasets' => [['field' => 'value']]
-		], [
-			['label' => 'A very long label on the first item', 'value' => 3],
-			['label' => 'Another long label', 'value' => 2],
-			['label' => 'A third long label for the chart', 'value' => 4],
-		]);
-
-		// the breakpoint leaves the chart at least half of its full size beside the labels
-		\preg_match('/\.i\{padding:([\d.]+)px ([\d.]+)px ([\d.]+)px ([\d.]+)px;\}/', $svg, $padding);
-		\preg_match('/@container\(max-width:(\d+)px\)\{[^}]*\.lx\{display:none;\}/', $svg, $breakpoint);
-		$width = \intval($this->getAttributes($svg, '/s:svg', 'width')[0]);
-		$square = $width - $padding[2] - $padding[4];
-		$this->assertGreaterThanOrEqual($padding[2] + $padding[4] + $square / 2, \intval($breakpoint[1]));
+		], self::$data);
+		$this->assertSame(['lx r1'], \array_unique($this->getAttributes($svg, '//s:svg[contains(@class, "lx")]', 'class')));
+		$this->assertSame(['tx r1'], \array_unique($this->getAttributes($svg, '//s:svg[contains(@class, "tx")]', 'class')));
 	}
 
 	public function testRadarChartContainsLabels() : void {

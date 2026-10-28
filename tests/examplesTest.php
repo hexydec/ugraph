@@ -1,7 +1,6 @@
 <?php
 declare(strict_types = 1);
 use hexydec\ugraph\examples\catalogue;
-use hexydec\ugraph\ugraph;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -34,9 +33,9 @@ final class examplesTest extends TestCase {
 	 */
 	protected function renderExample(string $source) : string {
 		$example = catalogue::get($source);
-		$svg = (new ugraph($example['config']))->draw($example['data']);
+		$svg = $example['chart']->draw($example['data']);
 		$this->assertValidSvg($svg);
-		return (string) \preg_replace('/ugraph[0-9a-f]{13}/', 'ugraph', (string) $svg);
+		return \strval(\preg_replace('/ugraph[0-9a-f]{13}/', 'ugraph', \strval($svg)));
 	}
 
 	#[DataProvider('examples')]
@@ -46,7 +45,7 @@ final class examplesTest extends TestCase {
 
 	#[DataProvider('examples')]
 	public function testExampleMatchesSnapshot(string $source) : void {
-		$id = (string) \array_search([$source], self::examples(), true);
+		$id = \strval(\array_search([$source], self::examples(), true));
 		$file = __DIR__.'/snapshots/'.$id.'.svg';
 		$svg = $this->renderExample($source);
 
@@ -61,9 +60,9 @@ final class examplesTest extends TestCase {
 
 	public function testSameOutputOnEachDraw() : void {
 		$example = catalogue::get(\hexydec\ugraph\examples\cartesian\axes::class);
-		$chart = new ugraph($example['config']);
-		$first = (string) \preg_replace('/ugraph[0-9a-f]{13}/', 'ugraph', (string) $chart->draw($example['data']));
-		$second = (string) \preg_replace('/ugraph[0-9a-f]{13}/', 'ugraph', (string) $chart->draw($example['data']));
+		$chart = $example['chart'];
+		$first = \strval(\preg_replace('/ugraph[0-9a-f]{13}/', 'ugraph', \strval($chart->draw($example['data']))));
+		$second = \strval(\preg_replace('/ugraph[0-9a-f]{13}/', 'ugraph', \strval($chart->draw($example['data']))));
 		$this->assertSame($first, $second);
 	}
 }

@@ -2,7 +2,7 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph\examples\line;
 
-use hexydec\ugraph\config\{chart, dataset, labelaxis};
+use hexydec\ugraph\cartesian;
 
 /**
  * Daily visits to a website, labelled by date
@@ -10,7 +10,7 @@ use hexydec\ugraph\config\{chart, dataset, labelaxis};
 class basic {
 
 	/**
-	 * @return array{title: string, description: string, data: array<mixed>, config: chart, class?: string}
+	 * @return array{title: string, description: string, data: array<mixed>, chart: cartesian, class?: string}
 	 */
 	public static function get() : array {
 		return [
@@ -29,10 +29,10 @@ class basic {
 				['date' => '9 Jun', 'visits' => 1688],
 				['date' => '10 Jun', 'visits' => 1802]
 			],
-			'config' => new chart(
-				labels: new labelaxis(field: 'date'),
+			'chart' => new cartesian(
+				labels: ['field' => 'date'],
 				datasets: [
-					new dataset(title: 'Visits', field: 'visits')
+					['title' => 'Visits', 'field' => 'visits']
 				]
 			)
 		];

@@ -10,7 +10,7 @@ final class lineTest extends TestCase {
 		'type' => 'line',
 		'attr' => ['id' => 'chart'],
 		'labels' => ['field' => 'label'],
-		'datasets' => [['field' => 'value', 'animation' => null, 'background' => null]]
+		'datasets' => [['field' => 'value', 'animation' => false, 'background' => false]]
 	];
 
 	public function testNullValueLeavesGap() : void {
@@ -24,20 +24,63 @@ final class lineTest extends TestCase {
 		$this->assertSame(['M0,100L25,66.67M75,33.33L100,0'], $this->getAttributes($svg, '//s:path[@class="l"]', 'd'));
 	}
 
+	public function testPointsAreDrawnInTheirShape() : void {
+		$data = [['label' => 'A', 'value' => 10], ['label' => 'B', 'value' => 20]];
+		$shape = fn (string $type) : string => $this->render([...self::$config, 'datasets' => [['field' => 'value', 'points' => ['type' => $type, 'radius' => 4]]]], $data);
+
+		// each shape is sized by the radius around the centre of the point
+		$this->assertSame(['4', '4'], $this->getAttributes($shape('circle'), '//s:svg[@class="c"]/s:circle', 'r'));
+		$this->assertSame(['8', '8'], $this->getAttributes($shape('square'), '//s:svg[@class="c"]/s:rect', 'width'));
+		$this->assertSame(['M0,-4L4,0L0,4L-4,0Z', 'M0,-4L4,0L0,4L-4,0Z'], $this->getAttributes($shape('diamond'), '//s:svg[@class="c"]/s:path', 'd'));
+		$this->assertSame(['M0,-4L4,4L-4,4Z', 'M0,-4L4,4L-4,4Z'], $this->getAttributes($shape('triangle'), '//s:svg[@class="c"]/s:path', 'd'));
+	}
+
+	public function testUnknownPointShapeIsRejected() : void {
+		$this->expectException(\hexydec\ugraph\config\exception::class);
+		$this->expectExceptionMessage('type: must be one of circle, square, diamond, triangle, got star');
+		$this->render([...self::$config, 'datasets' => [['field' => 'value', 'points' => ['type' => 'star']]]], [['label' => 'A', 'value' => 10]]);
+	}
+
+	public function testGapHasNoHoverGroup() : void {
+		$svg = $this->render(self::$config, [
+			['label' => 'A', 'value' => 10],
+			['label' => 'B', 'value' => null],
+			['label' => 'C', 'value' => 30]
+		]);
+
+		// only the rows with a value can be hovered or focused
+		$this->assertCount(2, $this->getAttributes($svg, '//s:g[@tabindex="0"]', 'role'));
+	}
+
+	public function testRangeBandIsStrokedWithoutEnds() : void {
+		$svg = $this->render([...self::$config, 'datasets' => [['field' => 'value', 'rangefield' => 'high', 'animation' => false]]], [
+			['label' => 'A', 'value' => 10, 'high' => 20],
+			['label' => 'B', 'value' => 20, 'high' => 40],
+			['label' => 'C', 'value' => null, 'high' => null],
+			['label' => 'D', 'value' => 30, 'high' => 40],
+			['label' => 'E', 'value' => null, 'high' => 30],
+			['label' => 'F', 'value' => 20, 'high' => 30]
+		]);
+
+		// the band breaks where both values are missing, and its lines are stroked without ends
+		$this->assertSame([
+			'M0,100L20,66.67L20,0L0,66.67M60,33.33L100,66.67L100,33.33L80,33.33L60,0',
+			'M0,100L20,66.67M20,0L0,66.67M60,33.33M100,66.67M100,33.33L80,33.33L60,0'
+		], $this->getAttributes($svg, '//s:path[@class="l"]', 'd'));
+	}
+
 	public function testComparisonValuesSpanTheirDataWithoutZero() : void {
-		$config = self::$config;
-		$config['datasets'][0]['comparefield'] = 'previous';
-		$obj = new \hexydec\ugraph\ugraph($config);
-		$obj->draw([
+		$data = new \hexydec\ugraph\data([
 			['label' => 'A', 'value' => 40, 'previous' => 55],
 			['label' => 'B', 'value' => 60, 'previous' => null],
 			['label' => 'C', 'value' => 50, 'previous' => 35],
 		]);
+		$dataset = new \hexydec\ugraph\line(new \hexydec\ugraph\cartesian(), $data, new \hexydec\ugraph\colour('#000'), field: 'value', comparefield: 'previous');
+		$axis = new \hexydec\ugraph\axis([$dataset]);
 
 		// the limits cover both sets of values, and the axis calculates its own minimum rather than starting at zero
-		$dataset = $obj->obj->datasets[0];
 		$this->assertSame([35, 60], [$dataset->min, $dataset->max]);
-		$this->assertGreaterThan(0, $dataset->axis->min);
+		$this->assertGreaterThan(0, $axis->min);
 	}
 
 	public function testNullValueWithAreaFillsAndStrokesSeparately() : void {

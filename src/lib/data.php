@@ -71,11 +71,11 @@ class data implements \ArrayAccess {
 				return [$this->data[$i][$field] ?? null, $this->data[$i][$range] ?? null];
 			}
 
-		// single field
+		// single field, read row by row as array_column skips rows without it
 		} elseif ($field !== null) {
 			$data = [];
 			foreach ($this->data AS $item) {
-				$data[] = $item[$field] ?? null; // cannot be done with array_column, as the key order can get lost if values do not exist
+				$data[] = $item[$field] ?? null;
 			}
 
 			// add range data
