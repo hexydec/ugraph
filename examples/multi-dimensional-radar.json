@@ -46,7 +46,7 @@
 				"title": "Online Safety Mark",
 				"field": "benchmark",
 				"dash": [5, 5],
-				"background": null,
+				"background": false,
 				"color": "#d62330"
 			}
 		],

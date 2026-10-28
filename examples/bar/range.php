@@ -2,7 +2,8 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph\examples\bar;
 
-use hexydec\ugraph\config\{axis, chart, charttype, dataset, labelaxis};
+use hexydec\ugraph\cartesian;
+use hexydec\ugraph\config\charttype;
 
 /**
  * The opening hours of a shop each day
@@ -10,7 +11,7 @@ use hexydec\ugraph\config\{axis, chart, charttype, dataset, labelaxis};
 class range {
 
 	/**
-	 * @return array{title: string, description: string, data: array<mixed>, config: chart, class?: string}
+	 * @return array{title: string, description: string, data: array<mixed>, chart: cartesian, class?: string}
 	 */
 	public static function get() : array {
 		return [
@@ -26,12 +27,12 @@ class range {
 				['day' => 'Sat', 'open' => 10, 'close' => 16],
 				['day' => 'Sun', 'open' => 11, 'close' => 15]
 			],
-			'config' => new chart(
+			'chart' => new cartesian(
 				type: charttype::bar,
-				labels: new labelaxis(field: 'day'),
-				axes: [new axis(min: 6, max: 22, steps: 2, reverse: true)],
+				labels: ['field' => 'day'],
+				axes: [['min' => 6, 'max' => 22, 'steps' => 2, 'reverse' => true]],
 				datasets: [
-					new dataset(title: 'Open', field: 'open', rangefield: 'close', color: '#6b4598', decorator: fn (mixed $value) : string => $value.':00')
+					['title' => 'Open', 'field' => 'open', 'rangefield' => 'close', 'color' => '#6b4598', 'decorator' => fn (mixed $value) : string => $value.':00']
 				]
 			)
 		];

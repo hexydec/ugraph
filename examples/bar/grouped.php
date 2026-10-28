@@ -2,7 +2,8 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph\examples\bar;
 
-use hexydec\ugraph\config\{axis, chart, charttype, dataset, labelaxis};
+use hexydec\ugraph\cartesian;
+use hexydec\ugraph\config\charttype;
 
 /**
  * Sales by quarter for two regions, side by side
@@ -10,7 +11,7 @@ use hexydec\ugraph\config\{axis, chart, charttype, dataset, labelaxis};
 class grouped {
 
 	/**
-	 * @return array{title: string, description: string, data: array<mixed>, config: chart, class?: string}
+	 * @return array{title: string, description: string, data: array<mixed>, chart: cartesian, class?: string}
 	 */
 	public static function get() : array {
 		return [
@@ -23,13 +24,13 @@ class grouped {
 				['quarter' => 'Q3', 'north' => 135, 'south' => 160],
 				['quarter' => 'Q4', 'north' => 180, 'south' => 172]
 			],
-			'config' => new chart(
+			'chart' => new cartesian(
 				type: charttype::bar,
-				labels: new labelaxis(field: 'quarter'),
-				axes: [new axis(min: 0)],
+				labels: ['field' => 'quarter'],
+				axes: [['min' => 0]],
 				datasets: [
-					new dataset(title: 'North', field: 'north'),
-					new dataset(title: 'South', field: 'south')
+					['title' => 'North', 'field' => 'north'],
+					['title' => 'South', 'field' => 'south']
 				]
 			)
 		];

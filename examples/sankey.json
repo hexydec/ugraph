@@ -4,12 +4,10 @@
 		"attr": {
 			"height": 400
 		},
-		"sankey": {
-			"columns": [
-				{ "field": "from", "title": "Bought first" },
-				{ "field": "to", "title": "Added later" }
-			]
-		},
+		"labels": [
+			{ "field": "from", "title": "Bought first" },
+			{ "field": "to", "title": "Added later" }
+		],
 		"datasets": [
 			{
 				"title": "Customers",

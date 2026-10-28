@@ -2,7 +2,7 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph\examples\sankey;
 
-use hexydec\ugraph\config\{attributes, chart, charttype, column, dataset, sankey};
+use hexydec\ugraph\sankey;
 
 /**
  * Where visitors to the pricing page came from and went next, including those who left
@@ -10,7 +10,7 @@ use hexydec\ugraph\config\{attributes, chart, charttype, column, dataset, sankey
 class journey {
 
 	/**
-	 * @return array{title: string, description: string, data: array<mixed>, config: chart, class?: string}
+	 * @return array{title: string, description: string, data: array<mixed>, chart: sankey, class?: string}
 	 */
 	public static function get() : array {
 		return [
@@ -27,16 +27,15 @@ class journey {
 				['from' => 'Newsletter', 'page' => 'Pricing', 'next' => 'Sign up', 'then' => 'Welcome', 'visits' => 140],
 				['from' => 'Newsletter', 'page' => 'Pricing', 'next' => null, 'then' => null, 'visits' => 60]
 			],
-			'config' => new chart(
-				type: charttype::sankey,
-				attr: new attributes(height: 400),
-				sankey: new sankey(columns: [
-					new column(field: 'from', title: 'Came from'),
-					new column(field: 'page', title: 'Page'),
-					new column(field: 'next', title: 'Next page'),
-					new column(field: 'then', title: 'Then')
-				]),
-				datasets: [new dataset(title: 'Visits', field: 'visits')]
+			'chart' => new sankey(
+				attr: ['height' => 400],
+				labels: [
+					['field' => 'from', 'title' => 'Came from'],
+					['field' => 'page', 'title' => 'Page'],
+					['field' => 'next', 'title' => 'Next page'],
+					['field' => 'then', 'title' => 'Then']
+				],
+				datasets: [['title' => 'Visits', 'field' => 'visits']]
 			)
 		];
 	}

@@ -2,7 +2,8 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph\examples\line;
 
-use hexydec\ugraph\config\{chart, dataset, labelaxis, valuetype};
+use hexydec\ugraph\cartesian;
+use hexydec\ugraph\config\valuetype;
 
 /**
  * Measurements taken at uneven intervals, positioned by their value
@@ -10,7 +11,7 @@ use hexydec\ugraph\config\{chart, dataset, labelaxis, valuetype};
 class linear {
 
 	/**
-	 * @return array{title: string, description: string, data: array<mixed>, config: chart, class?: string}
+	 * @return array{title: string, description: string, data: array<mixed>, chart: cartesian, class?: string}
 	 */
 	public static function get() : array {
 		return [
@@ -27,10 +28,10 @@ class linear {
 				['minute' => 22, 'speed' => 22],
 				['minute' => 30, 'speed' => 0]
 			],
-			'config' => new chart(
-				labels: new labelaxis(field: 'minute', type: valuetype::number, title: 'Minutes'),
+			'chart' => new cartesian(
+				labels: ['field' => 'minute', 'type' => valuetype::number, 'title' => 'Minutes'],
 				datasets: [
-					new dataset(title: 'Speed', field: 'speed')
+					['title' => 'Speed', 'field' => 'speed']
 				]
 			)
 		];

@@ -90,13 +90,13 @@ final class treemapTest extends TestCase {
 		$this->assertStringContainsString('>£10</text>', $svg);
 	}
 
-	public function testSmallTilesAndValuesAreHiddenAtTheSmallestBreakpoint() : void {
+	public function testLabelsAreHiddenAtTheSmallestBreakpoint() : void {
 		$svg = $this->render(self::$config, [
 			['name' => 'Big', 'value' => 990],
 			['name' => 'Tiny', 'value' => 10]
 		]);
-		$this->assertSame(['tl', 'tl ts'], $this->getAttributes($svg, '//s:svg[contains(@class, "tl")]', 'class'));
-		$this->assertStringContainsString('@container(max-width:600px){#ugraph .tv,#ugraph .ts{display:none;}}', \str_replace(\preg_replace('/.*id="(ugraph\w+)".*/s', '$1', $svg), 'ugraph', $svg));
+		$this->assertSame(['tl r1', 'tl r1'], $this->getAttributes($svg, '//s:svg[contains(@class, "tl")]', 'class'));
+		$this->assertMatchesRegularExpression('/@container u \(max-width:600px\)\{#\w+ \.r1\{display:none;\}\}/', $svg);
 	}
 
 	public function testTilesAreColouredFromThePaletteWithATooltipEach() : void {

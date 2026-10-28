@@ -2,7 +2,7 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph\examples\radar;
 
-use hexydec\ugraph\config\{attributes, axis, chart, charttype, dataset, labelaxis};
+use hexydec\ugraph\radar;
 
 /**
  * Skill levels against target levels
@@ -10,7 +10,7 @@ use hexydec\ugraph\config\{attributes, axis, chart, charttype, dataset, labelaxi
 class basic {
 
 	/**
-	 * @return array{title: string, description: string, data: array<mixed>, config: chart, class?: string}
+	 * @return array{title: string, description: string, data: array<mixed>, chart: radar, class?: string}
 	 */
 	public static function get() : array {
 		return [
@@ -25,14 +25,13 @@ class basic {
 				['skill' => 'Testing', 'current' => 2, 'target' => 4],
 				['skill' => 'Security', 'current' => 3, 'target' => 5]
 			],
-			'config' => new chart(
-				type: charttype::radar,
-				attr: new attributes(height: 360),
-				labels: new labelaxis(field: 'skill'),
-				axes: [new axis(min: 0, max: 5, steps: 1)],
+			'chart' => new radar(
+				attr: ['height' => 360],
+				labels: ['field' => 'skill'],
+				axes: [['min' => 0, 'max' => 5, 'steps' => 1]],
 				datasets: [
-					new dataset(title: 'Current', field: 'current'),
-					new dataset(title: 'Target', field: 'target', color: '#d62330', background: null, dash: [5, 5])
+					['title' => 'Current', 'field' => 'current'],
+					['title' => 'Target', 'field' => 'target', 'color' => '#d62330', 'background' => false, 'dash' => [5, 5]]
 				]
 			)
 		];

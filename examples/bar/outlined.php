@@ -2,7 +2,8 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph\examples\bar;
 
-use hexydec\ugraph\config\{axis, chart, charttype, dataset, labelaxis};
+use hexydec\ugraph\cartesian;
+use hexydec\ugraph\config\charttype;
 
 /**
  * Visitors per month, drawn with an outline and a faded fill like a line chart
@@ -10,7 +11,7 @@ use hexydec\ugraph\config\{axis, chart, charttype, dataset, labelaxis};
 class outlined {
 
 	/**
-	 * @return array{title: string, description: string, data: array<mixed>, config: chart, class?: string}
+	 * @return array{title: string, description: string, data: array<mixed>, chart: cartesian, class?: string}
 	 */
 	public static function get() : array {
 		return [
@@ -31,20 +32,20 @@ class outlined {
 				['month' => 'Nov', 'visitors' => 4800],
 				['month' => 'Dec', 'visitors' => 4400]
 			],
-			'config' => new chart(
+			'chart' => new cartesian(
 				type: charttype::bar,
-				labels: new labelaxis(field: 'month'),
-				axes: [new axis(min: 0)],
+				labels: ['field' => 'month'],
+				axes: [['min' => 0]],
 				datasets: [
-					new dataset(
-						title: 'Visitors',
-						field: 'visitors',
-						color: '#1f396f',
-						background: [
+					[
+						'title' => 'Visitors',
+						'field' => 'visitors',
+						'color' => '#1f396f',
+						'background' => [
 							['color' => '#1f396f', 'opacity' => 0.3, 'offset' => '0%'],
 							['color' => '#1f396f', 'opacity' => 0, 'offset' => '100%']
 						]
-					)
+					]
 				]
 			)
 		];

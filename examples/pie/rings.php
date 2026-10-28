@@ -2,7 +2,7 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph\examples\pie;
 
-use hexydec\ugraph\config\{attributes, chart, charttype, dataset, labelaxis};
+use hexydec\ugraph\pie;
 
 /**
  * Traffic sources this year and last year, as two rings
@@ -10,7 +10,7 @@ use hexydec\ugraph\config\{attributes, chart, charttype, dataset, labelaxis};
 class rings {
 
 	/**
-	 * @return array{title: string, description: string, data: array<mixed>, config: chart, class?: string}
+	 * @return array{title: string, description: string, data: array<mixed>, chart: pie, class?: string}
 	 */
 	public static function get() : array {
 		return [
@@ -23,14 +23,13 @@ class rings {
 				['source' => 'Social', 'now' => 1600, 'before' => 900],
 				['source' => 'Email', 'now' => 700, 'before' => 650]
 			],
-			'config' => new chart(
-				type: charttype::pie,
+			'chart' => new pie(
 				radius: 30,
-				attr: new attributes(height: 300),
-				labels: new labelaxis(field: 'source'),
+				attr: ['height' => 300],
+				labels: ['field' => 'source'],
 				datasets: [
-					new dataset(title: 'This year', field: 'now', spacing: 4),
-					new dataset(title: 'Last year', field: 'before')
+					['title' => 'This year', 'field' => 'now', 'spacing' => 4],
+					['title' => 'Last year', 'field' => 'before']
 				]
 			)
 		];

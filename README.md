@@ -29,11 +29,10 @@ uGraph requires PHP 8.4 or higher and has no other dependencies.
 
 ## Quick start
 
-Configure a chart with named arguments, then draw it with your data:
+Create a chart as the class of its type, with its options as named arguments, then draw it with your data:
 
 ```php
-use hexydec\ugraph\ugraph;
-use hexydec\ugraph\config\{chart, charttype, dataset, labelaxis};
+use hexydec\ugraph\cartesian;
 
 $data = [
 	['month' => 'Jan', 'views' => 120, 'unique' => 95],
@@ -42,19 +41,18 @@ $data = [
 	['month' => 'Apr', 'views' => 200, 'unique' => 145]
 ];
 
-$chart = new ugraph(new chart(
-	type: charttype::line,
-	labels: new labelaxis(field: 'month'),
+$chart = new cartesian(
+	labels: ['field' => 'month'],
 	datasets: [
-		new dataset(title: 'Total views', field: 'views'),
-		new dataset(title: 'Unique views', field: 'unique', color: '#d62330')
+		['title' => 'Total views', 'field' => 'views'],
+		['title' => 'Unique views', 'field' => 'unique', 'color' => '#d62330']
 	]
-));
+);
 
 echo $chart->draw($data);
 ```
 
-The same chart can be configured with an array, for example from a JSON file:
+The options of the axes, datasets and other parts of the chart are arrays. The whole chart can also be configured with one array, for example from a JSON file, where `ugraph` creates the class of its `type`:
 
 ```php
 $chart = new ugraph([
@@ -67,7 +65,7 @@ $chart = new ugraph([
 ]);
 ```
 
-Array configurations are checked as they are loaded. An unknown option or an invalid value throws a `hexydec\ugraph\config\exception` naming the option, for example `datasets[1].points.radius: expected int, got string 'big'`.
+Each part of the chart checks its options as it is created. An unknown option or a value of the wrong type throws PHP's own error naming it, and a value out of range throws a `hexydec\ugraph\config\exception` naming the option, for example `radius: must be at least 0, got -1`.
 
 To serve a chart as an image, send the SVG content type:
 
@@ -103,7 +101,7 @@ cd ugraph
 composer install
 composer test      # unit tests, including a snapshot of every example
 composer analyse   # PHPStan
-composer docs      # regenerates docs/configuration.md from the config classes
+composer docs      # regenerates docs/configuration.md from the options each class parses
 ```
 
 When a change to the output is intended, accept the new snapshots with `UPDATE_SNAPSHOTS=1 composer test`. Browser tests use Playwright: `npm install` then `npm test`.

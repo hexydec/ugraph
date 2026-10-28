@@ -2,6 +2,8 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph;
 
+use hexydec\ugraph\config\labelposition;
+
 /**
  * The base of charts drawn in a circle, which are kept square with their labels positioned around the edge
  */
@@ -10,184 +12,138 @@ abstract class circular extends graph {
 	const RADIANS = M_PI / 180;
 
 	/**
-	 * Draws a label at an angle around the edge of the circle
+	 * @var ?float The width of the chart as a multiple of its height, round charts are kept square
+	 */
+	const RATIO = 1.0;
+
+	/**
+	 * Draws the label of each point around the edge of the circle, at the angle of the point
 	 *
 	 * @param axis $axis The labels axis
-	 * @param int $i The index of the row being labelled, used to link the label
-	 * @param string $content The text of the label
-	 * @param float $angle The angle in degrees, where -90 is the top
-	 * @param float $pad The space between the edge of the circle and the label in pixels
-	 * @param float $max The widest label so far in pixels, updated by reference
-	 * @return string The rendered label
+	 * @param array<datapoint> $points The points of the first dataset
+	 * @param array<string, int|float> $padding The padding array, updated by reference
+	 * @return string The rendered labels
 	 */
-	protected function drawEdgeLabel(axis $axis, int $i, string $content, float $angle, float $pad, float &$max) : string {
-		$config = $axis->config->labels;
-		$size = $config->size ?? $this->config->font->size;
-		$width = $config->fontwidth ?? $this->config->font->fontwidth;
-		$prec = $this->config->precision;
+	protected function drawLabels(axis $axis, array $points, array &$padding) : string {
+		$config = $axis->labels;
+		$size = $config->size;
+		$width = $config->fontwidth;
+		$pad = $axis->ticks->padding + ($axis->ticks->display ? $axis->ticks->width : 0);
+		$prec = $this->precision;
 		$rad = 50;
-		$rotate = $angle > 180 ? $angle - 270 : $angle + 90; // rotate forward 90deg, still between -90 and 270
 
-		// percentage position of wrapping SVG
-		$x = \round($rad + $rad * \cos($angle * self::RADIANS), $prec);
-		$y = \round($rad + $rad * \sin($angle * self::RADIANS), $prec);
+		// draw each label at the angle of its point, raising the top item and lowering the bottom
+		$text = [];
+		$padding['top'] += $size * 1.5;
+		$padding['bottom'] += $size * 1.5;
+		$max = 0;
+		foreach ($points AS $point) {
+			if ($point->index !== null && ($angle = $point->angle) !== null && ($content = $axis->getLabel($point->index, $config->decorator, labelposition::axis, $point->share)) !== null) {
 
-		// render text, offset away from the circle and raising the top item and lowering the bottom
-		$obj = $this->tag('text', [
-			'x' => ($pad / 90) * ($rotate > 90 ? 180 - $rotate : $rotate),
-			'y' => ($pad / 90) * ($angle > 90 ? 180 - $angle : $angle) + ($y ? 0 : $size / -2) + ($y < 100 ? 0 : $size / 2),
-			'text-anchor' => \in_array($angle, [-90, 90]) ? 'middle' : ($angle > 90 ? 'end' : null),
-			'dominant-baseline' => \in_array($angle, [0, 180]) ? 'middle' : ($angle < 180 && $angle > 0 ? 'hanging' : 'auto'),
-			'font-family' => $config->font,
-			'font-weight' => $config->weight,
-			'font-style' => $config->style,
-			'font-size' => $config->size,
-			'color' => $config->color
-		], $content);
+				// the angle of the text, between -90 and 270
+				$rotate = $angle > 180 ? $angle - 270 : $angle + 90;
 
-		// link text
-		if ($config->hreffield !== null && ($href = $axis->getValue($i, $config->hreffield)) !== null) {
-			$obj = $this->tag('a', ['href' => $href], $obj, false);
+				// percentage position of wrapping SVG
+				$x = \round($rad + $rad * \cos($angle * self::RADIANS), $prec);
+				$y = \round($rad + $rad * \sin($angle * self::RADIANS), $prec);
+
+				// render text, offset away from the circle
+				$obj = $this->tag('text', [
+					'x' => ($pad / 90) * ($rotate > 90 ? 180 - $rotate : $rotate),
+					'y' => ($pad / 90) * ($angle > 90 ? 180 - $angle : $angle) + ($y ? 0 : $size / -2) + ($y < 100 ? 0 : $size / 2),
+					'text-anchor' => \in_array($angle, [-90, 90]) ? 'middle' : ($angle > 90 ? 'end' : null),
+					'dominant-baseline' => \in_array($angle, [0, 180]) ? 'middle' : ($angle < 180 && $angle > 0 ? 'hanging' : 'auto'),
+					'font-family' => $config->font,
+					'font-weight' => $config->weight,
+					'font-style' => $config->style,
+					'font-size' => $config->size,
+					'color' => $config->color
+				], $content);
+
+				// link text
+				if ($config->hreffield !== null && ($href = $axis->getValue($point->index, $config->hreffield)) !== null) {
+					$obj = $this->tag('a', ['href' => $href], $obj, false);
+				}
+
+				// work out max padding
+				$textwidth = \mb_strlen($content) * $size * $width;
+				$len = $textwidth - (($this->svgattr['height'] / 2) * ((\intval($x) % 50) / 100));
+				if ($len > $max) {
+					$max = $len;
+				}
+
+				// position in an SVG
+				$text[] = $this->tag('svg', [
+					'class' => \trim('lx '.$this->getHiddenClass()),
+					'overflow' => 'visible',
+					'x' => $x.'%',
+					'y' => $y.'%',
+				], $obj, false);
+			}
 		}
 
-		// work out max padding
-		$textwidth = \mb_strlen($content) * $size * $width;
-		$len = $textwidth - (($this->attr['height'] / 2) * ((\intval($x) % 50) / 100));
-		if ($len > $max) {
-			$max = $len;
-		}
-
-		// position in an SVG
-		return $this->tag('svg', [
-			'class' => 'lx',
-			'overflow' => 'visible',
-			'x' => $x.'%',
-			'y' => $y.'%',
-		], $obj, false);
-	}
-
-	/** @var array<string> The selectors of the items to hide when the chart is narrow */
-	protected array $hidden = [];
-
-	/**
-	 * Hides items, such as the labels around the edge, when the chart is narrow
-	 *
-	 * @param string $selector The selector of the items to hide
-	 * @return void
-	 */
-	protected function hideResponsive(string $selector) : void {
-		$this->hidden[] = $selector;
+		// add padding
+		$padding['left'] += $max + $pad;
+		$padding['right'] += $max + $pad;
+		return \implode('', $text);
 	}
 
 	/**
-	 * Clears the items to hide on each render
+	 * Draws the parts of the axes that the type of chart adds, such as the grid of a radar chart
 	 *
-	 * @return void
+	 * @param array<int|string, axis> $axes The value axes
+	 * @param axis $labels The labels axis
+	 * @param array<string, int|float> $padding The padding array, updated by reference
+	 * @return array{string, string} The parts drawn in the viewbox, and the parts positioned in percentages
 	 */
-	protected function reset() : void {
-		parent::reset();
-		$this->hidden = [];
+	protected function drawAxes(array $axes, axis $labels, array &$padding) : array {
+		return ['', ''];
 	}
 
 	/**
-	 * Draws the square container holding the chart, sizing the outer SVG to fit it
+	 * Draws the chart in a square viewbox, with the labels of the first dataset around the edge, which are hidden when the chart is narrow so only the legend pads it
 	 *
-	 * @param string $graphs The scaled content, drawn in the viewbox
-	 * @param string $viewbox The viewbox of the scaled content
-	 * @param string $svg The content positioned in percentages, such as labels and points
-	 * @param array<string, int|float> $padding The space around the circle for labels
-	 * @param float $legend The height of the legend, which is kept at the smallest breakpoint
-	 * @return string The rendered container
+	 * @param array<int|string, axis> $axes The value axes
+	 * @param array<int|string, dataset> $sets The dataset objects
+	 * @param non-empty-list<axis> $labels The labels axis objects, the first labels the points
+	 * @param array<string, int|float> $padding The padding array, updated by reference
+	 * @return ?string The rendered chart, or null when the first dataset has no points
 	 */
-	protected function drawSquare(string $graphs, string $viewbox, string $svg, array $padding, float $legend) : string {
-		$xmlns = 'http://www.w3.org/2000/svg'; // the parent div is in the XHTML namespace
+	protected function drawChart(array $axes, array $sets, array $labels, array &$padding) : ?string {
+		$labels = $labels[0];
+		$first = $sets ? $sets[\array_key_first($sets)] : null;
+		$svg = null;
+		if ($first !== null && ($points = $first->getPoints($labels)) !== false) {
+			$legend = $padding['top'];
+			[$graphs, $svg] = $this->drawAxes($axes, $labels, $padding);
 
-		// svg for scaled px positioned
-		$container = $this->tag('svg', [
-			'xmlns' => $xmlns,
-			'style' => [
-				'position' => 'absolute',
+			// render labels
+			if ($labels->display && $labels->labels->display) {
+				$svg .= $this->drawLabels($labels, $points, $padding);
+				$responsive = $this->responsive;
+				if ($responsive) {
+					$this->css('.i', [
+						'padding' => [$legend.'px', '0', '0', '0', '!important']
+					], $responsive[\array_key_last($responsive)]);
+				}
+			}
+
+			// render graph, bottom up
+			foreach (\array_reverse($sets) AS $item) {
+				$graphs .= $item->drawGraph($labels, $this->defs);
+				if ($item->comparefield !== null) {
+					$graphs .= $item->drawGraph($labels, $this->defs, true);
+				}
+			}
+
+			// draw the graphs in the viewbox, and the points over them
+			$svg = $this->tag('svg', [
+				'viewBox' => '0 0 100 100',
 				'width' => '100%',
 				'height' => '100%',
-				'top' => 0,
-				'left' => 0
-			],
-			'overflow' => 'visible',
-			'viewBox' => $viewbox
-		], $graphs, false);
-
-		// svg for non-scaled percentage positioned items
-		$container .= $this->tag('svg', [
-			'xmlns' => $xmlns,
-			'class' => 'ns',
-			'overflow' => 'visible',
-		], $svg, false);
-		$this->css('.ns', [
-			'position' => 'absolute',
-			'width' => '100%',
-			'height' => '100%',
-			'top' => 0,
-			'left' => 0
-		]);
-
-		// set the width and height of the outer container from whichever is set
-		if (!empty($this->attr['height'])) {
-			$height = $this->attr['height'] - $padding['top'] - $padding['bottom'];
-			$this->attr['width'] = $height + $padding['left'] + $padding['right'];
-		} elseif (\is_int($this->attr['width'])) {
-			$width = $this->attr['width'] - $padding['left'] - $padding['right'];
-			$this->attr['height'] = $width + $padding['top'] + $padding['bottom'];
+				'overflow' => 'visible'
+			], $graphs, false).$svg.$this->drawPoints($labels, $sets, $padding);
 		}
-		$this->attr['style']['max-width'] = '100%';
-		$this->attr['style']['height'] = 'auto';
-
-		// make the container 1:1
-		$this->css('.w::before', [
-			'content' => '""',
-			'display' => 'block',
-			'padding-top' => '100%',
-			'box-sizing' => 'border-box',
-			'max-height' => '100%'
-		]);
-
-		// set padding of inner
-		$this->css('.i', [
-			'padding' => \array_map(fn (float $value) : string => $value ? $value.'px' : '0', [$padding['top'], $padding['right'], $padding['bottom'], $padding['left']])
-		]);
-
-		// the labels are hidden when the chart would be squeezed to less than half of its size beside them, so the chart fills the container and the overlay is the centred square it is drawn in
-		if (isset($this->config->responsive[1])) {
-			$at = \is_numeric($this->attr['width']) ? \intval(\ceil(($this->attr['width'] + $padding['left'] + $padding['right']) / 2)) : $this->config->responsive[1];
-			if ($this->hidden) {
-				$this->css(\implode(',', $this->hidden), [
-					'display' => 'none'
-				], $at);
-			}
-			$this->css('.ns', [
-				'width' => 'min(100cqw, 100cqh)',
-				'height' => 'min(100cqw, 100cqh)',
-				'right' => 0,
-				'bottom' => 0,
-				'margin' => 'auto'
-			], $at);
-			$this->css('.w', [
-				'height' => '100%',
-				'container-type' => 'size'
-			], $at);
-			$this->css('.i', [
-				'padding' => [$legend.'px', '0', '0', '0', '!important'],
-				'height' => '100%'
-			], $at);
-		}
-
-		return $this->tag('div', [
-			'class' => 'i',
-			'xmlns' => 'http://www.w3.org/1999/xhtml'
-		], $this->tag('div', [
-			'class' => 'w',
-			'style' => [
-				'position' => 'relative'
-			]
-		], $container, false), false);
+		return $svg;
 	}
 }

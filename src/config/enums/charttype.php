@@ -40,7 +40,7 @@ enum charttype : string {
 		return match ($this) {
 			self::cartesian, self::line => datasettype::line,
 			self::bar => datasettype::bar,
-			self::radar => datasettype::radial,
+			self::radar => datasettype::radar,
 			self::pie => datasettype::pie,
 			self::treemap => datasettype::treemap,
 			self::sankey => datasettype::sankey

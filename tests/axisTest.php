@@ -8,9 +8,8 @@ use PHPUnit\Framework\TestCase;
 final class axisTest extends TestCase {
 
 	protected function createAxis(array $data, array $config = []) : axis {
-		$graph = new cartesian(new config\chart());
-		$set = new line($graph, new config\dataset(field: 'value'), new data($data), new colour('#000'));
-		return new axis(config\axis::fromArray($config), [$set]);
+		$set = new line(new cartesian(), new data($data), new colour('#000'), field: 'value');
+		return new axis([$set], false, ...$config);
 	}
 
 	public function testAutoDetectsNumberType() : void {
@@ -44,8 +43,8 @@ final class axisTest extends TestCase {
 			['value' => 'Feb'],
 			['value' => 'Mar'],
 		]);
-		$this->assertSame('Jan', $axis->getLabel(0));
-		$this->assertSame('Feb', $axis->getLabel(1));
+		$this->assertSame('Jan', $axis->getLabel(0, $axis->labels->decorator));
+		$this->assertSame('Feb', $axis->getLabel(1, $axis->labels->decorator));
 	}
 
 	public function testGetLabelWithDecorator() : void {
@@ -61,14 +60,14 @@ final class axisTest extends TestCase {
 		$axis = $this->createAxis([
 			['value' => 'Jan'],
 		]);
-		$this->assertNull($axis->getLabel(99));
+		$this->assertNull($axis->getLabel(99, $axis->labels->decorator));
 	}
 
 	public function testFractionalStepsHaveDistinctLabels() : void {
 		$axis = $this->createAxis([['value' => 0.1], ['value' => 0.7], ['value' => 1.4]], ['min' => 0, 'max' => 1, 'steps' => 0.25]);
 		$values = $axis->getStepValues($axis->labelsteps);
 		$this->assertSame([0.0, 0.25, 0.5, 0.75, 1.0], $values);
-		$this->assertSame(['0', '0.25', '0.5', '0.75', '1'], \array_map(fn (float $value) : ?string => $axis->getLabel($value), $values));
+		$this->assertSame(['0', '0.25', '0.5', '0.75', '1'], \array_map(fn (float $value) : ?string => $axis->getLabel($value, $axis->labels->decorator), $values));
 	}
 
 	public function testStepValuesDoNotAccumulateFloatingPointError() : void {

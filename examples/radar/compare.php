@@ -2,7 +2,7 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph\examples\radar;
 
-use hexydec\ugraph\config\{attributes, axis, chart, charttype, dataset, labelaxis};
+use hexydec\ugraph\radar;
 
 /**
  * This year's satisfaction scores compared with last year's
@@ -10,7 +10,7 @@ use hexydec\ugraph\config\{attributes, axis, chart, charttype, dataset, labelaxi
 class compare {
 
 	/**
-	 * @return array{title: string, description: string, data: array<mixed>, config: chart, class?: string}
+	 * @return array{title: string, description: string, data: array<mixed>, chart: radar, class?: string}
 	 */
 	public static function get() : array {
 		return [
@@ -24,13 +24,12 @@ class compare {
 				['area' => 'Support', 'score' => 88, 'last' => 72],
 				['area' => 'Range', 'score' => 70, 'last' => 69]
 			],
-			'config' => new chart(
-				type: charttype::radar,
-				attr: new attributes(height: 360),
-				labels: new labelaxis(field: 'area'),
-				axes: [new axis(min: 0, max: 100, steps: 20)],
+			'chart' => new radar(
+				attr: ['height' => 360],
+				labels: ['field' => 'area'],
+				axes: [['min' => 0, 'max' => 100, 'steps' => 20]],
 				datasets: [
-					new dataset(title: 'Satisfaction', field: 'score', comparefield: 'last', color: '#00713d')
+					['title' => 'Satisfaction', 'field' => 'score', 'comparefield' => 'last', 'color' => '#00713d']
 				]
 			)
 		];

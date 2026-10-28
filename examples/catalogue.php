@@ -2,7 +2,7 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph\examples;
 
-use hexydec\ugraph\config\chart;
+use hexydec\ugraph\{graph, ugraph};
 
 /**
  * Lists and renders the examples, which are used by the gallery and the tests
@@ -40,22 +40,22 @@ class catalogue {
 	}
 
 	/**
-	 * Retrieves an example, building the config of the JSON examples from their array
+	 * Retrieves an example, building the chart of the JSON examples from their array
 	 *
 	 * @param string $source The class or file of the example
-	 * @return array{title: string, description: string, data: array<mixed>, config: chart, class?: string, source: string} The example, with its source code
+	 * @return array{title: string, description: string, data: array<mixed>, chart: graph, class?: string, source: string} The example, with its source code
 	 */
 	public static function get(string $source) : array {
 
 		// JSON examples show the file as their source
 		if (\str_ends_with($source, '.json')) {
-			$content = (string) \file_get_contents($source);
+			$content = \strval(\file_get_contents($source));
 			$json = \json_decode($content, true, 512, JSON_THROW_ON_ERROR);
 			return [
 				'title' => \ucwords(\str_replace('-', ' ', \pathinfo($source, PATHINFO_FILENAME))),
-				'description' => 'Built from a JSON file with chart::fromArray().',
+				'description' => 'Built from a JSON file with new ugraph($config).',
 				'data' => $json['data'],
-				'config' => chart::fromArray($json['config']),
+				'chart' => (new ugraph($json['config']))->obj,
 				'class' => $json['class'] ?? null,
 				'source' => $content
 			];
@@ -63,8 +63,8 @@ class catalogue {
 		// PHP examples show the body of their get() method
 		} else {
 			$method = new \ReflectionMethod($source, 'get');
-			$lines = \file((string) $method->getFileName()) ?: [];
-			$code = \implode('', \array_slice($lines, (int) $method->getStartLine() - 1, (int) $method->getEndLine() - (int) $method->getStartLine() + 1));
+			$lines = \file(\strval($method->getFileName())) ?: [];
+			$code = \implode('', \array_slice($lines, \intval($method->getStartLine()) - 1, \intval($method->getEndLine()) - \intval($method->getStartLine()) + 1));
 			return \array_merge($source::get(), [
 				'source' => \preg_replace('/^\t/m', '', $code)
 			]);

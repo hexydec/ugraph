@@ -13,10 +13,11 @@ final class cartesianTest extends TestCase {
 			'labels' => ['field' => 'label', 'grid' => ['display' => true]],
 			'datasets' => [['field' => 'value']]
 		], self::$data);
-		foreach (['.lx>', '.gx line', '.tx line'] AS $selector) {
-			$this->assertStringContainsString($selector.':nth-child(2n)', $svg);
-			$this->assertStringContainsString($selector.':nth-child(4n+3)', $svg);
+		foreach (['//s:g[@class="lx"]/s:svg', '//s:svg[@class="gx"]/s:line', '//s:g[@class="tx"]/s:line'] AS $query) {
+			$this->assertSame(['', 'r0', 'r1', 'r0'], $this->getAttributes($svg, $query, 'class'));
 		}
+		$this->assertMatchesRegularExpression('/@container u \(max-width:1000px\)\{#\w+ \.r0\{display:none;\}\}/', $svg);
+		$this->assertMatchesRegularExpression('/@container u \(max-width:600px\)\{#\w+ \.r1\{display:none;\}\}/', $svg);
 	}
 
 	public function testValueAxisTicksAreNotOffsetByBarSpacing() : void {
@@ -35,7 +36,7 @@ final class cartesianTest extends TestCase {
 			'axes' => [['title' => ['text' => 'Sales']]],
 			'datasets' => [['field' => 'value']]
 		], self::$data);
-		$this->assertSame(['24'], $this->getAttributes($svg, '//s:text[.="Sales"]', 'font-size'));
+		$this->assertSame(['20'], $this->getAttributes($svg, '//s:text[.="Sales"]', 'font-size'));
 	}
 
 	public function testReversedAxisRendersLabels() : void {

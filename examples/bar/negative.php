@@ -2,7 +2,8 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph\examples\bar;
 
-use hexydec\ugraph\config\{axis, chart, charttype, dataset, grid, labelaxis};
+use hexydec\ugraph\cartesian;
+use hexydec\ugraph\config\charttype;
 
 /**
  * Monthly profit and loss
@@ -10,7 +11,7 @@ use hexydec\ugraph\config\{axis, chart, charttype, dataset, grid, labelaxis};
 class negative {
 
 	/**
-	 * @return array{title: string, description: string, data: array<mixed>, config: chart, class?: string}
+	 * @return array{title: string, description: string, data: array<mixed>, chart: cartesian, class?: string}
 	 */
 	public static function get() : array {
 		return [
@@ -25,12 +26,12 @@ class negative {
 				['month' => 'May', 'profit' => 900],
 				['month' => 'Jun', 'profit' => 5100]
 			],
-			'config' => new chart(
+			'chart' => new cartesian(
 				type: charttype::bar,
-				labels: new labelaxis(field: 'month', grid: new grid(display: false)),
-				axes: [new axis(min: -4000, max: 6000, steps: 2000)],
+				labels: ['field' => 'month', 'grid' => ['display' => false]],
+				axes: [['min' => -4000, 'max' => 6000, 'steps' => 2000]],
 				datasets: [
-					new dataset(title: 'Profit', field: 'profit', color: '#00713d')
+					['title' => 'Profit', 'field' => 'profit', 'color' => '#00713d']
 				]
 			)
 		];

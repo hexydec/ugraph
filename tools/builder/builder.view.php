@@ -22,7 +22,7 @@ class builderView {
 		\extract($content);
 		\ob_start();
 		require $template;
-		return (string) \ob_get_clean();
+		return \strval(\ob_get_clean());
 	}
 
 	/**

@@ -2,7 +2,7 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph\examples\treemap;
 
-use hexydec\ugraph\config\{attributes, chart, charttype, dataset, labelaxis};
+use hexydec\ugraph\treemap;
 
 /**
  * The revenue of each product, tiled by its share of the total
@@ -10,7 +10,7 @@ use hexydec\ugraph\config\{attributes, chart, charttype, dataset, labelaxis};
 class basic {
 
 	/**
-	 * @return array{title: string, description: string, data: array<mixed>, config: chart, class?: string}
+	 * @return array{title: string, description: string, data: array<mixed>, chart: treemap, class?: string}
 	 */
 	public static function get() : array {
 		return [
@@ -28,11 +28,10 @@ class basic {
 				['product' => 'Training Monthly', 'revenue' => 7000],
 				['product' => 'Consultancy Ad-hoc', 'revenue' => 6000]
 			],
-			'config' => new chart(
-				type: charttype::treemap,
-				attr: new attributes(height: 400),
-				labels: new labelaxis(field: 'product'),
-				datasets: [new dataset(title: 'Revenue', field: 'revenue', decorator: fn (int $value) : string => '£'.\number_format($value))]
+			'chart' => new treemap(
+				attr: ['height' => 400],
+				labels: ['field' => 'product'],
+				datasets: [['title' => 'Revenue', 'field' => 'revenue', 'decorator' => fn (int $value) : string => '£'.\number_format($value)]]
 			)
 		];
 	}

@@ -2,20 +2,62 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph;
 
-use hexydec\ugraph\config\labelposition;
+use hexydec\ugraph\config\{exception, labelposition};
 
 class legend {
 
+	/** @var bool Whether to draw the legend, datasets without a title are not shown */
+	public protected(set) bool $display = true;
+
+	/** @var ?string The font family, the chart font when not set */
+	public protected(set) ?string $font = null;
+
+	/** @var int|float The font size in pixels, the chart font size when not set */
+	public protected(set) int|float $size;
+
+	/** @var float The average width of a character as a proportion of the font size, the chart setting when not set */
+	public protected(set) float $fontwidth;
+
+	/** @var int The space between each swatch and its title in pixels */
+	public protected(set) int $spacing = 5;
+
+	/** @var ?\Closure Formats each title, receiving the title and a context object, its output is SVG markup so must be encoded, the title is drawn as text when not set */
+	public protected(set) ?\Closure $decorator = null;
+
 	/**
-	 * Constructs a legend object
+	 * Parses the options of the legend
 	 *
 	 * @param graph $graph The parent graph object
-	 * @param config\legend $config The legend configuration
+	 * @param ?bool $display Whether to draw the legend
+	 * @param ?string $font The font family
+	 * @param int|float|null $size The font size in pixels
+	 * @param ?float $fontwidth The average width of a character as a proportion of the font size
+	 * @param ?int $spacing The space between each swatch and its title in pixels
+	 * @param ?\Closure $decorator Formats each title as SVG markup
+	 * @throws exception When an option has an invalid value
 	 */
 	public function __construct(
 		public readonly graph $graph,
-		public readonly config\legend $config
-	) {}
+		?bool $display = null,
+		?string $font = null,
+		int|float|null $size = null,
+		?float $fontwidth = null,
+		?int $spacing = null,
+		?\Closure $decorator = null
+	) {
+		if ($display !== null) {
+			$this->display = $display;
+		}
+		$this->font = $font ?? $graph->font;
+		$this->size = $size !== null ? exception::range('size', $size, 0, exclusive: true) : $graph->size;
+		$this->fontwidth = $fontwidth !== null ? exception::range('fontwidth', $fontwidth, 0, exclusive: true) : $graph->fontwidth;
+		if ($spacing !== null) {
+			$this->spacing = exception::range('spacing', $spacing, 0);
+		}
+		if ($decorator !== null) {
+			$this->decorator = $decorator;
+		}
+	}
 
 	/**
 	 * Draws a swatch and the title of each dataset that has a title
@@ -25,18 +67,17 @@ class legend {
 	 * @return ?string The rendered legend, or null if no datasets have a title
 	 */
 	public function draw(array $sets, int|float &$height = 0) : ?string {
-		$font = $this->graph->config->font;
-		$size = $this->config->size ?? $font->size;
-		$spacing = $this->config->spacing;
-		$width = $this->config->fontwidth ?? $font->fontwidth;
-		$decorator = $this->config->decorator;
+		$size = $this->size;
+		$spacing = $this->spacing;
+		$width = $this->fontwidth;
+		$decorator = $this->decorator;
 
 		// go through each dataset and render
 		$svg = '';
 		$x = 0;
 		$maxwidth = 0;
 		foreach ($sets AS $item) {
-			if ($item->config->title !== null && $item->min !== null) {
+			if ($item->title !== null && $item->min !== null) {
 
 				// render box
 				$svg .= graph::tag('rect', [
@@ -47,7 +88,7 @@ class legend {
 					'stroke' => $item->border->getFill($this->graph->defs),
 					'stroke-opacity' => $item->border->getOpacity(),
 					'stroke-width' => $item->width,
-					'stroke-dasharray' => dataset::getDash($item->config->dash, 0.5),
+					'stroke-dasharray' => dataset::getDash($item->dash, 0.5),
 					'fill' => $item->background?->getFill($this->graph->defs) ?? 'none',
 					'fill-opacity' => $item->background?->getOpacity(),
 				]);
@@ -59,10 +100,10 @@ class legend {
 					'y' => 0,
 					'dominant-baseline' => 'hanging',
 					'role' => 'graphics-category',
-					'font-family' => $this->config->font,
-					'font-size' => $this->config->size
-				], graph::decorate($item->config->title, $decorator, graph::context($item->data, null, labelposition::legend)), $decorator === null);
-				$x += \mb_strlen($item->config->title) * $size * $width;
+					'font-family' => $this->font,
+					'font-size' => $this->size
+				], graph::decorate($item->title, $decorator ?? graph::getTextDecorator(), graph::context($item->data, null, labelposition::legend)), $decorator === null);
+				$x += \mb_strlen($item->title) * $size * $width;
 				$x += 10;
 				if ($item->width > $maxwidth) {
 					$maxwidth = $item->width;

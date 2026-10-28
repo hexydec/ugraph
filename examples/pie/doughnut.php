@@ -2,7 +2,7 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph\examples\pie;
 
-use hexydec\ugraph\config\{attributes, chart, charttype, dataset, labelaxis};
+use hexydec\ugraph\pie;
 
 /**
  * Visitors by device, as a doughnut
@@ -10,7 +10,7 @@ use hexydec\ugraph\config\{attributes, chart, charttype, dataset, labelaxis};
 class doughnut {
 
 	/**
-	 * @return array{title: string, description: string, data: array<mixed>, config: chart, class?: string}
+	 * @return array{title: string, description: string, data: array<mixed>, chart: pie, class?: string}
 	 */
 	public static function get() : array {
 		return [
@@ -22,12 +22,11 @@ class doughnut {
 				['device' => 'Desktop', 'visitors' => 3410],
 				['device' => 'Tablet', 'visitors' => 720]
 			],
-			'config' => new chart(
-				type: charttype::pie,
+			'chart' => new pie(
 				radius: 50,
-				attr: new attributes(height: 300),
-				labels: new labelaxis(field: 'device'),
-				datasets: [new dataset(title: 'Visitors', field: 'visitors')]
+				attr: ['height' => 300],
+				labels: ['field' => 'device'],
+				datasets: [['title' => 'Visitors', 'field' => 'visitors']]
 			)
 		];
 	}

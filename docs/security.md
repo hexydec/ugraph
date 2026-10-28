@@ -17,7 +17,7 @@ A label such as `Tom & Jerry <script>` is drawn as text, and the output stays we
 The legend decorator returns SVG markup, which is drawn inside a nested `<svg>` element. Encode any text you include in it:
 
 ```php
-new legend(decorator: fn (string $title) : string => '<text>'.\htmlspecialchars($title).'</text>');
+['decorator' => fn (string $title) : string => '<text>'.\htmlspecialchars($title).'</text>'];
 ```
 
 URLs from `hreffield` are encoded as attributes, but uGraph does not check what they link to. If the URLs come from users, check that they use a safe scheme, such as `https:`, before drawing the chart.

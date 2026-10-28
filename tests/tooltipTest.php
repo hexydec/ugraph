@@ -6,6 +6,20 @@ final class tooltipTest extends TestCase {
 
 	use svgAssertions;
 
+	public function testHeadingIsSetOnTheTooltip() : void {
+		$svg = $this->render([
+			'type' => 'line',
+			'labels' => ['field' => 'label'],
+			'tooltip' => ['heading' => ['decorator' => fn (string $value) : string => 'Day '.$value]],
+			'datasets' => [['field' => 'value']]
+		], [
+			['label' => 'A', 'value' => 10],
+			['label' => 'B', 'value' => 20],
+		]);
+		$this->assertStringContainsString('>Day A<', $svg);
+		$this->assertStringContainsString('>Day B<', $svg);
+	}
+
 	public function testComparisonIsChangeFromCompareValue() : void {
 		$svg = $this->render([
 			'type' => 'line',
@@ -48,7 +62,7 @@ final class tooltipTest extends TestCase {
 		$svg = $this->render([
 			'type' => 'line',
 			'labels' => ['field' => 'label'],
-			'tooltips' => ['color' => '#ff0000', 'background' => 'white'],
+			'tooltip' => ['color' => '#ff0000', 'background' => 'white'],
 			'datasets' => [['field' => 'value']]
 		], [
 			['label' => 'A', 'value' => 10],

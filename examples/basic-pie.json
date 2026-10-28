@@ -9,7 +9,7 @@
 		"labels": {
 			"display": false
 		},
-		"tooltips": {
+		"tooltip": {
 			"display": false
 		},
 		"responsive": [1000, 300]

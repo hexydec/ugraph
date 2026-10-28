@@ -2,8 +2,6 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph\examples;
 
-use hexydec\ugraph\ugraph;
-
 require \dirname(__DIR__).'/src/autoload.php';
 require __DIR__.'/autoload.php';
 
@@ -26,12 +24,12 @@ foreach ($examples AS $group => $items) {
 			try {
 				$example = catalogue::get($source);
 				$time = \microtime(true);
-				$svg = (new ugraph($example['config']))->draw($example['data']) ?? '';
+				$svg = $example['chart']->draw($example['data']) ?? '';
 				$item = \array_merge($item, $example, [
 					'graph' => $svg,
 					'time' => \microtime(true) - $time,
 					'size' => \strlen($svg),
-					'gzip' => \strlen((string) \gzencode($svg))
+					'gzip' => \strlen(\strval(\gzencode($svg)))
 				]);
 			} catch (\Throwable $e) {
 				$item['error'] = \get_class($e).': '.$e->getMessage();

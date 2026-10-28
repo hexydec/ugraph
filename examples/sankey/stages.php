@@ -2,7 +2,7 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph\examples\sankey;
 
-use hexydec\ugraph\config\{attributes, chart, charttype, column, dataset, sankey};
+use hexydec\ugraph\sankey;
 
 /**
  * Visits by country, device and browser
@@ -10,7 +10,7 @@ use hexydec\ugraph\config\{attributes, chart, charttype, column, dataset, sankey
 class stages {
 
 	/**
-	 * @return array{title: string, description: string, data: array<mixed>, config: chart, class?: string}
+	 * @return array{title: string, description: string, data: array<mixed>, chart: sankey, class?: string}
 	 */
 	public static function get() : array {
 		return [
@@ -29,15 +29,14 @@ class stages {
 				['country' => 'Germany', 'device' => 'Desktop', 'browser' => 'Firefox', 'sessions' => 1100],
 				['country' => 'Germany', 'device' => 'Tablet', 'browser' => 'Safari', 'sessions' => 300]
 			],
-			'config' => new chart(
-				type: charttype::sankey,
-				attr: new attributes(height: 450),
-				sankey: new sankey(columns: [
-					new column(field: 'country', title: 'Country'),
-					new column(field: 'device', title: 'Device'),
-					new column(field: 'browser', title: 'Browser')
-				]),
-				datasets: [new dataset(title: 'Visits', field: 'sessions')]
+			'chart' => new sankey(
+				attr: ['height' => 450],
+				labels: [
+					['field' => 'country', 'title' => 'Country'],
+					['field' => 'device', 'title' => 'Device'],
+					['field' => 'browser', 'title' => 'Browser']
+				],
+				datasets: [['title' => 'Visits', 'field' => 'sessions']]
 			)
 		];
 	}
