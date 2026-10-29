@@ -50,6 +50,48 @@ final class groupingTest extends TestCase {
 		$this->assertNotContains('D: 4', $texts);
 	}
 
+	public function testRowsBeyondTheLimitAreGroupedCountingTheGroupedRow() : void {
+		$svg = $this->render([
+			'type' => 'bar',
+			'labels' => ['field' => 'label'],
+			'datasets' => [['field' => 'value', 'otherlimit' => 3]]
+		], [
+			['label' => 'D', 'value' => 4],
+			['label' => 'A', 'value' => 50],
+			['label' => 'C', 'value' => 6],
+			['label' => 'B', 'value' => 40]
+		]);
+
+		// the two largest rows are kept in their order, the rest are grouped largest first
+		$texts = $this->getTexts($svg, '//s:svg[@class="u"]/s:text');
+		$this->assertSame(['A', 'B', 'Other'], $this->getTexts($svg, '//s:g[@class="lx"]/s:svg/s:text'));
+		$this->assertSame(['C: 6', 'D: 4'], \array_values(\array_filter($texts, fn (string $text) : bool => \in_array($text, ['C: 6', 'D: 4'], true))));
+	}
+
+	public function testRowsWithinTheLimitAreNotGrouped() : void {
+		$svg = $this->render([
+			'type' => 'bar',
+			'labels' => ['field' => 'label'],
+			'datasets' => [['field' => 'value', 'otherlimit' => 4]]
+		], self::$data);
+		$this->assertSame(['A', 'B', 'C', 'D'], $this->getTexts($svg, '//s:g[@class="lx"]/s:svg/s:text'));
+	}
+
+	public function testSankeyGroupsTheNamesOfEachColumnBeyondFive() : void {
+		$data = [];
+		foreach (['A' => 60, 'B' => 50, 'C' => 40, 'D' => 30, 'E' => 20, 'F' => 10] AS $name => $value) {
+			$data[] = ['from' => $name, 'to' => 'X', 'value' => $value];
+		}
+		$svg = $this->render([
+			'type' => 'sankey',
+			'labels' => [['field' => 'from'], ['field' => 'to']],
+			'datasets' => [['field' => 'value']]
+		], $data);
+
+		// the four largest names are drawn, and the rest are grouped into one node at the bottom of the column
+		$this->assertSame(['A', 'B', 'C', 'D', 'Other', 'X'], $this->getTexts($svg, '//s:svg[contains(@class, "sl")]/s:text'));
+	}
+
 	public function testEveryDatasetDrawsTheRowsOfTheFirst() : void {
 		$svg = $this->render([
 			'type' => 'bar',

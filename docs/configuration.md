@@ -186,6 +186,7 @@ A series of values from the data, each type of dataset is drawn by a class that 
 | `decorator` | Closure \| false | worked out | Formats each value, receiving the value and a context object, numbers are formatted with thousand separators when not set, false to show values as they are. |
 | `points` | array | `[]` | The options of the highlight drawn at each data point, parsed by each point, which works out the ones not set. |
 | `other` | float | `0` | The share of the total under which rows are grouped into one at the end, 0 to draw every row, set by the first dataset for all of them. |
+| `otherlimit` | int | `0` | The most rows drawn, counting the grouped row, the rest are grouped into one at the end, 0 for no limit, set by the first dataset for all of them. |
 | `othertitle` | string | `"Other"` | The label of the grouped row. |
 | `otheritems` | int | `10` | The most grouped rows listed in the tooltip of the grouped row. |
 | `othermore` | string | `"+%d more"` | The line ending the list when more rows are grouped than are listed, where %d is the number not listed. |
@@ -228,7 +229,7 @@ Each dataset is drawn by the class of its type, which adds the options it alone 
 | `radar` | Fills the area with a fade from its colour and draws the comparison in a faded version of it, when they are not set. |
 | `pie` | `width`: `0`<br>`points`: `{"background":"#FFFFFF33"}`<br>`other`: `0.02`<br>Adds `spacing`: `0`, the gap in pixels between each ring and the next. |
 | `treemap` | `other`: `0.02`<br>Adds `spacing`: `0`, the gap in pixels between the tiles.<br>`points`: `{"background":"#FFFFFF33"}`<br>Separates the tiles with a white border, unless the dataset sets its colour. |
-| `sankey` | `width`: `0`<br>Adds `spacing`: `20`, the gap in pixels between the nodes of a column.<br>`points`: `{"background":"#FFFFFF66"}`<br>Formats each value with its share of the total, when the decorator is not set. |
+| `sankey` | `width`: `0`<br>`otherlimit`: `5`<br>Adds `spacing`: `20`, the gap in pixels between the nodes of a column.<br>`points`: `{"background":"#FFFFFF66"}`<br>Formats each value with its share of the total, when the decorator is not set. |
 
 ## Values
 

@@ -70,6 +70,9 @@ class dataset {
 	/** @var float The share of the total under which rows are grouped into one at the end, 0 to draw every row, set by the first dataset for all of them */
 	public protected(set) float $other = 0;
 
+	/** @var int The most rows drawn, counting the grouped row, the rest are grouped into one at the end, 0 for no limit, set by the first dataset for all of them */
+	public protected(set) int $otherlimit = 0;
+
 	/** @var string The label of the grouped row */
 	public protected(set) string $othertitle = 'Other';
 
@@ -142,6 +145,7 @@ class dataset {
 	 * @param \Closure|false|null $decorator Formats each value, false to show values as they are
 	 * @param ?array<string, mixed> $points The markers drawn at each data point
 	 * @param ?float $other The share of the total under which rows are grouped into one at the end, 0 to draw every row
+	 * @param ?int $otherlimit The most rows drawn, counting the grouped row, 0 for no limit
 	 * @param ?string $othertitle The label of the grouped row
 	 * @param ?int $otheritems The most grouped rows listed in the tooltip of the grouped row
 	 * @param ?string $othermore The line ending the list when more rows are grouped than are listed, where %d is the number not listed
@@ -172,6 +176,7 @@ class dataset {
 		\Closure|false|null $decorator = null,
 		?array $points = null,
 		?float $other = null,
+		?int $otherlimit = null,
 		?string $othertitle = null,
 		?int $otheritems = null,
 		?string $othermore = null
@@ -223,6 +228,9 @@ class dataset {
 		$this->border = $this->color;
 		if ($other !== null) {
 			$this->other = exception::range('other', $other, 0, 1);
+		}
+		if ($otherlimit !== null) {
+			$this->otherlimit = exception::range('otherlimit', $otherlimit, 0);
 		}
 		if ($othertitle !== null) {
 			$this->othertitle = $othertitle;
@@ -303,7 +311,30 @@ class dataset {
 	}
 
 	/**
-	 * Groups the rows under the share of the total into one at the end, where there is more than one of them, totalling the values of every dataset so they all draw the same rows
+	 * Picks the items to group into one, those under the share of the total and those beyond the most drawn, where there is more than one of them
+	 *
+	 * @param array<int|string, int|float> $values The value of each item
+	 * @return array<int|string, int|float> The values of the items to group keyed as given, largest first, or none
+	 */
+	protected function getSmall(array $values) : array {
+		$total = \array_sum($values);
+		$count = \count($values);
+		$keep = $this->otherlimit > 0 && $count > $this->otherlimit ? $this->otherlimit - 1 : $count;
+		\arsort($values);
+
+		// pick the items beyond those kept and those under the share, largest first
+		$small = [];
+		$n = 0;
+		foreach ($values AS $key => $value) {
+			if ($n++ >= $keep || ($total > 0 && $value / $total < $this->other)) {
+				$small[$key] = $value;
+			}
+		}
+		return \count($small) > 1 ? $small : [];
+	}
+
+	/**
+	 * Groups the rows under the share of the total, and those beyond the most drawn, into one at the end, totalling the values of every dataset so they all draw the same rows
 	 *
 	 * @param data $data The chart data
 	 * @return data The data with the small rows grouped
@@ -311,35 +342,27 @@ class dataset {
 	protected function group(data $data) : data {
 		$label = $this->graph->labels[0]['field'] ?? null;
 		$field = $this->field;
-		if ($this->other > 0 && $label !== null && $field !== null) {
+		if (($this->other > 0 || $this->otherlimit > 0) && $label !== null && $field !== null) {
 
-			// split the rows into those large enough to show and those to group
+			// pick the rows to group by their value
 			$number = fn (mixed $row, string|int $key) : int|float|null => \is_array($row) && (\is_int($row[$key] ?? null) || \is_float($row[$key] ?? null)) ? $row[$key] : null;
-			$rows = $data->get(null);
-			$total = \array_sum(\array_map(fn (mixed $row) : int|float => $number($row, $field) ?? 0, $rows));
-			$keep = [];
-			$small = [];
-			foreach ($rows AS $row) {
-				if ($total > 0 && \is_array($row) && ($number($row, $field) ?? 0) / $total < $this->other) {
-					$small[] = $row;
-				} else {
-					$keep[] = $row;
-				}
-			}
+			$rows = \array_filter($data->get(null), fn (mixed $row) : bool => \is_array($row));
+			$small = $this->getSmall(\array_map(fn (array $row) : int|float => $number($row, $field) ?? 0, $rows));
 
-			// total each field of the small rows into one row
-			if (isset($small[1])) {
+			// total each field of the small rows into one row at the end, keeping them largest first
+			if ($small) {
+				$grouped = \array_map(fn (int|string $key) : array => $rows[$key], \array_keys($small));
+				$keep = \array_values(\array_diff_key($rows, $small));
 				$other = [$label => $this->othertitle];
 				foreach ($this->graph->datasets AS $set) {
 					foreach ([$set['field'] ?? null, $set['comparefield'] ?? null] AS $key) {
 						if (\is_string($key) || \is_int($key)) {
-							$values = \array_filter(\array_map(fn (array $row) : int|float|null => $number($row, $key), $small), fn (int|float|null $value) : bool => $value !== null);
+							$values = \array_filter(\array_map(fn (array $row) : int|float|null => $number($row, $key), $grouped), fn (int|float|null $value) : bool => $value !== null);
 							$other[$key] = $values ? \array_sum($values) : null;
 						}
 					}
 				}
-				\usort($small, fn (array $a, array $b) : int => ($number($b, $field) ?? 0) <=> ($number($a, $field) ?? 0));
-				$this->grouped = $small;
+				$this->grouped = $grouped;
 				$this->grouprow = \count($keep);
 				$keep[] = $other;
 				$data = new data($keep);

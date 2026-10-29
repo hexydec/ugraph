@@ -20,6 +20,9 @@ class sankeydata extends dataset {
 	/** @var int The border width of each flow in pixels */
 	public protected(set) int $width = 0;
 
+	/** @var int The most nodes drawn in each column, counting the grouped node, the rest are grouped into one at the bottom, 0 for no limit */
+	public protected(set) int $otherlimit = 5;
+
 	/** @var int The gap in pixels between the nodes of a column */
 	public protected(set) int $spacing = 20;
 
@@ -51,6 +54,16 @@ class sankeydata extends dataset {
 	}
 
 	/**
+	 * Leaves the rows as they are, as the small names of each column are grouped when the nodes are laid out
+	 *
+	 * @param data $data The chart data
+	 * @return data The data
+	 */
+	protected function group(data $data) : data {
+		return $data;
+	}
+
+	/**
 	 * Lays out a node for each value in each column, and a flow for each pair of nodes in neighbouring columns that rows pass through, positioned in percentages
 	 *
 	 * @param list<axis> $columns The labels axis of each column from left to right
@@ -60,18 +73,36 @@ class sankeydata extends dataset {
 		if (!$this->nodes) {
 			$count = \count($columns);
 
-			// total the value through each node and each pair of neighbouring nodes, a row stops at a column without a name
+			// total the value through each name of each column, a row stops at a column without a name
+			$rows = [];
 			$totals = \array_fill(0, $count, []);
-			$pairs = \array_fill(0, \max(0, $count - 1), []);
 			foreach ($this->get() AS $i => $value) {
 				if (($value ?? 0) > 0) {
 					$names = \array_map(fn (axis $column) : mixed => $this->data->get($column->sets[0]->field, null, $i), $columns);
+					$rows[] = [$value, $names];
 					foreach ($names AS $c => $name) {
 						if ($name !== null) {
 							$totals[$c][$name] = ($totals[$c][$name] ?? 0) + $value;
-							if ($c < $count - 1 && $names[$c + 1] !== null) {
-								$pairs[$c][$name][$names[$c + 1]] = ($pairs[$c][$name][$names[$c + 1]] ?? 0) + $value;
-							}
+						}
+					}
+				}
+			}
+
+			// group the small names of each column into one, then total the value through each node and each pair of neighbouring nodes
+			$small = \array_map(fn (array $items) : array => $this->getSmall($items), $totals);
+			$totals = \array_fill(0, $count, []);
+			$pairs = \array_fill(0, \max(0, $count - 1), []);
+			foreach ($rows AS [$value, $names]) {
+				foreach ($names AS $c => $name) {
+					if ($name !== null && isset($small[$c][$name])) {
+						$names[$c] = $this->othertitle;
+					}
+				}
+				foreach ($names AS $c => $name) {
+					if ($name !== null) {
+						$totals[$c][$name] = ($totals[$c][$name] ?? 0) + $value;
+						if ($c < $count - 1 && $names[$c + 1] !== null) {
+							$pairs[$c][$name][$names[$c + 1]] = ($pairs[$c][$name][$names[$c + 1]] ?? 0) + $value;
 						}
 					}
 				}
@@ -88,11 +119,16 @@ class sankeydata extends dataset {
 			$scale = $scales ? \min($scales) : 0;
 			$total = $this->sum = $totals ? \max(\array_map(fn (array $items) : int|float => \array_sum($items), $totals)) : 0;
 
-			// stack the nodes of each column from the top, largest first, coloured by name
+			// stack the nodes of each column from the top, largest first with the grouped node last, coloured by name
 			$nodes = [];
 			$index = \array_fill(0, $count, []);
 			foreach ($totals AS $c => $items) {
 				\arsort($items);
+				if ($small[$c]) {
+					$other = $items[$this->othertitle];
+					unset($items[$this->othertitle]);
+					$items[$this->othertitle] = $other;
+				}
 				$y = 0;
 				foreach ($items AS $name => $value) {
 					$index[$c][$name] = \count($nodes);

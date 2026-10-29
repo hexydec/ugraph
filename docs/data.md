@@ -49,11 +49,13 @@ Set `rangefield` to the field that holds the other end of a range. Lines draw a 
 
 Set `other` on the first dataset to a share of the total, and rows under it are grouped into one row at the end. The grouped row totals the values of every dataset, and its tooltip lists the rows it holds, largest first. Rows are only grouped when there are at least two of them. Pie charts and treemaps group rows under 2% by default, set `other` to `0` to draw every row.
 
+Set `otherlimit` to the most rows to draw, and the smallest rows beyond it are grouped too, so the grouped row is the last of them. Both can be set, and a row is grouped when either catches it. Sankey charts group the names of each column instead of the rows, and draw at most 5 nodes in each column by default, set `otherlimit` to `0` to draw every node.
+
 ```php
-['field' => 'visits', 'other' => 0.05, 'othertitle' => 'Other pages', 'otheritems' => 5, 'othermore' => '+%d more'];
+['field' => 'visits', 'other' => 0.05, 'otherlimit' => 10, 'othertitle' => 'Other pages', 'otheritems' => 5, 'othermore' => '+%d more'];
 ```
 
-`othertitle` labels the grouped row, `otheritems` limits how many rows its tooltip lists, and `othermore` ends the list, where `%d` is the number not listed. The other datasets draw the rows of the first, so their `other` is not used.
+`othertitle` labels the grouped row, `otheritems` limits how many rows its tooltip lists, and `othermore` ends the list, where `%d` is the number not listed. The other datasets draw the rows of the first, so their `other` and `otherlimit` are not used.
 
 ## Comparisons
 
