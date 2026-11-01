@@ -37,6 +37,8 @@ abstract class circular extends graph {
 		$padding['top'] += $size * 1.5;
 		$padding['bottom'] += $size * 1.5;
 		$max = 0;
+		$gap = $size / (\floatval($this->svgattr['height']) - $padding['top'] - $padding['bottom']) * 100;
+		$last = [null, null];
 		foreach ($points AS $point) {
 			if ($point->index !== null && ($angle = $point->angle) !== null && ($content = $axis->getLabel($point->index, $config->decorator, labelposition::axis, $point->share)) !== null) {
 
@@ -46,6 +48,15 @@ abstract class circular extends graph {
 				// percentage position of wrapping SVG
 				$x = \round($rad + $rad * \cos($angle * self::RADIANS), $prec);
 				$y = \round($rad + $rad * \sin($angle * self::RADIANS), $prec);
+
+				// keep each label at least the font size from the last on its side, the labels run down the right and up the left, those centred top and bottom are clear of both
+				if (!\in_array($angle, [-90, 90])) {
+					$side = $angle > 90 ? 0 : 1;
+					if ($last[$side] !== null) {
+						$y = \round($side ? \max($y, $last[$side] + $gap) : \min($y, $last[$side] - $gap), $prec);
+					}
+					$last[$side] = $y;
+				}
 
 				// render text, offset away from the circle
 				$obj = $this->tag('text', [
