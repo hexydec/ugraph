@@ -6,9 +6,6 @@ use hexydec\ugraph\config\exception;
 
 class line extends dataset {
 
-	/** @var ?float The duration of the drawing animation in seconds, false for no animation */
-	public protected(set) ?float $animation = 0.5;
-
 	/**
 	 * Fills the line with a fade from its colour and draws the comparison in a faded version of it, when they are not set
 	 *
@@ -17,20 +14,16 @@ class line extends dataset {
 	 * @param colour $palette The colour picked from the chart colours, used when the dataset does not set its own
 	 * @param int $index The index of this dataset within the chart
 	 * @param int $total The number of datasets in the chart
-	 * @param float|false|null $animation The duration of the drawing animation in seconds, false for no animation
 	 * @param mixed ...$options The options of the dataset
 	 * @throws exception When an option has an invalid value
 	 */
-	public function __construct(graph $graph, data $data, colour $palette, int $index = 0, int $total = 1, float|false|null $animation = null, mixed ...$options) {
+	public function __construct(graph $graph, data $data, colour $palette, int $index = 0, int $total = 1, mixed ...$options) {
 		$colour = colour::from($options['color'] ?? null) ?? $palette;
 		if (($options['background'] ?? true) === true) {
 			$options['background'] = self::getFade($colour);
 		}
 		$options['comparecolor'] ??= self::getFaded($colour, 0.5);
 		parent::__construct($graph, $data, $palette, $index, $total, ...$options);
-		if ($animation !== null) {
-			$this->animation = $animation === false ? null : exception::range('animation', $animation, 0);
-		}
 	}
 
 	/**
@@ -123,25 +116,12 @@ class line extends dataset {
 		}
 
 		// animate the line up from the bottom of the chart
-		$duration = $this->animation;
-		$animation = null;
-		if ($duration !== null) {
-			$animation = graph::tag('animate', [
-				'attributeName' => 'd',
-				'dur' => $duration.'s',
-				'values' => $start.';'.$d,
-				'fill' => 'freeze',
-				'calcMode' => 'spline',
-				'keySplines' => '0 0.25 0.25 1',
-				'begin' => $this->index ? ($this->index * $duration).'s' : null
-			]);
-		}
 		return graph::tag('path', \array_merge([
 			'class' => 'l',
-			'd' => $duration ? null : $d,
+			'd' => $this->animation ? null : $d,
 		], $attr, [
 			'vector-effect' => $this->graph->responsive ? 'non-scaling-stroke' : null
-		]), $animation, false);
+		]), $this->drawAnimation($start, $d), false);
 	}
 
 	/**

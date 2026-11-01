@@ -227,4 +227,20 @@ final class pieTest extends TestCase {
 		$this->assertNotNull($svg);
 		$this->assertStringContainsString('<svg', $svg);
 	}
+
+	public function testSlicesAreUncoveredClockwise() : void {
+		$config = ['type' => 'pie', 'labels' => ['field' => 'label'], 'datasets' => [['field' => 'value']]];
+		$data = [['label' => 'A', 'value' => 60], ['label' => 'B', 'value' => 40]];
+		$svg = $this->render($config, $data);
+
+		// the slices are masked by a stroke drawn round the pie
+		$mask = $this->getAttributes($svg, '//s:g[s:path[@class="l"]]', 'mask');
+		$this->assertCount(1, $mask);
+		$id = \substr($mask[0], 5, -1);
+		$this->assertSame(['100;0'], $this->getAttributes($svg, '//s:mask[@id="'.$id.'"]/s:circle/s:animate[@attributeName="stroke-dashoffset"]', 'values'));
+
+		// there is no mask without animation
+		$config['datasets'][0]['animation'] = false;
+		$this->assertSame([], $this->getAttributes($this->render($config, $data), '//s:mask', 'id'));
+	}
 }

@@ -100,7 +100,7 @@ class piedata extends dataset {
 	}
 
 	/**
-	 * Draws the pie chart slices as SVG paths, each in the colour of its value
+	 * Draws the pie chart slices as SVG paths, each in the colour of its value, uncovering them clockwise from the top when animation is on
 	 *
 	 * @param axis $labels The labels axis object
 	 * @param array<string, string> $defs SVG definitions array, passed by reference
@@ -108,9 +108,33 @@ class piedata extends dataset {
 	 * @return ?string The rendered SVG string or null if no points
 	 */
 	public function drawGraph(axis $labels, array &$defs = [], bool $compare = false) : ?string {
+		$svg = null;
 		if (($points = $this->getPoints($labels)) !== false) {
-			return \implode('', \array_map(fn (slice $slice) : string => $slice->drawShape($defs), $points));
+			$svg = \implode('', \array_map(fn (slice $slice) : string => $slice->drawShape($defs), $points));
+
+			// mask the slices with a circle whose stroke covers the pie, drawing the stroke round from the top
+			$animation = $this->drawAnimation('100', '0', 'stroke-dashoffset');
+			if ($animation !== null) {
+				$circle = graph::tag('circle', [
+					'cx' => 50,
+					'cy' => 50,
+					'r' => 30,
+					'fill' => 'none',
+					'stroke' => '#FFF',
+					'stroke-width' => 60,
+					'pathLength' => 100,
+					'stroke-dasharray' => 100,
+					'stroke-dashoffset' => 100,
+					'transform' => 'rotate(-90 50 50)'
+				], $animation, false);
+				$key = $this->graph->getDefId();
+				$defs[$key] = graph::tag('mask', [
+					'id' => $key,
+					'maskUnits' => 'userSpaceOnUse'
+				], $circle, false);
+				$svg = graph::tag('g', ['mask' => 'url(#'.$key.')'], $svg, false);
+			}
 		}
-		return null;
+		return $svg;
 	}
 }

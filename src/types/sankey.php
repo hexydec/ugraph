@@ -67,15 +67,16 @@ class sankey extends graph {
 	}
 
 	/**
-	 * Draws the flows as ribbons, which fade from the colour of the node they leave to the colour of the node they join
+	 * Draws the flows as ribbons, which fade from the colour of the node they leave to the colour of the node they join, animating each in turn
 	 *
 	 * @param list<flow> $flows The flows
 	 * @return string The rendered flows
 	 */
 	protected function drawFlows(array $flows) : string {
 		$svg = '';
-		foreach ($flows AS $flow) {
-			$svg .= $flow->drawShape($this->defs);
+		$count = \count($flows);
+		foreach ($flows AS $i => $flow) {
+			$svg .= $flow->drawShape($this->defs, $i, $count);
 		}
 
 		// dim the other flows when one is hovered, in browsers that support it
