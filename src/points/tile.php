@@ -68,24 +68,29 @@ class tile extends datapoint {
 	}
 
 	/**
-	 * Draws the tile in its colour, separated from the others by the border of its dataset
+	 * Draws the tile in its colour, separated from the others by the border of its dataset, growing it from its top left corner in turn when animation is on
 	 *
 	 * @param array<string, string> $defs SVG definitions array, passed by reference
+	 * @param int $step The position of the tile in the order the tiles are drawn
+	 * @param int $steps The number of tiles
 	 * @return string The rendered SVG string
 	 */
-	public function drawShape(array &$defs = []) : string {
+	public function drawShape(array &$defs = [], int $step = 0, int $steps = 1) : string {
 		$dataset = $this->dataset;
+		$prec = $dataset->graph->precision;
 		$width = $dataset->width;
+		$d = $this->getPath();
+		$from = 'M'.\round($this->left, $prec).','.\round($this->top, $prec).'h0v0h0Z';
 		return graph::tag('path', [
 			'class' => 'l',
-			'd' => $this->getPath(),
+			'd' => $dataset->animation ? null : $d,
 			'stroke' => $width ? $dataset->border->getFill($defs) : null,
 			'stroke-opacity' => $width ? $dataset->border->getOpacity() : null,
 			'stroke-width' => $width ?: null,
 			'fill' => $this->colour?->getFill($defs),
 			'fill-opacity' => $this->colour?->getOpacity(),
 			'vector-effect' => $width ? 'non-scaling-stroke' : null
-		]);
+		], $dataset->drawAnimation($from, $d, 'd', $step, $steps), false);
 	}
 
 	/**

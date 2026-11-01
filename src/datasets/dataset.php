@@ -67,6 +67,9 @@ class dataset {
 	/** @var array<string, mixed> The options of the highlight drawn at each data point, parsed by each point, which works out the ones not set */
 	public protected(set) array $points = [];
 
+	/** @var ?float The duration of the drawing animation in seconds, false for no animation */
+	public protected(set) ?float $animation = 0.5;
+
 	/** @var float The share of the total under which rows are grouped into one at the end, 0 to draw every row, set by the first dataset for all of them */
 	public protected(set) float $other = 0;
 
@@ -144,6 +147,7 @@ class dataset {
 	 * @param colour|string|array<mixed>|false|null $comparebackground The fill colour of the comparison data, false for no fill
 	 * @param \Closure|false|null $decorator Formats each value, false to show values as they are
 	 * @param ?array<string, mixed> $points The markers drawn at each data point
+	 * @param float|false|null $animation The duration of the drawing animation in seconds, false for no animation
 	 * @param ?float $other The share of the total under which rows are grouped into one at the end, 0 to draw every row
 	 * @param ?int $otherlimit The most rows drawn, counting the grouped row, 0 for no limit
 	 * @param ?string $othertitle The label of the grouped row
@@ -175,6 +179,7 @@ class dataset {
 		colour|string|array|false|null $comparebackground = null,
 		\Closure|false|null $decorator = null,
 		?array $points = null,
+		float|false|null $animation = null,
 		?float $other = null,
 		?int $otherlimit = null,
 		?string $othertitle = null,
@@ -225,6 +230,9 @@ class dataset {
 		}
 		$this->decorator = $decorator === false ? graph::getTextDecorator() : ($decorator ?? self::getNumberDecorator());
 		$this->points = [...$this->points, ...$points ?? []];
+		if ($animation !== null) {
+			$this->animation = $animation === false ? null : exception::range('animation', $animation, 0);
+		}
 		$this->border = $this->color;
 		if ($other !== null) {
 			$this->other = exception::range('other', $other, 0, 1);
@@ -471,6 +479,34 @@ class dataset {
 	 */
 	public function drawGraph(axis $labels, array &$defs = [], bool $compare = false) : ?string {
 		return null;
+	}
+
+	/**
+	 * Draws the animation of an attribute from the value it starts at, beginning once the datasets before it have animated, and staggered by its step through the shapes of the dataset
+	 *
+	 * @param string $from The value to animate from
+	 * @param string $to The value to animate to
+	 * @param string $attribute The name of the attribute to animate
+	 * @param int $step The position of the shape amongst the shapes of the dataset that animate in turn
+	 * @param int $steps The number of shapes that animate in turn
+	 * @return ?string The animate element, or null when animation is off
+	 */
+	public function drawAnimation(string $from, string $to, string $attribute = 'd', int $step = 0, int $steps = 1) : ?string {
+		$duration = $this->animation;
+		$animation = null;
+		if ($duration !== null) {
+			$begin = \round($this->index * $duration + $step * $duration / $steps, 3);
+			$animation = graph::tag('animate', [
+				'attributeName' => $attribute,
+				'dur' => $duration.'s',
+				'values' => $from.';'.$to,
+				'fill' => 'freeze',
+				'calcMode' => 'spline',
+				'keySplines' => '0 0.25 0.25 1',
+				'begin' => $begin ? $begin.'s' : null
+			]);
+		}
+		return $animation;
 	}
 
 	/**

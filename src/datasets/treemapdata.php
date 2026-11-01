@@ -160,9 +160,11 @@ class treemapdata extends dataset {
 	public function drawGraph(axis $labels, array &$defs = [], bool $compare = false) : ?string {
 		$svg = null;
 		if (($tiles = $this->getPoints($labels)) !== false) {
+			// draw the tiles largest first, animating each in turn
 			$svg = '';
-			foreach ($tiles AS $tile) {
-				$svg .= $tile->drawShape($defs);
+			$count = \count($tiles);
+			foreach (\array_values($tiles) AS $i => $tile) {
+				$svg .= $tile->drawShape($defs, $i, $count);
 			}
 		}
 		return $svg;

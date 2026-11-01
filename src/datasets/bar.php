@@ -57,20 +57,25 @@ class bar extends line {
 		if (($points = $this->getPoints($labels, $compare)) !== false) {
 			$prec = $this->graph->precision;
 			$bars = [];
+			$from = [];
 
-			// render data points, leaving the bottom edge open when it sits on the bottom of the chart
+			// render data points, leaving the bottom edge open when it sits on the bottom of the chart, and the flat bars to animate from
 			foreach ($points AS $item) {
 				$left = \round($item->left, $prec);
 				$right = \round($item->left + $item->width, $prec);
 				$top = \round($item->top, $prec);
 				$bottom = \round($item->top + $item->height, $prec);
-				$bars[] = 'M'.$left.','.$bottom.' L'.$left.','.$top.'L'.$right.','.$top.'L'.$right.','.$bottom.($bottom !== 100.0 ? 'Z' : '');
+				$base = \round($item->base, $prec);
+				$close = $bottom !== 100.0 ? 'Z' : '';
+				$bars[] = 'M'.$left.','.$bottom.' L'.$left.','.$top.'L'.$right.','.$top.'L'.$right.','.$bottom.$close;
+				$from[] = 'M'.$left.','.$base.' L'.$left.','.$base.'L'.$right.','.$base.'L'.$right.','.$base.$close;
 			}
 
-			// render path
+			// render path, growing the bars from their base
+			$d = \implode(' ', $bars);
 			return graph::tag('path', [
 				'class' => 'l',
-				'd' => \implode(' ', $bars),
+				'd' => $this->animation ? null : $d,
 				'stroke' => $this->width ? $this->border->getFill($defs) : null,
 				'stroke-opacity' => $this->width ? $this->border->getOpacity() : null,
 				'stroke-width' => $this->width ?: null,
@@ -78,7 +83,7 @@ class bar extends line {
 				'fill' => $this->background?->getFill($defs) ?? 'none',
 				'fill-opacity' => $this->background?->getOpacity(),
 				'vector-effect' => $this->graph->responsive && $this->width ? 'non-scaling-stroke' : null
-			]);
+			], $this->drawAnimation(\implode(' ', $from), $d), false);
 		}
 		return null;
 	}

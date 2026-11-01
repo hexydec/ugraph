@@ -12,7 +12,7 @@ final class sankeyTest extends TestCase {
 		'type' => 'sankey',
 		'attr' => ['height' => 400, 'width' => 800],
 		'labels' => [['field' => 'country'], ['field' => 'device'], ['field' => 'browser']],
-		'datasets' => [['title' => 'Sessions', 'field' => 'sessions', 'spacing' => 0]]
+		'datasets' => [['title' => 'Sessions', 'field' => 'sessions', 'spacing' => 0, 'animation' => false]]
 	];
 
 	protected static array $data = [
@@ -167,5 +167,25 @@ final class sankeyTest extends TestCase {
 		$this->expectException(exception::class);
 		$this->expectExceptionMessage('labels: must be a list of at least two labels axes, one for each column');
 		new ugraph(['type' => 'sankey', 'labels' => ['field' => 'country']]);
+	}
+
+	public function testFlowsAreUncoveredFromLeftToRightInTurn() : void {
+		$config = self::$config;
+		$config['datasets'][0]['animation'] = 0.5;
+		$svg = $this->render($config, self::$data);
+
+		// each flow is clipped by a rectangle that widens from its node across to the next column, starting in turn
+		$clips = $this->getAttributes($svg, '//s:path[@class="k"]', 'clip-path');
+		$this->assertCount(6, \array_unique($clips));
+		$begins = [];
+		foreach ($clips AS $clip) {
+			$animate = '//s:clipPath[@id="'.\substr($clip, 5, -1).'"]/s:rect/s:animate[@attributeName="width"]';
+			$this->assertSame(['0;50'], $this->getAttributes($svg, $animate, 'values'));
+			$begins[] = $this->getAttributes($svg, $animate, 'begin')[0];
+		}
+		$this->assertSame(['', '0.083s', '0.167s', '0.25s', '0.333s', '0.417s'], $begins);
+
+		// there is no clipping without animation
+		$this->assertSame([], $this->getAttributes($this->render(self::$config, self::$data), '//s:clipPath', 'id'));
 	}
 }

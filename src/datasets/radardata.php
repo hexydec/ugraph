@@ -76,10 +76,15 @@ class radardata extends dataset {
 		if (($points = $this->getPoints($labels, $compare)) !== false) {
 			$prec = $this->graph->precision;
 			$lines = [];
+			$from = [];
 			$move = true;
+
+			// render each point, and the centre to animate from
 			foreach ($points AS $item) {
 				if ($item->x !== null && $item->y !== null) {
-					$lines[] = ($move ? 'M' : 'L').\round($item->x, $prec).','.\round($item->y, $prec);
+					$cmd = $move ? 'M' : 'L';
+					$lines[] = $cmd.\round($item->x, $prec).','.\round($item->y, $prec);
+					$from[] = $cmd.'50,50';
 					$move = false;
 				} else {
 					$move = true;
@@ -89,6 +94,7 @@ class radardata extends dataset {
 			// rejoin to first line
 			if (!$move && $points[0]->x !== null && $points[0]->y !== null) {
 				$lines[] = 'L'.\round($points[0]->x, $prec).','.\round($points[0]->y, $prec);
+				$from[] = 'L50,50';
 			}
 
 			// comparison data is faded
@@ -101,9 +107,10 @@ class radardata extends dataset {
 				$background->opacity = 0.4;
 			}
 
-			// render path
+			// render path, growing it out from the centre
+			$d = \implode('', $lines);
 			return graph::tag('path', [
-				'd' => \implode('', $lines),
+				'd' => $this->animation ? null : $d,
 				'stroke' => $stroke?->getFill($defs),
 				'stroke-opacity' => $stroke?->getOpacity(),
 				'stroke-width' => $stroke !== null ? $this->width : null,
@@ -111,7 +118,7 @@ class radardata extends dataset {
 				'fill' => $background?->getFill($defs) ?? 'none',
 				'fill-opacity' => $background?->getOpacity(),
 				'vector-effect' => $this->graph->responsive ? 'non-scaling-stroke' : null
-			]);
+			], $this->drawAnimation(\implode('', $from), $d), false);
 		}
 		return null;
 	}

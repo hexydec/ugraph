@@ -185,6 +185,7 @@ A series of values from the data, each type of dataset is drawn by a class that 
 | `comparebackground` | colour \| array \| string \| false | `null` | The fill colour of the comparison data, none when not set. |
 | `decorator` | Closure \| false | worked out | Formats each value, receiving the value and a context object, numbers are formatted with thousand separators when not set, false to show values as they are. |
 | `points` | array | `[]` | The options of the highlight drawn at each data point, parsed by each point, which works out the ones not set. |
+| `animation` | float \| false | `0.5` | The duration of the drawing animation in seconds, false for no animation. |
 | `other` | float | `0` | The share of the total under which rows are grouped into one at the end, 0 to draw every row, set by the first dataset for all of them. |
 | `otherlimit` | int | `0` | The most rows drawn, counting the grouped row, the rest are grouped into one at the end, 0 for no limit, set by the first dataset for all of them. |
 | `othertitle` | string | `"Other"` | The label of the grouped row. |
@@ -224,7 +225,7 @@ Each dataset is drawn by the class of its type, which adds the options it alone 
 
 | Type | Defaults |
 |---|---|
-| `line` | Adds `animation`: `0.5`, the duration of the drawing animation in seconds, false for no animation.<br>Fills the line with a fade from its colour and draws the comparison in a faded version of it, when they are not set. |
+| `line` | Fills the line with a fade from its colour and draws the comparison in a faded version of it, when they are not set. |
 | `bar` | Adds `gap`: `0.2`, the share of each label's space left empty between its bars and the next label's.<br>Fills the bars with their colour, outlined in a darker shade of it, and fills hovered bars with a lighter or darker shade of their fill, when they are not set. |
 | `radar` | Fills the area with a fade from its colour and draws the comparison in a faded version of it, when they are not set. |
 | `pie` | `width`: `0`<br>`points`: `{"background":"#FFFFFF33"}`<br>`other`: `0.02`<br>Adds `spacing`: `0`, the gap in pixels between each ring and the next. |

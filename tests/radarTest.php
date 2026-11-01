@@ -57,7 +57,7 @@ final class radarTest extends TestCase {
 			'type' => 'radar',
 			'labels' => ['field' => 'label'],
 			'axes' => [['min' => 0, 'max' => 100, 'reverse' => true]],
-			'datasets' => [['field' => 'value']]
+			'datasets' => [['field' => 'value', 'animation' => false]]
 		], [
 			['label' => 'A', 'value' => 100],
 			['label' => 'B', 'value' => 0],
@@ -154,5 +154,14 @@ final class radarTest extends TestCase {
 		$this->assertNotNull($svg);
 		$this->assertStringContainsString('Player 1', $svg);
 		$this->assertStringContainsString('Player 2', $svg);
+	}
+
+	public function testAreaGrowsFromTheCentre() : void {
+		$svg = $this->render(['type' => 'radar', 'labels' => ['field' => 'label'], 'datasets' => [['field' => 'value']]], self::$data);
+
+		// every point starts at the centre, drawn with the same commands as the area it grows into
+		[$from, $to] = \explode(';', $this->getAttributes($svg, '//s:foreignObject//s:animate', 'values')[0]);
+		$this->assertSame(\preg_replace('/[^a-z]/i', '', $to), \preg_replace('/[^a-z]/i', '', $from));
+		$this->assertSame('', \str_replace(['M50,50', 'L50,50'], '', $from));
 	}
 }

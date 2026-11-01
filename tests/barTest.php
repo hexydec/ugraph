@@ -170,4 +170,21 @@ final class barTest extends TestCase {
 		$this->assertSame(['#ff00007f'], $this->getAttributes($svg, '//s:path[@class="l"]', 'fill'));
 		$this->assertSame([''], $this->getAttributes($svg, '//s:path[@class="l"]', 'fill-opacity'));
 	}
+
+	public function testBarsGrowFromTheirBase() : void {
+		$svg = $this->render([
+			'type' => 'bar',
+			'labels' => ['field' => 'label'],
+			'datasets' => [['field' => 'value']]
+		], [
+			['label' => 'A', 'value' => 10],
+			['label' => 'B', 'value' => -10],
+		]);
+
+		// the bars start flat on the zero line, drawn with the same commands as the bars they grow into
+		[$from, $to] = \explode(';', $this->getAttributes($svg, '//s:path[@class="l"]/s:animate', 'values')[0]);
+		$this->assertSame(\preg_replace('/[^a-z]/i', '', $to), \preg_replace('/[^a-z]/i', '', $from));
+		\preg_match_all('/,([0-9.]+)/', $from, $match);
+		$this->assertCount(1, \array_unique($match[1]));
+	}
 }

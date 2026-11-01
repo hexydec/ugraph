@@ -37,20 +37,39 @@ class flow extends datapoint {
 	}
 
 	/**
-	 * Draws the ribbon, fading from the colour of the node it leaves to the colour of the node it joins at half strength
+	 * Draws the ribbon, fading from the colour of the node it leaves to the colour of the node it joins at half strength, uncovering it from left to right in turn when animation is on
 	 *
 	 * @param array<string, string> $defs SVG definitions array, passed by reference
+	 * @param int $step The position of the flow in the order the flows are drawn
+	 * @param int $steps The number of flows
 	 * @return string The rendered SVG string
 	 */
-	public function drawShape(array &$defs = []) : string {
+	public function drawShape(array &$defs = [], int $step = 0, int $steps = 1) : string {
 		$fill = $this->colour ? clone $this->colour : null;
 		if ($fill !== null) {
 			$fill->opacity = 0.5;
 		}
+
+		// clip the ribbon to a rectangle that widens from the node it leaves to the node it joins
+		$clip = null;
+		$prec = $this->dataset->graph->precision;
+		$animation = $this->dataset->drawAnimation('0', \strval(\round($this->to->left - $this->from->left, $prec)), 'width', $step, $steps);
+		if ($animation !== null) {
+			$rect = graph::tag('rect', [
+				'x' => \round($this->from->left, $prec),
+				'y' => -10,
+				'width' => 0,
+				'height' => 120
+			], $animation, false);
+			$key = $this->dataset->graph->getDefId();
+			$defs[$key] = graph::tag('clipPath', ['id' => $key], $rect, false);
+			$clip = 'url(#'.$key.')';
+		}
 		return graph::tag('path', [
 			'class' => 'k',
 			'd' => $this->path,
-			'fill' => $fill?->getFill($defs)
+			'fill' => $fill?->getFill($defs),
+			'clip-path' => $clip
 		]);
 	}
 

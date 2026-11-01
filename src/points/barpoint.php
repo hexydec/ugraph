@@ -16,6 +16,9 @@ class barpoint extends datapoint {
 	/** @var float Bar height as a percentage */
 	public protected(set) float $height = 0;
 
+	/** @var float Y-coordinate the bar grows from as a percentage, which is zero, the nearest edge of the axis, or the start of a range */
+	public protected(set) float $base = 0;
+
 	/**
 	 * Constructs a bar chart data point, with the tooltip anchored at its top left corner
 	 *
@@ -44,6 +47,7 @@ class barpoint extends datapoint {
 		$base = \max(\min($axis->min, $axis->max), \min(0, \max($axis->min, $axis->max)));
 		$from = $position($y2 !== null ? ($y ?? $base) : $base);
 		$to = $position($y2 ?? $y ?? $base);
+		$this->base = $from;
 		$this->top = \min($from, $to);
 		$this->height = \abs($from - $to);
 		$this->x = $this->left;

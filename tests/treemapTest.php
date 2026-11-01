@@ -10,7 +10,7 @@ final class treemapTest extends TestCase {
 		'type' => 'treemap',
 		'attr' => ['height' => 400, 'width' => 800],
 		'labels' => ['field' => 'name'],
-		'datasets' => [['field' => 'value', 'width' => 0]]
+		'datasets' => [['field' => 'value', 'width' => 0, 'animation' => false]]
 	];
 
 	protected static array $data = [
@@ -109,5 +109,21 @@ final class treemapTest extends TestCase {
 		$this->assertSame(['#00ff00', '#ff0000', '#00ff00', '#ff0000'], $this->getAttributes($svg, '//s:svg[@viewBox="0 0 100 100" and not(ancestor::s:svg[@class="p"])]/s:path[@class="l"]', 'fill'));
 		$this->assertCount(4, $this->getAttributes($svg, '//s:svg[@class="u"]', 'class'));
 		$this->assertStringContainsString('>Sales: 400</text>', $svg);
+	}
+
+	public function testTilesGrowFromTheirTopLeftInTurn() : void {
+		$config = self::$config;
+		$config['datasets'][0]['animation'] = 0.5;
+		$svg = $this->render($config, self::$data);
+
+		// each tile starts as a point at its top left corner, drawn with the same commands as the tile it grows into
+		$query = '//s:path[@class="l"]/s:animate';
+		foreach ($this->getAttributes($svg, $query, 'values') AS $values) {
+			[$from, $to] = \explode(';', $values);
+			$this->assertSame(\strstr($to, 'h', true).'h0v0h0Z', $from);
+		}
+
+		// the tiles start in turn, overlapping the one before
+		$this->assertSame(['', '0.125s', '0.25s', '0.375s'], $this->getAttributes($svg, $query, 'begin'));
 	}
 }

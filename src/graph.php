@@ -540,6 +540,15 @@ abstract class graph {
 	}
 
 	/**
+	 * Creates the ID of the next definition, unique on the page as it is numbered within the ID of the chart
+	 *
+	 * @return string The ID
+	 */
+	public function getDefId() : string {
+		return \strval($this->svgattr['id']).'-'.\count($this->defs);
+	}
+
+	/**
 	 * Registers CSS properties for the given selector.
 	 *
 	 * @param string $selector The CSS selector
