@@ -2,7 +2,7 @@
 declare(strict_types = 1);
 namespace hexydec\ugraph;
 
-use hexydec\ugraph\config\{exception, labelposition, valuetype};
+use hexydec\ugraph\config\{exception, labelposition};
 
 /**
  * A series of values from the data, each type of dataset is drawn by a class that extends it
@@ -91,17 +91,14 @@ class dataset {
 	/** @var colour The colour the line or border is drawn in, which a dataset type may shade differently from its colour */
 	public protected(set) colour $border;
 
-	/** @var valuetype Whether the values of the dataset are categories or numbers, detected from the first value */
-	public protected(set) valuetype $type = valuetype::number;
-
 	/** @var ?axis The axis the dataset is plotted against */
 	public protected(set) ?axis $axisobj = null;
 
-	/** @var float|int|null Minimum value across all data points */
-	public protected(set) float|int|null $min = null;
+	/** @var int|float|null|false Minimum value across all data points, null when there are none, false until it is worked out */
+	protected int|float|null|false $min = false;
 
-	/** @var float|int|null Maximum value across all data points */
-	public protected(set) float|int|null $max = null;
+	/** @var int|float|null|false Maximum value across all data points, null when there are none, false until it is worked out */
+	protected int|float|null|false $max = false;
 
 	/** @var array<int, mixed> Calculated data points, typed by each subclass */
 	protected array $cached = [];
@@ -109,14 +106,14 @@ class dataset {
 	/** @var array<int, mixed> Calculated comparison data points, typed by each subclass */
 	protected array $comparecached = [];
 
-	/** @var int|float The total of the values above 0, which the share of each value is worked out from */
-	public protected(set) int|float $sum = 0;
+	/** @var int|float|false The total of the values above 0, which the share of each value is worked out from, false until it is worked out */
+	protected int|float|false $sum = false;
 
 	/** @var ?int The index of the row the small rows are grouped into, or null when none are */
 	public protected(set) ?int $grouprow = null;
 
-	/** @var list<array<mixed>> The rows grouped into that row, largest first */
-	public protected(set) array $grouped = [];
+	/** @var ?data The rows grouped into that row, largest first, or null when none are */
+	public protected(set) ?data $grouped = null;
 
 	/** @var array<string|int, int> The position in the chart colours of each label, in the order they are first coloured */
 	protected array $names = [];
@@ -251,29 +248,7 @@ class dataset {
 		}
 
 		// the first dataset groups the small rows, and the datasets after it are given its rows
-		$data = $this->data = $index === 0 ? $this->group($data) : $data;
-
-		// total the values, for the share of each value
-		$values = $data->get($this->field);
-		$this->sum = \array_sum(\array_filter(\is_array($values) ? $values : [], fn (mixed $value) : bool => (\is_int($value) || \is_float($value)) && $value > 0));
-
-		// bind data, spanning the values and the comparison values so both fit on the axis
-		if ($data->length) {
-			$this->min = $data->min($this->field, $this->rangefield);
-			$this->max = $data->max($this->field, $this->rangefield);
-			if ($this->comparefield !== null) {
-				$min = \array_filter([$this->min, $data->min($this->comparefield, $this->comparerangefield)], fn (int|float|null $value) : bool => $value !== null);
-				$max = \array_filter([$this->max, $data->max($this->comparefield, $this->comparerangefield)], fn (int|float|null $value) : bool => $value !== null);
-				$this->min = $min ? \min($min) : null;
-				$this->max = $max ? \max($max) : null;
-			}
-		}
-
-		// set type
-		$value = $this->get(0);
-		if (\is_string($value)) {
-			$this->type = valuetype::labels;
-		}
+		$this->data = $index === 0 ? $this->group($data) : $data;
 	}
 
 	/**
@@ -282,14 +257,61 @@ class dataset {
 	 * @return \Closure The decorator
 	 */
 	public static function getNumberDecorator() : \Closure {
-		return function (mixed $value) : ?string {
-			$result = $value === null ? null : \strval($value);
-			if (\is_int($value) || \is_float($value)) {
+		return function (int|float|null $value) : ?string {
+			$result = null;
+			if ($value !== null) {
 				$dec = \strpos(\strrev(\strval($value)), '.');
 				$result = \number_format($value, $dec !== false ? $dec : 0);
 			}
 			return $result;
 		};
+	}
+
+	/**
+	 * Retrieves the smallest value, spanning the values and the comparison values so both fit on the axis
+	 *
+	 * @return int|float|null The smallest value, or null when there are no values
+	 * @throws exception When a value is not a number
+	 */
+	public function getMin() : int|float|null {
+		if ($this->min === false) {
+			$min = \array_filter([
+				$this->data->min($this->field, $this->rangefield),
+				$this->comparefield !== null ? $this->data->min($this->comparefield, $this->comparerangefield) : null
+			], fn (int|float|null $value) : bool => $value !== null);
+			$this->min = $min ? \min($min) : null;
+		}
+		return $this->min;
+	}
+
+	/**
+	 * Retrieves the largest value, spanning the values and the comparison values so both fit on the axis
+	 *
+	 * @return int|float|null The largest value, or null when there are no values
+	 * @throws exception When a value is not a number
+	 */
+	public function getMax() : int|float|null {
+		if ($this->max === false) {
+			$max = \array_filter([
+				$this->data->max($this->field, $this->rangefield),
+				$this->comparefield !== null ? $this->data->max($this->comparefield, $this->comparerangefield) : null
+			], fn (int|float|null $value) : bool => $value !== null);
+			$this->max = $max ? \max($max) : null;
+		}
+		return $this->max;
+	}
+
+	/**
+	 * Retrieves the total of the values above 0, which the share of each value is worked out from
+	 *
+	 * @return int|float The total
+	 * @throws exception When a value is not a number
+	 */
+	public function getSum() : int|float {
+		if ($this->sum === false) {
+			$this->sum = \array_sum(\array_filter($this->data->get($this->field, null, null, true), fn (int|float|null $value) : bool => $value > 0));
+		}
+		return $this->sum;
 	}
 
 	/**
@@ -353,9 +375,8 @@ class dataset {
 		if (($this->other > 0 || $this->otherlimit > 0) && $label !== null && $field !== null) {
 
 			// pick the rows to group by their value
-			$number = fn (mixed $row, string|int $key) : int|float|null => \is_array($row) && (\is_int($row[$key] ?? null) || \is_float($row[$key] ?? null)) ? $row[$key] : null;
-			$rows = \array_filter($data->get(null), fn (mixed $row) : bool => \is_array($row));
-			$small = $this->getSmall(\array_map(fn (array $row) : int|float => $number($row, $field) ?? 0, $rows));
+			$rows = $data->get(null);
+			$small = $this->getSmall(\array_map(fn (int|float|null $value) : int|float => $value ?? 0, $data->get($field, null, null, true)));
 
 			// total each field of the small rows into one row at the end, keeping them largest first
 			if ($small) {
@@ -365,12 +386,12 @@ class dataset {
 				foreach ($this->graph->datasets AS $set) {
 					foreach ([$set['field'] ?? null, $set['comparefield'] ?? null] AS $key) {
 						if (\is_string($key) || \is_int($key)) {
-							$values = \array_filter(\array_map(fn (array $row) : int|float|null => $number($row, $key), $grouped), fn (int|float|null $value) : bool => $value !== null);
+							$values = \array_filter(\array_intersect_key($data->get($key, null, null, true), $small), fn (int|float|null $value) : bool => $value !== null);
 							$other[$key] = $values ? \array_sum($values) : null;
 						}
 					}
 				}
-				$this->grouped = $grouped;
+				$this->grouped = new data($grouped);
 				$this->grouprow = \count($keep);
 				$keep[] = $other;
 				$data = new data($keep);
@@ -438,10 +459,12 @@ class dataset {
 	 *
 	 * @param ?int $i The data index to retrieve, or null for all
 	 * @param bool $compare Whether to retrieve comparison data
+	 * @param bool $numeric Whether the values are numbers, which converts numeric strings and rejects anything else
 	 * @return mixed The data value at the given index, or false if the index does not exist
+	 * @throws exception When the values are numeric and one is not a number
 	 */
-	public function get(?int $i = null, bool $compare = false) : mixed {
-		return $this->data->get($compare ? $this->comparefield : $this->field, $compare ? $this->comparerangefield : $this->rangefield, $i);
+	public function get(?int $i = null, bool $compare = false, bool $numeric = true) : mixed {
+		return $this->data->get($compare ? $this->comparefield : $this->field, $compare ? $this->comparerangefield : $this->rangefield, $i, $numeric);
 	}
 
 	/**
@@ -454,7 +477,8 @@ class dataset {
 	public function decorate(int $i, bool $compare = false) : ?string {
 		$value = $this->get($i, $compare);
 		$main = $this->get($i);
-		$share = (\is_int($main) || \is_float($main)) && $this->sum > 0 ? $main / $this->sum : null;
+		$sum = $this->getSum();
+		$share = $main !== null && !\is_array($main) && $sum > 0 ? $main / $sum : null;
 		return graph::decorate($value === false ? null : $value, $this->decorator, graph::context($this->data, $i, labelposition::tooltip, $share));
 	}
 

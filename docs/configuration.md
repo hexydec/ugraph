@@ -77,7 +77,7 @@ A value axis, which datasets are plotted against.
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `position` | "left" \| "right" \| "top" \| "bottom" | `"left"` | The edge of the chart the axis is drawn on. |
-| `type` | "labels" \| "number" | worked out | The type of value the axis represents, detected from the data when not set. |
+| `type` | "labels" \| "number" | `"number"` | The type of value the axis represents. |
 | `display` | bool | `true` | Whether to draw the axis. |
 | `min` | int \| float | worked out | The value at the start of the axis, calculated from the data when not set, larger than the max when the axis is reversed. |
 | `max` | int \| float | worked out | The value at the end of the axis, calculated from the data when not set. |

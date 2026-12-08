@@ -140,8 +140,8 @@ class line extends dataset {
 			while (($item = $this->get($i, $compare)) !== false) {
 				$x = $labels->getIndexOffset($i);
 				[$low, $high] = \is_array($item) ? [$item[0] ?? null, $item[1] ?? null] : [$item, null];
-				$y = $x !== null && $low !== null ? $this->getPosition(\floatval($low)) : null;
-				$y2 = $x !== null && $high !== null ? $this->getPosition(\floatval($high)) : null;
+				$y = $x !== null && $low !== null ? $this->getPosition($low) : null;
+				$y2 = $x !== null && $high !== null ? $this->getPosition($high) : null;
 				$points[] = new point($this, $y !== null || $y2 !== null ? $x : null, $y, $y2, ...$this->points, labels: $labels, index: $i, comparison: $compare);
 				$i++;
 			}

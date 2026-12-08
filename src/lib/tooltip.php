@@ -184,7 +184,7 @@ class tooltip {
 				$len = \mb_strlen($text);
 
 				// render comparison as the percentage change from the compare value to the value
-				if ((\is_int($value = $point->value) || \is_float($value)) && ($compare = $point->compare) !== null) {
+				if (($value = $point->value) !== null && !\is_array($value) && ($compare = $point->compare) !== null) {
 					$diff = $compare != 0 ? ($value - $compare) / \abs($compare) * 100 : 0;
 					$colour = ugraph::color($diff > 1 ? 1 : ($diff < -1 ? 2 : 6));
 
