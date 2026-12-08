@@ -69,6 +69,24 @@ final class lineTest extends TestCase {
 		], $this->getAttributes($svg, '//s:path[@class="l"]', 'd'));
 	}
 
+	public function testNumericStringsDrawAsNumbers() : void {
+		$numbers = [['label' => 'A', 'value' => 10], ['label' => 'B', 'value' => 20.5], ['label' => 'C', 'value' => null]];
+		$strings = [['label' => 'A', 'value' => '10'], ['label' => 'B', 'value' => '20.5'], ['label' => 'C', 'value' => null]];
+		$this->assertSame($this->render(self::$config, $numbers), $this->render(self::$config, $strings));
+	}
+
+	public function testLabelValuesAreRejected() : void {
+		$this->expectException(\hexydec\ugraph\config\exception::class);
+		$this->expectExceptionMessage('data: field "value" row 1 must be a number, got "high"');
+		$this->render(self::$config, [['label' => 'A', 'value' => 10], ['label' => 'B', 'value' => 'high']]);
+	}
+
+	public function testNumericLabelsAreShownAsGiven() : void {
+		$svg = $this->render(self::$config, [['label' => '01234', 'value' => 10], ['label' => '00042', 'value' => 20]]);
+		$this->assertStringContainsString('>01234</text>', $svg);
+		$this->assertStringContainsString('>00042</text>', $svg);
+	}
+
 	public function testComparisonValuesSpanTheirDataWithoutZero() : void {
 		$data = new \hexydec\ugraph\data([
 			['label' => 'A', 'value' => 40, 'previous' => 55],
@@ -79,7 +97,7 @@ final class lineTest extends TestCase {
 		$axis = new \hexydec\ugraph\axis([$dataset]);
 
 		// the limits cover both sets of values, and the axis calculates its own minimum rather than starting at zero
-		$this->assertSame([35, 60], [$dataset->min, $dataset->max]);
+		$this->assertSame([35, 60], [$dataset->getMin(), $dataset->getMax()]);
 		$this->assertGreaterThan(0, $axis->min);
 	}
 

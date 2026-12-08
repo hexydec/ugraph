@@ -28,6 +28,18 @@ final class groupingTest extends TestCase {
 		$this->assertContains('D: 4', $this->getTexts($svg, '//s:svg[@class="u"]/s:text'));
 	}
 
+	public function testNumericStringsAreGroupedByValue() : void {
+		$svg = $this->render([
+			'type' => 'bar',
+			'labels' => ['field' => 'label'],
+			'datasets' => [['field' => 'value', 'other' => 0.1]]
+		], \array_map(fn (array $row) : array => [...$row, 'value' => \strval($row['value'])], self::$data));
+
+		// the string values are grouped exactly as their numbers are
+		$this->assertSame(['A', 'B', 'Other'], $this->getTexts($svg, '//s:g[@class="lx"]/s:svg/s:text'));
+		$this->assertContains('10', $this->getTexts($svg, '//s:svg[@class="u"]/s:text'));
+	}
+
 	public function testOneSmallRowIsNotGrouped() : void {
 		$svg = $this->render([
 			'type' => 'bar',

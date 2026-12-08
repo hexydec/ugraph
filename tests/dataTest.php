@@ -1,6 +1,7 @@
 <?php
 declare(strict_types = 1);
 use hexydec\ugraph\data;
+use hexydec\ugraph\config\exception;
 use PHPUnit\Framework\TestCase;
 
 final class dataTest extends TestCase {
@@ -51,12 +52,6 @@ final class dataTest extends TestCase {
 	public function testKeysAreDiscarded() : void {
 		$data = new data(['a' => ['value' => 1], 'b' => ['value' => 2]]);
 		$this->assertSame(2, $data->get('value', null, 1));
-	}
-
-	public function testDataCannotBeChanged() : void {
-		$this->expectException(\LogicException::class);
-		$data = new data(self::$dataset);
-		$data[0] = ['value' => 1];
 	}
 
 	public function testGetSingleItemWithFieldAndRange() : void {
@@ -111,27 +106,51 @@ final class dataTest extends TestCase {
 		$this->assertNull($data->max('value'));
 	}
 
-	public function testMinStringLabels() : void {
-		$data = new data(self::$dataset);
-		$result = $data->min('label');
-		$this->assertSame(0, $result); // returns array key for string data
+	public function testMinOfLabelsThrows() : void {
+		$this->expectException(exception::class);
+		$this->expectExceptionMessage('data: field "label" row 0 must be a number, got "Jan"');
+		(new data(self::$dataset))->min('label');
 	}
 
-	public function testMaxStringLabels() : void {
-		$data = new data(self::$dataset);
-		$result = $data->max('label');
-		$this->assertSame(2, $result);
+	public function testMinAndMaxOfNumericStrings() : void {
+		$data = new data([['value' => '12'], ['value' => '1.5'], ['value' => null], ['value' => '-3']]);
+		$this->assertSame(-3, $data->min('value'));
+		$this->assertSame(12, $data->max('value'));
 	}
 
-	public function testOffsetExists() : void {
-		$data = new data(self::$dataset);
-		$this->assertTrue(isset($data[0]));
-		$this->assertTrue(isset($data[2]));
-		$this->assertFalse(isset($data[5]));
+	public function testGetNumericConvertsNumericStrings() : void {
+		$data = new data([['value' => '12'], ['value' => '1.5'], ['value' => 7], ['value' => 2.5], ['value' => null]]);
+		$this->assertSame([12, 1.5, 7, 2.5, null], $data->get('value', null, null, true));
+		$this->assertSame(1.5, $data->get('value', null, 1, true));
 	}
 
-	public function testOffsetGet() : void {
-		$data = new data(self::$dataset);
-		$this->assertSame(self::$dataset[1], $data[1]);
+	public function testGetNumericConvertsRangePairs() : void {
+		$data = new data([['value' => '10', 'range' => '15.5']]);
+		$this->assertSame([10, 15.5], $data->get('value', 'range', 0, true));
+		$this->assertSame([10, 15.5], $data->get('value', 'range', null, true));
+	}
+
+	public function testGetNumericConvertsRowsWithoutAField() : void {
+		$data = new data(['2', 5, null]);
+		$this->assertSame([2, 5, null], $data->get(null, null, null, true));
+		$this->assertSame(2, $data->get(null, null, 0, true));
+	}
+
+	public function testGetNumericRejectsLabels() : void {
+		$this->expectException(exception::class);
+		$this->expectExceptionMessage('data: field "value" row 1 must be a number, got "n/a"');
+		(new data([['value' => 1], ['value' => 'n/a']]))->get('value', null, null, true);
+	}
+
+	public function testGetNumericRejectsOtherTypes() : void {
+		$this->expectException(exception::class);
+		$this->expectExceptionMessage('data: row 0 must be a number, got bool');
+		(new data([true]))->get(null, null, 0, true);
+	}
+
+	public function testGetLeavesValuesAsTheyAre() : void {
+		$data = new data([['label' => '01234', 'value' => '12']]);
+		$this->assertSame('01234', $data->get('label', null, 0));
+		$this->assertSame('12', $data->get('value', null, 0));
 	}
 }

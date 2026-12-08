@@ -277,7 +277,7 @@ abstract class graph {
 		$groups = [];
 		$n = 0;
 		foreach ($sets AS $item) {
-			if ($item->min !== null && ($items = $item->getPoints($labels)) !== false) {
+			if ($item->getMin() !== null && ($items = $item->getPoints($labels)) !== false) {
 				foreach ($items AS $point) {
 					if ($point->display) {
 						$groups[$point->index ?? 'n'.$n++][] = $point;

@@ -22,6 +22,28 @@ final class barTest extends TestCase {
 		return $bars;
 	}
 
+	public function testNumericStringsDrawAsNumbers() : void {
+		$config = [
+			'type' => 'bar',
+			'attr' => ['id' => 'chart'],
+			'labels' => ['field' => 'label'],
+			'datasets' => [['field' => 'value', 'comparefield' => 'previous', 'animation' => false]]
+		];
+		$numbers = [['label' => 'A', 'value' => 10, 'previous' => -5], ['label' => 'B', 'value' => 30.5, 'previous' => 20]];
+		$strings = [['label' => 'A', 'value' => '10', 'previous' => '-5'], ['label' => 'B', 'value' => '30.5', 'previous' => '20']];
+		$this->assertSame($this->render($config, $numbers), $this->render($config, $strings));
+	}
+
+	public function testLabelComparisonValuesAreRejected() : void {
+		$this->expectException(\hexydec\ugraph\config\exception::class);
+		$this->expectExceptionMessage('data: field "previous" row 0 must be a number, got "none"');
+		$this->render([
+			'type' => 'bar',
+			'labels' => ['field' => 'label'],
+			'datasets' => [['field' => 'value', 'comparefield' => 'previous']]
+		], [['label' => 'A', 'value' => 10, 'previous' => 'none']]);
+	}
+
 	public function testStrokeWidthRenders() : void {
 		$svg = $this->render([
 			'type' => 'bar',

@@ -22,6 +22,24 @@ final class pieTest extends TestCase {
 		$this->assertStringContainsString('A50,50 0,0,1 50,100A50,50 0,0,1', $paths[0]);
 	}
 
+	public function testNumericStringsDrawAsNumbers() : void {
+		$config = [
+			'type' => 'pie',
+			'attr' => ['id' => 'chart'],
+			'labels' => ['field' => 'label'],
+			'datasets' => [['field' => 'value', 'animation' => false]]
+		];
+		$numbers = [['label' => 'A', 'value' => 10], ['label' => 'B', 'value' => 30.5]];
+		$strings = [['label' => 'A', 'value' => '10'], ['label' => 'B', 'value' => '30.5']];
+		$this->assertSame($this->render($config, $numbers), $this->render($config, $strings));
+	}
+
+	public function testLabelValuesAreRejected() : void {
+		$this->expectException(\hexydec\ugraph\config\exception::class);
+		$this->expectExceptionMessage('data: field "value" row 0 must be a number, got "lots"');
+		(new ugraph(['type' => 'pie', 'labels' => ['field' => 'label'], 'datasets' => [['field' => 'value']]]))->draw([['label' => 'A', 'value' => 'lots']]);
+	}
+
 	public function testMissingAndZeroValuesHaveNoSlice() : void {
 		$svg = $this->render([
 			'type' => 'pie',

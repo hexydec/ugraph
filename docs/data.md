@@ -31,7 +31,7 @@ echo $chart->draw([2, 5, 7, 8, 3, 5]);
 
 ## Numbers
 
-Values must be integers or floats. Numeric strings are not converted, so cast values from sources that return strings, such as some PDO drivers, before drawing them. A field whose first value is a string is treated as labels.
+Dataset values must be numbers. Integers and floats are used as they are, and numeric strings, such as those returned by some PDO drivers, are converted to numbers, so `'12'` is drawn as `12`. Any other value throws a `hexydec\ugraph\config\exception` naming the field and row. Labels are shown as given, so a label such as `'01234'` keeps its leading zero, unless the labels axis is set to `'type' => 'number'`, where its values are read as numbers too.
 
 ## Missing values
 

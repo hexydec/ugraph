@@ -92,15 +92,13 @@ abstract class datapoint {
 
 		// read the values of a point drawn from a row
 		if ($labels !== null && $index !== null) {
-			$item = $dataset->get($index, $comparison);
-			$other = $dataset->comparefield !== null && !$comparison ? $dataset->get($index, true) : null;
-			$this->value ??= \is_int($item) || \is_float($item) || \is_array($item) ? $item : null;
-			$this->compare = \is_int($other) || \is_float($other) ? $other : null;
+			$this->value ??= $dataset->get($index, $comparison);
+			$this->compare = $dataset->comparefield !== null && !$comparison ? $dataset->data->get($dataset->comparefield, null, $index, true) : null;
 		}
 
 		// work out the share of the total the value makes up
-		$total = $dataset->sum;
-		$this->share = (\is_int($this->value) || \is_float($this->value)) && $total > 0 ? $this->value / $total : null;
+		$total = $dataset->getSum();
+		$this->share = $this->value !== null && !\is_array($this->value) && $total > 0 ? $this->value / $total : null;
 
 		// describe the point from its row, or from its value when it totals several rows
 		if ($labels !== null && $index !== null) {
@@ -130,17 +128,18 @@ abstract class datapoint {
 	protected function getDetails(axis $labels, int $index) : array {
 		$dataset = $this->dataset;
 		$field = $labels->sets[0]->field;
+		$grouped = $dataset->grouped;
 		$lines = [];
-		if ($index === $dataset->grouprow && $field !== null && $dataset->field !== null) {
+		if ($index === $dataset->grouprow && $grouped !== null && $field !== null && $dataset->field !== null) {
 
 			// list each grouped row as its name and value
 			$context = graph::context($dataset->data, null, labelposition::tooltip);
-			foreach (\array_slice($dataset->grouped, 0, $dataset->otheritems) AS $row) {
-				$lines[] = graph::decorate($row[$field] ?? null, $dataset->graph->tooltip->heading->decorator, $context).': '.graph::decorate($row[$dataset->field] ?? null, $dataset->decorator, $context);
+			for ($n = 0; $n < \min($grouped->length, $dataset->otheritems); $n++) {
+				$lines[] = graph::decorate($grouped->get($field, null, $n), $dataset->graph->tooltip->heading->decorator, $context).': '.graph::decorate($grouped->get($dataset->field, null, $n, true), $dataset->decorator, $context);
 			}
 
 			// say how many are not listed
-			$more = \count($dataset->grouped) - $dataset->otheritems;
+			$more = $grouped->length - $dataset->otheritems;
 			if ($more > 0) {
 				$lines[] = \sprintf($dataset->othermore, $more);
 			}

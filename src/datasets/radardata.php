@@ -41,7 +41,7 @@ class radardata extends dataset {
 
 			// place each point at an even angle from the top, the axis handles its reversal
 			$i = 0;
-			while (($item = $this->data->get($compare ? $this->comparefield : $this->field, null, $i)) !== false) {
+			while (($item = $this->get($i, $compare)) !== false) {
 				$angle = $i * $deg - 90;
 				$options = [...$this->points, 'labels' => $labels, 'index' => $i, 'comparison' => $compare, 'angle' => $angle];
 				if ($item !== null) {

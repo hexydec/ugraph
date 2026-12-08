@@ -3,7 +3,6 @@
 A lightweight PHP library that draws responsive line, bar, radar, pie, treemap and sankey charts as SVG on the server, with no JavaScript.
 
 ![Licence: MIT](https://img.shields.io/badge/Licence-MIT-lightgrey.svg)
-![Status: Alpha](https://img.shields.io/badge/Status-Alpha-red.svg)
 ![PHP Version](https://img.shields.io/badge/PHP-%3E%3D8.4-blue.svg)
 [![Build](https://github.com/hexydec/ugraph/actions/workflows/tests.yml/badge.svg)](https://github.com/hexydec/ugraph/actions/workflows/tests.yml)
 

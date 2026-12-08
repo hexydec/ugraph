@@ -12,8 +12,8 @@ class axis {
 	/** @var position The edge of the chart the axis is drawn on */
 	public protected(set) position $position = position::left;
 
-	/** @var valuetype The type of value the axis represents, detected from the data when not set */
-	public protected(set) valuetype $type;
+	/** @var valuetype The type of value the axis represents */
+	public protected(set) valuetype $type = valuetype::number;
 
 	/** @var bool Whether to draw the axis */
 	public protected(set) bool $display = true;
@@ -120,8 +120,6 @@ class axis {
 		}
 		if ($type !== null) {
 			$this->type = exception::enum('type', $type, valuetype::class);
-		} elseif (!isset($this->type)) {
-			$this->type = $first->type;
 		}
 		if ($display !== null) {
 			$this->display = $display;
@@ -208,7 +206,7 @@ class axis {
 	protected function getMin(array $sets) : float|int {
 		$min = null;
 		foreach ($sets AS $item) {
-			$setmin = $this->type === valuetype::labels ? 0 : $item->min;
+			$setmin = $this->type === valuetype::labels ? 0 : $item->getMin();
 			if ($setmin !== null && ($min === null || $min > $setmin)) {
 				$min = $setmin;
 			}
@@ -225,7 +223,7 @@ class axis {
 	protected function getMax(array $sets) : float|int {
 		$max = null;
 		foreach ($sets AS $item) {
-			$setmax = $this->type === valuetype::labels ? $item->data->length - 1 : $item->max;
+			$setmax = $this->type === valuetype::labels ? $item->data->length - 1 : $item->getMax();
 			if ($setmax !== null && ($max === null || $max < $setmax)) {
 				$max = $setmax;
 			}
@@ -326,7 +324,7 @@ class axis {
 	 * @return ?string The decorated label, or null if there is no label
 	 */
 	public function getLabel(int|float $i, \Closure $decorator, labelposition $position = labelposition::axis, ?float $share = null) : ?string {
-		$label = $this->type === valuetype::labels ? $this->sets[0]->get(\intval($i)) : $i;
+		$label = $this->type === valuetype::labels ? $this->sets[0]->get(\intval($i), numeric: false) : $i;
 		if ($label !== false) {
 			return graph::decorate($label ?? $i, $decorator, graph::context($this->data, \intval($i), $position, $share));
 		}

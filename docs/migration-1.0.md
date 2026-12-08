@@ -79,7 +79,7 @@ fn (mixed $value, context $context) => $context->position === labelposition::axi
 
 | Before | After |
 |---|---|
-| `$options['data']` | `$context->data` |
+| `$options['data']` | `$context->data`, read with `$context->data->get($field, null, $index)` |
 | `$options['index']` | `$context->index` |
 | `$options['position']`, a string | `$context->position`, a `labelposition` enum |
 

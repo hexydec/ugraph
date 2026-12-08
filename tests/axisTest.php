@@ -12,7 +12,7 @@ final class axisTest extends TestCase {
 		return new axis([$set], false, ...$config);
 	}
 
-	public function testAutoDetectsNumberType() : void {
+	public function testDefaultsToNumberType() : void {
 		$axis = $this->createAxis([
 			['value' => 10],
 			['value' => 20],
@@ -20,12 +20,30 @@ final class axisTest extends TestCase {
 		$this->assertSame(valuetype::number, $axis->type);
 	}
 
-	public function testAutoDetectsLabelsType() : void {
-		$axis = $this->createAxis([
+	public function testNumberTypeRejectsLabels() : void {
+		$this->expectException(config\exception::class);
+		$this->expectExceptionMessage('data: field "value" row 0 must be a number, got "Jan"');
+		$this->createAxis([
 			['value' => 'Jan'],
 			['value' => 'Feb'],
 		]);
-		$this->assertSame(valuetype::labels, $axis->type);
+	}
+
+	public function testNumberTypeReadsNumericStrings() : void {
+		$axis = $this->createAxis([['value' => '804'], ['value' => '1802.5']]);
+		$this->assertSame(800.0, $axis->min);
+		$this->assertSame(1900.0, $axis->max);
+		$this->assertEqualsWithDelta($axis->getOffset(804), $axis->getIndexOffset(0), 0.001);
+	}
+
+	public function testLabelsTypePositionsByIndex() : void {
+		$axis = $this->createAxis([
+			['value' => 'Jan'],
+			['value' => 'Feb'],
+			['value' => 'Mar'],
+		], ['type' => 'labels']);
+		$this->assertSame([0.0, 2.0], [$axis->min, $axis->max]);
+		$this->assertSame(50.0, $axis->getIndexOffset(1));
 	}
 
 	public function testCalculatesMinMax() : void {
@@ -42,7 +60,7 @@ final class axisTest extends TestCase {
 			['value' => 'Jan'],
 			['value' => 'Feb'],
 			['value' => 'Mar'],
-		]);
+		], ['type' => 'labels']);
 		$this->assertSame('Jan', $axis->getLabel(0, $axis->labels->decorator));
 		$this->assertSame('Feb', $axis->getLabel(1, $axis->labels->decorator));
 	}
@@ -51,7 +69,7 @@ final class axisTest extends TestCase {
 		$axis = $this->createAxis([
 			['value' => 'Jan'],
 			['value' => 'Feb'],
-		]);
+		], ['type' => 'labels']);
 		$decorator = fn ($value) => \strtoupper($value);
 		$this->assertSame('JAN', $axis->getLabel(0, $decorator));
 	}
@@ -59,7 +77,7 @@ final class axisTest extends TestCase {
 	public function testGetLabelOutOfBoundsReturnsNull() : void {
 		$axis = $this->createAxis([
 			['value' => 'Jan'],
-		]);
+		], ['type' => 'labels']);
 		$this->assertNull($axis->getLabel(99, $axis->labels->decorator));
 	}
 

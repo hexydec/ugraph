@@ -77,7 +77,7 @@ class legend {
 		$x = 0;
 		$maxwidth = 0;
 		foreach ($sets AS $item) {
-			if ($item->title !== null && $item->min !== null) {
+			if ($item->title !== null && $item->getMin() !== null) {
 
 				// render box
 				$svg .= graph::tag('rect', [

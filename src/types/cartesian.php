@@ -261,7 +261,7 @@ class cartesian extends graph {
 	protected function drawGraphs(axis $labels, array $sets) : string {
 		$graphs = [];
 		foreach ($sets AS $item) {
-			if ($item->min !== null) {
+			if ($item->getMin() !== null) {
 
 				// draw main
 				$graphs[] = $item->drawGraph($labels, $this->defs);
